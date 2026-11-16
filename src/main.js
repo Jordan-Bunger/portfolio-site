@@ -1,7 +1,7 @@
 import { SceneManager } from './SceneManager.js';
 import { HomeCube } from './scenes/HomeCube.js';
+import { FoyerSphere } from './scenes/FoyerSphere.js'; // NEW
 
-// 1. Setup the canvas in the DOM
 let canvas = document.querySelector('canvas.webgl');
 if (!canvas) {
   canvas = document.createElement('canvas');
@@ -9,17 +9,17 @@ if (!canvas) {
   document.body.appendChild(canvas);
 }
 
-// Remove default body margins to prevent scrollbars
 document.body.style.margin = '0';
 document.body.style.overflow = 'hidden';
 
-// 2. Initialize the core orchestrator
 const sceneManager = new SceneManager(canvas);
 
-// 3. Instantiate your first abstract space
-// We pass the dimensions so the scene can set up its camera correctly
-const homeScene = new HomeCube(window.innerWidth, window.innerHeight);
+const width = window.innerWidth;
+const height = window.innerHeight;
 
-// 4. Mount the scene and start the engine
+// Initialize Foyer first, so we can pass it into the Home Cube
+const foyerScene = new FoyerSphere(width, height);
+const homeScene = new HomeCube(width, height, foyerScene); // PASS AS ARGUMENT
+
 sceneManager.setScene(homeScene);
 sceneManager.update();

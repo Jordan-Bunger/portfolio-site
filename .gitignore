@@ -22,3 +22,28 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Dependencies & Build Output (GitHub Actions rebuilds these automatically)
+node_modules/
+dist/
+
+# Firebase local cache
+.firebase/
+firebase-debug.log
+
+# Secrets & Environment Variables (NEVER commit these)
+.env
+.env.local
+
+# Python backend (for when you add the Visitors FastAPI/Kafka code)
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db
+
+# Agent Skills
+.agents/

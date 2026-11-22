@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 export class SceneManager {
   constructor(canvas) {
@@ -11,6 +15,21 @@ export class SceneManager {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
+
+    // ... after setting up this.renderer ...
+    this.composer = new EffectComposer(this.renderer);
+
+    // We create a dummy RenderPass for now; we will update its scene/camera when scenes swap
+    this.renderPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
+    this.composer.addPass(this.renderPass);
+
+    // Add Unreal Bloom (Resolution, strength, radius, threshold)
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
+    this.composer.addPass(this.bloomPass);
+
+    // Final color correction pass
+    this.outputPass = new OutputPass();
+    this.composer.addPass(this.outputPass);
 
     this.clock = new THREE.Clock();
     this.activeScene = null;
@@ -31,8 +50,18 @@ export class SceneManager {
     this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
   }
 
-  setScene(sceneInstance) {
+  setScene(sceneInstance, title = "Home", desc = "") {
     this.activeScene = sceneInstance;
+    
+    // Update the HTML UI Layer
+    document.getElementById('ui-title').innerText = title;
+    document.getElementById('ui-description').innerText = desc;
+    
+    // --- CRITICAL FIX: Route the scene to the composer ---
+    if (this.renderPass) {
+      this.renderPass.scene = sceneInstance.scene;
+      this.renderPass.camera = sceneInstance.camera;
+    }
   }
 
   onWindowResize() {
@@ -63,13 +92,16 @@ export class SceneManager {
     const deltaTime = this.clock.getDelta();
 
     if (this.activeScene) {
-      // --- NEW: Update Raycaster before passing it to the scene ---
       if (this.activeScene.camera) {
         this.raycaster.setFromCamera(this.mouse, this.activeScene.camera);
       }
       
-      // Pass the raycaster down so the scene can detect intersections
-      this.activeScene.update(elapsedTime, deltaTime, this.renderer, this.raycaster);
+      // 1. Run the active scene logic (and nested render targets)
+      this.activeScene.update(elapsedTime, deltaTime, this.renderer, this.raycaster, true);
+      
+      // 2. RESTORE COMPOSER: Delete the standard renderer line and use the composer
+      // DELETE THIS: this.renderer.render(this.activeScene.scene, this.activeScene.camera);
+      this.composer.render(); // <-- ADD THIS
     }
   }
 }

@@ -2,20 +2,22 @@ import * as THREE from 'three';
 import gsap from 'gsap'; // --- NEW ---
 
 export class HomeCube {
-  // ADD contactScene to the arguments list right here:
-  constructor(width, height, foyerScene, contactScene) {
+  constructor(width, height, foyerScene, contactScene, visitorsScene = null) {
+    this.sceneName = 'Home';
+
     // 1. Store the incoming scenes
     this.foyerScene = foyerScene;
     this.contactScene = contactScene;
+    this.visitorsScene = visitorsScene;
 
-    // 2. CRITICAL RESTORE: Initialize the scene and camera
+    // 2. Initialize the scene and camera
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 100);
     this.camera.position.z = 5;
 
     // 3. Lighting
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
-    this.scene.add(ambientLight); // This is line 17 where it was crashing!
+    this.scene.add(ambientLight);
     
     const pointLight = new THREE.PointLight(0xffffff, 1);
     pointLight.position.set(5, 5, 5);
@@ -23,24 +25,56 @@ export class HomeCube {
 
     // 4. About Scene Portal (Cube)
     this.foyerRenderTarget = new THREE.WebGLRenderTarget(1024, 1024);
-    const cubeGeo = new THREE.BoxGeometry(2, 2, 2);
+    const cubeGeo = new THREE.BoxGeometry(1.55, 1.55, 1.55);
     const cubeMat = new THREE.MeshStandardMaterial({ map: this.foyerRenderTarget.texture });
     this.cube = new THREE.Mesh(cubeGeo, cubeMat);
-    this.cube.position.x = -1.5; 
+    this.cube.position.x = -2.7;
     this.cube.userData = { isInteractable: true, targetScene: this.foyerScene, name: "About" };
     this.scene.add(this.cube);
 
     // 5. Contact Scene Portal (Icosahedron)
     this.contactRenderTarget = new THREE.WebGLRenderTarget(1024, 1024);
-    const icosaGeo = new THREE.IcosahedronGeometry(1.2, 0);
+    const icosaGeo = new THREE.IcosahedronGeometry(1.0, 0);
     const icosaMat = new THREE.MeshStandardMaterial({ map: this.contactRenderTarget.texture });
     this.icosa = new THREE.Mesh(icosaGeo, icosaMat);
-    this.icosa.position.x = 1.5; 
+    this.icosa.position.x = 0;
     this.icosa.userData = { isInteractable: true, targetScene: this.contactScene, name: "Contact" };
     this.scene.add(this.icosa);
-    
-    this.interactables = [this.cube, this.icosa];
+
+    // 6. Visitors Scene Portal (Dodecahedron)
+    this.visitorsRenderTarget = new THREE.WebGLRenderTarget(1024, 1024);
+    const visitorsGeo = new THREE.DodecahedronGeometry(1.0, 0);
+    const visitorsMat = new THREE.MeshStandardMaterial({ map: this.visitorsRenderTarget.texture });
+    this.visitorsPortal = new THREE.Mesh(visitorsGeo, visitorsMat);
+    this.visitorsPortal.position.x = 2.7;
+    this.visitorsPortal.userData = { isInteractable: true, targetScene: this.visitorsScene, name: "Visitors" };
+    // Subtle cyan edge outline keeps the dodecahedron silhouette readable against dark space
+    const visitorsEdges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(visitorsGeo),
+      new THREE.LineBasicMaterial({ color: 0x1f7a96, transparent: true, opacity: 0.48 })
+    );
+    visitorsEdges.raycast = () => {};
+    this.visitorsPortal.add(visitorsEdges);
+    this.scene.add(this.visitorsPortal);
+
+    this.interactables = [this.cube, this.icosa, this.visitorsPortal];
     this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+
+  onEnter() {
+    this.visitorsScene?.setPreviewMode?.(true);
+  }
+
+  onExit() {
+    this.visitorsScene?.setPreviewMode?.(false);
+    document.body.style.cursor = 'default';
+    this.interactables.forEach(obj => {
+      if (obj.userData.isHovered) {
+        obj.userData.isHovered = false;
+        obj.userData.targetScale = 1.0;
+        obj.material.emissive.setHex(0x000000);
+      }
+    });
   }
   
   playHoverSound() {
@@ -76,6 +110,10 @@ export class HomeCube {
     
     if (intersects.length > 0) {
       const clickedObj = intersects[0].object;
+      if (!clickedObj.userData.isInteractable || !clickedObj.userData.targetScene) {
+        return;
+      }
+
       document.body.style.cursor = 'default';
       
       // Disable clicks during animation
@@ -108,8 +146,15 @@ export class HomeCube {
       renderer.setRenderTarget(this.contactRenderTarget);
       renderer.clear();
       this.contactScene.update(elapsedTime, deltaTime, renderer, null, false);
+
+      // 3. Render Visitors to its texture
+      if (this.visitorsScene) {
+        renderer.setRenderTarget(this.visitorsRenderTarget);
+        renderer.clear();
+        this.visitorsScene.update(elapsedTime, deltaTime, renderer, null, false);
+      }
       
-      // 3. Restore main output
+      // 4. Restore main output (SceneManager handles main render via EffectComposer)
       renderer.setRenderTarget(null);
     }
 
@@ -118,6 +163,8 @@ export class HomeCube {
     this.cube.rotation.y = elapsedTime * 0.3;
     this.icosa.rotation.x = elapsedTime * -0.15;
     this.icosa.rotation.y = elapsedTime * -0.25;
+    this.visitorsPortal.rotation.x = elapsedTime * 0.18;
+    this.visitorsPortal.rotation.y = elapsedTime * -0.22;
 
     let isAnythingHovered = false;
 

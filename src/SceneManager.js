@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { visitorStream } from './services/visitorStream.js';
 
 export class SceneManager {
   constructor(canvas) {
@@ -50,18 +51,42 @@ export class SceneManager {
     this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
   }
 
-  setScene(sceneInstance, title = "Home", desc = "") {
+  setScene(sceneInstance, title, desc) {
+    const previousScene = this.activeScene;
+    const fromSceneName = previousScene?.sceneName ?? null;
+    const toSceneName = sceneInstance?.sceneName ?? title ?? 'Home';
+
+    const resolvedTitle = title ?? toSceneName;
+    const resolvedDesc =
+      desc !== undefined
+        ? desc
+        : toSceneName === 'Home'
+          ? 'Select a geometric primitive to traverse spaces.'
+          : `Exploring the ${toSceneName} space.`;
+
+    if (previousScene && typeof previousScene.onExit === 'function') {
+      previousScene.onExit();
+    }
+
     this.activeScene = sceneInstance;
     
     // Update the HTML UI Layer
-    document.getElementById('ui-title').innerText = title;
-    document.getElementById('ui-description').innerText = desc;
+    document.getElementById('ui-title').innerText = resolvedTitle;
+    document.getElementById('ui-description').innerText = resolvedDesc;
     
-    // --- CRITICAL FIX: Route the scene to the composer ---
+    // Route the scene to the EffectComposer RenderPass
     if (this.renderPass) {
       this.renderPass.scene = sceneInstance.scene;
       this.renderPass.camera = sceneInstance.camera;
     }
+
+    if (sceneInstance && typeof sceneInstance.onEnter === 'function') {
+      sceneInstance.onEnter();
+    }
+
+    // Emit local user navigation into the clickstream after onEnter() so
+    // VisitorsScene immediately renders the user's gold pulse on arrival
+    visitorStream.recordLocalEvent(fromSceneName, toSceneName);
   }
 
   onWindowResize() {
@@ -69,17 +94,21 @@ export class SceneManager {
     const height = window.innerHeight;
     
     this.renderer.setSize(width, height);
+    this.composer.setSize(width, height);
     
     if (this.activeScene && typeof this.activeScene.resize === 'function') {
       this.activeScene.resize(width, height);
     }
   }
 
-  onClick() {
+  onClick(event) {
+    // Ignore clicks on interactive HTML overlays (HUD buttons, nav links, modals)
+    if (event && event.target !== this.canvas) return;
+
     // If the active scene has an onClick method, call it and pass a navigation callback
     if (this.activeScene && typeof this.activeScene.onClick === 'function') {
-      this.activeScene.onClick(this.raycaster, (newScene) => {
-        this.setScene(newScene);
+      this.activeScene.onClick(this.raycaster, (newScene, title, desc) => {
+        this.setScene(newScene, title, desc);
         this.onWindowResize(); // Force camera aspect update for the new scene
       });
     }
@@ -88,8 +117,8 @@ export class SceneManager {
   update() {
     requestAnimationFrame(this.update.bind(this));
 
-    const elapsedTime = this.clock.getElapsedTime();
-    const deltaTime = this.clock.getDelta();
+    const deltaTime = Math.min(this.clock.getDelta(), 0.1);
+    const elapsedTime = this.clock.elapsedTime;
 
     if (this.activeScene) {
       if (this.activeScene.camera) {
@@ -99,9 +128,8 @@ export class SceneManager {
       // 1. Run the active scene logic (and nested render targets)
       this.activeScene.update(elapsedTime, deltaTime, this.renderer, this.raycaster, true);
       
-      // 2. RESTORE COMPOSER: Delete the standard renderer line and use the composer
-      // DELETE THIS: this.renderer.render(this.activeScene.scene, this.activeScene.camera);
-      this.composer.render(); // <-- ADD THIS
+      // 2. Render active scene exclusively through EffectComposer (UnrealBloomPass + OutputPass)
+      this.composer.render();
     }
   }
 }

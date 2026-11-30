@@ -57,7 +57,7 @@
 }
 
 .visitors-telemetry__pill-eps {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.72rem;
   color: #cfeaff;
   margin-left: 0.15rem;
@@ -143,7 +143,7 @@
 }
 
 .visitors-telemetry__topic {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.86rem;
   font-weight: 600;
   color: #ffffff;
@@ -181,7 +181,7 @@
   gap: 0.25rem;
   font-size: 0.66rem;
   color: #93b4cc;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 .visitors-partition-card--self .visitors-partition-card__id {
@@ -190,7 +190,7 @@
 
 .visitors-partition-card__offset {
   margin-top: 0.15rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.95rem;
   font-weight: 700;
   color: #ffffff;
@@ -218,7 +218,7 @@
 }
 
 .visitors-metric__value {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.95rem;
   font-weight: 700;
   color: #e9f9ff;
@@ -255,7 +255,7 @@
 }
 
 .visitors-scene-pill__count {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-weight: 700;
   color: #ffffff;
 }
@@ -360,7 +360,8 @@
 
 .visitors-arch-dialog__title {
   margin: 0;
-  font-size: 1.15rem;
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: #ffffff;
@@ -417,7 +418,7 @@
 }
 
 .visitors-stage__step {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.66rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -449,7 +450,7 @@
   border-radius: 9px;
   background: rgba(0, 216, 255, 0.06);
   border: 1px solid rgba(0, 216, 255, 0.18);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.74rem;
   color: #d8f2ff;
   margin-bottom: 1rem;
@@ -465,7 +466,7 @@
   border-radius: 9px;
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.74rem;
   color: #b7d2e8;
   line-height: 1.5;

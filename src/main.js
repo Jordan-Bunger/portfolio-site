@@ -1,3 +1,4 @@
+import './styles/global.css';
 import { SceneManager } from './SceneManager.js';
 import { HomeCube } from './scenes/HomeCube.js';
 import { FoyerSphere } from './scenes/FoyerSphere.js';
@@ -12,11 +13,7 @@ if (!canvas) {
   document.body.appendChild(canvas);
 }
 
-document.body.style.margin = '0';
-document.body.style.overflow = 'hidden';
-document.body.style.backgroundColor = '#000000';
-
-// 1. Create the manager (initializes the EffectComposer + UnrealBloomPass)
+// 1. Create the manager (initializes EffectComposer + UnrealBloomPass)
 const sceneManager = new SceneManager(canvas);
 
 // 2. Create the scenes
@@ -27,7 +24,7 @@ const contactScene = new ContactScene(width, height);
 const visitorsScene = new VisitorsScene(width, height);
 const homeScene = new HomeCube(width, height, foyerScene, contactScene, visitorsScene);
 
-// Canonical scene identifiers for clickstream telemetry without modifying existing scenes
+// Canonical scene identifiers for routing, HUD metadata, and clickstream telemetry
 foyerScene.sceneName = 'About';
 contactScene.sceneName = 'Contact';
 visitorsScene.sceneName = 'Visitors';
@@ -37,9 +34,9 @@ foyerScene.parentScene = homeScene;
 contactScene.parentScene = homeScene;
 visitorsScene.parentScene = homeScene;
 
-// 3. Start the Phase 1 mock clickstream and enter Home
+// 3. Start clickstream service and enter Home
 visitorStream.start();
-sceneManager.setScene(homeScene, "Home", "Select a geometric primitive to traverse spaces.");
+sceneManager.setScene(homeScene);
 
 // 4. Start the engine
 sceneManager.update();

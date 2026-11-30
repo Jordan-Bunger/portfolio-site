@@ -1,84 +1,93 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { BackButton } from '../ui/BackButton.js';
 
 export class FoyerSphere {
   constructor(width, height) {
     this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x060913);
+
+    this.defaultCameraZ = 5;
     this.camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 100);
-    this.camera.position.z = 5;
+    this.camera.position.z = this.defaultCameraZ;
 
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
     this.scene.add(ambientLight);
 
     const geometry = new THREE.SphereGeometry(2, 32, 32);
-    const material = new THREE.MeshBasicMaterial({ color: 0xaa4488, wireframe: true });
+    const material = new THREE.MeshBasicMaterial({ color: 0xcc5599, wireframe: true });
     this.sphere = new THREE.Mesh(geometry, material);
     this.scene.add(this.sphere);
 
-    // --- NEW: 3D Back Button ---
-    const btnGeo = new THREE.OctahedronGeometry(0.3);
-    const btnMat = new THREE.MeshBasicMaterial({ color: 0xff4444 });
-    this.backButton = new THREE.Mesh(btnGeo, btnMat);
-    this.backButton.position.set(0, -3, 0); // Position below the main sphere
-    this.backButton.userData.isInteractable = true;
-    this.scene.add(this.backButton);
+    this.backButton = new BackButton(this.scene, {
+      position: new THREE.Vector3(0, -2.85, 0),
+      labelOffsetY: -0.52,
+    });
 
-    this.hovered = false;
-    this.targetScale = 1;
     this.parentScene = null; // Set via main.js
+    this._isTransitioning = false;
+  }
+
+  onEnter() {
+    this._isTransitioning = false;
+    gsap.killTweensOf(this.camera.position);
+    this.camera.position.set(0, 0, this.defaultCameraZ);
+    this.backButton.show(this.camera);
+  }
+
+  onExit() {
+    this._isTransitioning = false;
+    gsap.killTweensOf(this.camera.position);
+    this.camera.position.set(0, 0, this.defaultCameraZ);
+    this.backButton.hide();
   }
 
   resize(width, height) {
-    this.camera.aspect = width / height;
+    this.camera.aspect = width / Math.max(height, 1);
     this.camera.updateProjectionMatrix();
+    this.backButton.updateLabelPosition(this.camera);
+  }
+
+  returnHome(navigate) {
+    if (this._isTransitioning || !this.parentScene) return;
+    this._isTransitioning = true;
+    this.backButton.hide();
+    document.body.style.cursor = 'default';
+    gsap.killTweensOf(this.camera.position);
+
+    gsap.to(this.camera.position, {
+      z: 10,
+      duration: 0.75,
+      ease: 'power2.inOut',
+      onComplete: () => {
+        navigate(this.parentScene);
+        this.camera.position.z = this.defaultCameraZ;
+        this._isTransitioning = false;
+      },
+    });
   }
 
   onClick(raycaster, navigate) {
-    if (!raycaster) return;
-    const intersects = raycaster.intersectObject(this.backButton);
-    
-    if (intersects.length > 0 && this.parentScene) {
-      document.body.style.cursor = 'default';
-      
-      // Animate flying backward out of the space
-      gsap.to(this.camera.position, {
-        z: 10,
-        duration: 0.8,
-        ease: "power2.inOut",
-        onComplete: () => {
-          navigate(this.parentScene);
-          this.camera.position.z = 5; // Reset camera
-        }
-      });
+    if (!raycaster || this._isTransitioning) return;
+    if (this.backButton.isHit(raycaster)) {
+      this.returnHome(navigate);
     }
   }
 
-  update(elapsedTime, deltaTime, renderer, raycaster) {
+  update(elapsedTime, deltaTime, renderer, raycaster, isActive = true) {
     this.sphere.rotation.y = elapsedTime * 0.1;
     this.sphere.rotation.z = Math.sin(elapsedTime * 0.5) * 0.2;
 
-    // --- NEW: Back Button Hover Logic ---
-    if (raycaster) {
-      const intersects = raycaster.intersectObject(this.backButton);
-      if (intersects.length > 0) {
-        if (!this.hovered) {
-          this.hovered = true;
-          this.targetScale = 1.5;
-          document.body.style.cursor = 'pointer';
-        }
-      } else {
-        if (this.hovered) {
-          this.hovered = false;
-          this.targetScale = 1.0;
-          document.body.style.cursor = 'default';
-        }
-      }
-    }
-    
-    // Smooth scale the back button
-    const scaleVec = new THREE.Vector3(this.targetScale, this.targetScale, this.targetScale);
-    this.backButton.scale.lerp(scaleVec, 0.1);
+    this.backButton.update(
+      deltaTime,
+      this.camera,
+      raycaster,
+      isActive,
+      !this._isTransitioning
+    );
 
-    renderer.render(this.scene, this.camera);
+    if (!isActive) {
+      renderer.render(this.scene, this.camera);
+    }
   }
 }

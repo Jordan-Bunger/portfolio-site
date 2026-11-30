@@ -19,7 +19,6 @@ export class VisitorsHUD {
     this._userToggledCollapse = false;
     this._refreshTimer = null;
 
-    this._onKeyDown = this._handleKeyDown.bind(this);
     this._buildDOM();
   }
 
@@ -106,7 +105,7 @@ export class VisitorsHUD {
           <div class="visitors-legend">
             <span class="visitors-legend__item">
               <span class="visitors-legend__swatch visitors-legend__swatch--cyan"></span>
-              Synthetic
+              <span data-legend-other>Synthetic</span>
             </span>
             <span class="visitors-legend__item">
               <span class="visitors-legend__swatch visitors-legend__swatch--gold"></span>
@@ -124,11 +123,11 @@ export class VisitorsHUD {
         <div class="visitors-arch-dialog">
           <div class="visitors-arch-dialog__header">
             <div>
-              <h2 id="visitors-arch-title" class="visitors-arch-dialog__title">
-                Planned Phase 2 Clickstream Pipeline
+              <h2 id="visitors-arch-title" class="visitors-arch-dialog__title" data-arch-title>
+                Live Clickstream Pipeline Architecture
               </h2>
-              <p class="visitors-arch-dialog__subtitle">
-                Phase 1 uses a local mock emitter matching the exact Kafka payload and subscriber contract so Phase 2 swaps cleanly to real cloud streaming.
+              <p class="visitors-arch-dialog__subtitle" data-arch-subtitle>
+                Real-time clickstream events flow from this Three.js frontend through a Cloud Run FastAPI producer into Confluent Cloud Kafka (3 partitions), consumed by a Python worker into Firestore for live updates and BigQuery for historical analytics.
               </p>
             </div>
             <button type="button" class="visitors-arch-close" data-action="close-arch" aria-label="Close Architecture Overlay">&times;</button>
@@ -239,6 +238,9 @@ export class VisitorsHUD {
     this.toggleArchBtn = this.root.querySelector('[data-action="toggle-arch"]');
     this.closeArchBtn = this.root.querySelector('[data-action="close-arch"]');
     this.archModal = this.root.querySelector('[data-arch-modal]');
+    this.archTitleEl = this.root.querySelector('[data-arch-title]');
+    this.archSubtitleEl = this.root.querySelector('[data-arch-subtitle]');
+    this.legendOtherEl = this.root.querySelector('[data-legend-other]');
 
     this.toggleCollapseBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -262,12 +264,6 @@ export class VisitorsHUD {
         this.setArchitectureOpen(false);
       }
     });
-  }
-
-  _handleKeyDown(event) {
-    if (event.key === 'Escape' && this.archOpen) {
-      this.setArchitectureOpen(false);
-    }
   }
 
   isArchitectureOpen() {
@@ -341,7 +337,6 @@ export class VisitorsHUD {
     this.visible = true;
     this.root.hidden = false;
     this.syncViewport(window.innerWidth);
-    window.addEventListener('keydown', this._onKeyDown);
     this.refresh();
 
     if (this._refreshTimer === null) {
@@ -354,7 +349,6 @@ export class VisitorsHUD {
     this.visible = false;
     this.setArchitectureOpen(false);
     this.root.hidden = true;
-    window.removeEventListener('keydown', this._onKeyDown);
 
     if (this._refreshTimer !== null) {
       clearInterval(this._refreshTimer);
@@ -362,13 +356,32 @@ export class VisitorsHUD {
     }
   }
 
+  _syncArchitectureCopy(isLive) {
+    if (this.archTitleEl) {
+      this.archTitleEl.textContent = isLive
+        ? 'Live Clickstream Pipeline Architecture'
+        : 'Clickstream Pipeline Architecture (Mock Mode)';
+    }
+    if (this.archSubtitleEl) {
+      this.archSubtitleEl.textContent = isLive
+        ? 'Real-time clickstream events flow from this Three.js frontend through a Cloud Run FastAPI producer into Confluent Cloud Kafka (3 partitions), consumed by a Python worker into Firestore for live updates and BigQuery for historical analytics.'
+        : 'Currently running in local mock fallback mode matching the exact Kafka payload and subscriber contract of the live Cloud Run \u2192 Confluent Cloud Kafka \u2192 Firestore + BigQuery pipeline.';
+    }
+    if (this.legendOtherEl) {
+      this.legendOtherEl.textContent = isLive ? 'Live Traffic' : 'Synthetic';
+    }
+  }
+
   refresh() {
     if (!this.visible || !this.visitorStream) return;
     const telemetry = this.visitorStream.getTelemetry();
+    const isLive = telemetry.mode === 'live';
+
+    this._syncArchitectureCopy(isLive);
 
     const epsText = telemetry.eventsPerSec.toFixed(1);
     if (this.phaseBadgeEl) {
-      this.phaseBadgeEl.textContent = telemetry.mode === 'live' ? 'Live' : 'Phase 1';
+      this.phaseBadgeEl.textContent = isLive ? 'Live' : 'Mock';
     }
     this.topicEl.textContent = telemetry.topic;
     this.epsEl.textContent = epsText;

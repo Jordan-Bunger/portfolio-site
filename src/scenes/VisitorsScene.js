@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { visitorStream } from '../services/visitorStream.js';
 import { VisitorsHUD } from '../ui/VisitorsHUD.js';
+import { BackButton } from '../ui/BackButton.js';
 
 const MAX_ACTIVE_ARCS = 32;
 const ARC_SEGMENTS = 32;
@@ -50,7 +51,7 @@ function createLabelSprite(text) {
   const ctx = canvas.getContext('2d');
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.font = '600 28px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.font = '600 28px "JetBrains Mono", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   // Keep luminance safely below UnrealBloomPass threshold (0.85) so labels stay crisp
@@ -78,7 +79,7 @@ export class VisitorsScene {
     this.parentScene = null; // Set via main.js
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x030710);
+    this.scene.background = new THREE.Color(0x060913);
 
     this.defaultCameraZ = 5.8;
     this.camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 100);
@@ -144,10 +145,6 @@ export class VisitorsScene {
     this.isPreviewMode = false;
     this._isSubscribed = false;
     this._isTransitioning = false;
-
-    this.hovered = false;
-    this.targetScale = 1.0;
-    this._scaleVec = new THREE.Vector3(1, 1, 1);
 
     this._onStreamEvent = this._handleStreamEvent.bind(this);
   }
@@ -273,13 +270,10 @@ export class VisitorsScene {
   }
 
   _buildBackButton() {
-    // Matches FoyerSphere & ContactScene 3D Back Button pattern
-    const btnGeo = new THREE.OctahedronGeometry(0.3);
-    const btnMat = new THREE.MeshBasicMaterial({ color: 0xff4444 });
-    this.backButton = new THREE.Mesh(btnGeo, btnMat);
-    this.backButton.position.set(0, -3.2, 0);
-    this.backButton.userData.isInteractable = true;
-    this.scene.add(this.backButton);
+    this.backButton = new BackButton(this.scene, {
+      position: new THREE.Vector3(0, -3.2, 0),
+      labelOffsetY: -0.54,
+    });
   }
 
   _createArcCurve(startPos, endPos, jitterIndex = 1) {
@@ -515,18 +509,19 @@ export class VisitorsScene {
     this._syncSubscription();
     this.hud.show();
     this.updateResponsiveFraming(false);
+    this.backButton.show(this.camera);
   }
 
   onExit() {
     this.isSceneActive = false;
-    this.hovered = false;
-    this.targetScale = 1.0;
+    this._isTransitioning = false;
     document.body.style.cursor = 'default';
     gsap.killTweensOf(this.constellationGroup.position);
     gsap.killTweensOf(this.camera.position);
     // Keep constellation dead-center when rendered into HomeCube's off-screen portal
     this.constellationGroup.position.x = 0;
     this.camera.position.set(0, 0, this.defaultCameraZ);
+    this.backButton.hide();
     this.hud.hide();
     this._syncSubscription();
   }
@@ -534,38 +529,48 @@ export class VisitorsScene {
   resize(width, height) {
     this.viewportWidth = width;
     this.viewportHeight = height;
-    this.camera.aspect = width / height;
+    this.camera.aspect = width / Math.max(height, 1);
     this.camera.updateProjectionMatrix();
 
     if (this.isSceneActive) {
       this.hud.syncViewport(width);
       this.updateResponsiveFraming(false);
+      this.backButton.updateLabelPosition(this.camera);
     }
+  }
+
+  handleEscape() {
+    if (this.hud.isArchitectureOpen()) {
+      this.hud.setArchitectureOpen(false);
+      return true;
+    }
+    return false;
+  }
+
+  returnHome(navigate) {
+    if (this._isTransitioning || !this.parentScene) return;
+    this._isTransitioning = true;
+    this.backButton.hide();
+    document.body.style.cursor = 'default';
+    gsap.killTweensOf(this.camera.position);
+
+    gsap.to(this.camera.position, {
+      z: 10,
+      duration: 0.75,
+      ease: 'power2.inOut',
+      onComplete: () => {
+        navigate(this.parentScene);
+        this.camera.position.z = this.defaultCameraZ;
+        this._isTransitioning = false;
+      },
+    });
   }
 
   onClick(raycaster, navigate) {
     if (!raycaster || this._isTransitioning || this.hud.isArchitectureOpen()) return;
 
-    const intersects = raycaster.intersectObject(this.backButton);
-    if (intersects.length > 0 && this.parentScene) {
-      this._isTransitioning = true;
-      document.body.style.cursor = 'default';
-      gsap.killTweensOf(this.camera.position);
-
-      gsap.to(this.camera.position, {
-        z: 10,
-        duration: 0.8,
-        ease: 'power2.inOut',
-        onComplete: () => {
-          navigate(
-            this.parentScene,
-            'Home',
-            'Select a geometric primitive to traverse spaces.'
-          );
-          this.camera.position.z = this.defaultCameraZ;
-          this._isTransitioning = false;
-        },
-      });
+    if (this.backButton.isHit(raycaster)) {
+      this.returnHome(navigate);
     }
   }
 
@@ -672,26 +677,12 @@ export class VisitorsScene {
     this._updateNodes(elapsedTime, dt);
     this._updateArcs(dt);
 
-    // Back button idle rotation & hover interaction (only when scene is active)
-    this.backButton.rotation.y = elapsedTime * 0.6;
-
-    if (isActive && raycaster && !this.hud.isArchitectureOpen() && !this._isTransitioning) {
-      const intersects = raycaster.intersectObject(this.backButton);
-      if (intersects.length > 0) {
-        if (!this.hovered) {
-          this.hovered = true;
-          this.targetScale = 1.5;
-          document.body.style.cursor = 'pointer';
-        }
-      } else if (this.hovered) {
-        this.hovered = false;
-        this.targetScale = 1.0;
-        document.body.style.cursor = 'default';
-      }
+    // Shared 3D back button interaction & screen-projected label
+    const canInteractBack = isActive && !this.hud.isArchitectureOpen() && !this._isTransitioning;
+    if (isActive) {
+      this.backButton.setLabelVisible(!this.hud.isArchitectureOpen() && !this._isTransitioning, this.camera);
     }
-
-    this._scaleVec.set(this.targetScale, this.targetScale, this.targetScale);
-    this.backButton.scale.lerp(this._scaleVec, 0.1);
+    this.backButton.update(dt, this.camera, raycaster, isActive, canInteractBack);
 
     // Only render directly when drawing into HomeCube's off-screen WebGLRenderTarget.
     // When active, SceneManager renders through EffectComposer (UnrealBloomPass).
@@ -704,6 +695,7 @@ export class VisitorsScene {
     this.onExit();
     this.setPreviewMode(false);
     this.clearActiveArcs();
+    this.backButton.dispose();
     this.hud.dispose();
   }
 }

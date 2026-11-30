@@ -330,7 +330,7 @@ export class VisitorsHUD {
               <span class="visitors-stage__step">04 · Stream Worker</span>
               <span class="visitors-stage__name">Python confluent-kafka Consumer</span>
               <span class="visitors-stage__desc">
-                Consumes partition offsets, updates active scene presence, and fans out downstream writes.
+                Scale-to-zero Cloud Run Job triggered automatically on a schedule via Cloud Scheduler; consumes partition offsets, updates active scene presence, and fans out downstream writes.
               </span>
             </div>
 

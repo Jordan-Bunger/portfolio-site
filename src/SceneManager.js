@@ -20,7 +20,7 @@ const SCENE_METADATA = {
     title: 'ABOUT',
     subtitle: 'Career, stack & creative engineering',
     subtitleMono: false,
-    description: '',
+    description: 'Click an orbital node \u00b7 \u2190 / \u2192 to cycle',
     accent: '#ec4899',
   },
   Contact: {

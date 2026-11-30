@@ -1,7 +1,7 @@
 import './styles/global.css';
 import { SceneManager } from './SceneManager.js';
 import { HomeCube } from './scenes/HomeCube.js';
-import { FoyerSphere } from './scenes/FoyerSphere.js';
+import { AboutScene } from './scenes/AboutScene.js';
 import { ContactScene } from './scenes/ContactScene.js';
 import { VisitorsScene } from './scenes/VisitorsScene.js';
 import { visitorStream } from './services/visitorStream.js';
@@ -19,18 +19,18 @@ const sceneManager = new SceneManager(canvas);
 // 2. Create the scenes
 const width = window.innerWidth;
 const height = window.innerHeight;
-const foyerScene = new FoyerSphere(width, height);
+const aboutScene = new AboutScene(width, height);
 const contactScene = new ContactScene(width, height);
 const visitorsScene = new VisitorsScene(width, height);
-const homeScene = new HomeCube(width, height, foyerScene, contactScene, visitorsScene);
+const homeScene = new HomeCube(width, height, aboutScene, contactScene, visitorsScene);
 
 // Canonical scene identifiers for routing, HUD metadata, and clickstream telemetry
-foyerScene.sceneName = 'About';
+aboutScene.sceneName = 'About';
 contactScene.sceneName = 'Contact';
 visitorsScene.sceneName = 'Visitors';
 homeScene.sceneName = 'Home';
 
-foyerScene.parentScene = homeScene;
+aboutScene.parentScene = homeScene;
 contactScene.parentScene = homeScene;
 visitorsScene.parentScene = homeScene;
 

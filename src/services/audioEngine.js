@@ -5,6 +5,7 @@ export const NOTE_FREQUENCIES = {
   CONTACT: 329.6,  // E4
   VISITORS: 392.0, // G4
   BACK: 220.0,     // A3
+  ABOUT_NODES: [293.66, 329.63, 392.0, 440.0], // D4, E4, G4, A4
 };
 
 function readSavedMutedState() {

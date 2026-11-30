@@ -8,11 +8,11 @@ const PORTAL_EDGE_HOVER_OPACITY = 1.0;
 const PORTAL_LABEL_OFFSET_Y = -1.72;
 
 export class HomeCube {
-  constructor(width, height, foyerScene, contactScene, visitorsScene = null) {
+  constructor(width, height, aboutScene, contactScene, visitorsScene = null) {
     this.sceneName = 'Home';
 
     // 1. Store child scenes
-    this.foyerScene = foyerScene;
+    this.aboutScene = aboutScene;
     this.contactScene = contactScene;
     this.visitorsScene = visitorsScene;
 
@@ -43,10 +43,10 @@ export class HomeCube {
     this.scene.add(rimLight);
 
     // 4. About Scene Portal (Cube — magenta #ec4899)
-    this.foyerRenderTarget = new THREE.WebGLRenderTarget(1024, 1024);
+    this.aboutRenderTarget = new THREE.WebGLRenderTarget(1024, 1024);
     const cubeGeo = new THREE.BoxGeometry(1.55, 1.55, 1.55);
     const cubeMat = new THREE.MeshStandardMaterial({
-      map: this.foyerRenderTarget.texture,
+      map: this.aboutRenderTarget.texture,
       roughness: 0.45,
       metalness: 0.12,
     });
@@ -54,7 +54,7 @@ export class HomeCube {
     this.cube.position.set(-2.7, 0, 0);
     this._setupPortalMeta(this.cube, {
       geometry: cubeGeo,
-      targetScene: this.foyerScene,
+      targetScene: this.aboutScene,
       name: 'About',
       slug: 'about',
       accentHex: 0xec4899,
@@ -365,10 +365,10 @@ export class HomeCube {
     const dt = Math.min(Math.max(deltaTime || 0.016, 0), 0.1);
 
     if (isActive) {
-      // 1. Render About (Foyer) to its texture
-      renderer.setRenderTarget(this.foyerRenderTarget);
+      // 1. Render About to its texture
+      renderer.setRenderTarget(this.aboutRenderTarget);
       renderer.clear();
-      this.foyerScene.update(elapsedTime, deltaTime, renderer, null, false);
+      this.aboutScene.update(elapsedTime, deltaTime, renderer, null, false);
 
       // 2. Render Contact to its texture
       renderer.setRenderTarget(this.contactRenderTarget);

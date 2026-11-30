@@ -6,6 +6,7 @@ export const NOTE_FREQUENCIES = {
   VISITORS: 392.0, // G4
   BACK: 220.0,     // A3
   ABOUT_NODES: [293.66, 329.63, 392.0, 440.0], // D4, E4, G4, A4
+  CONFIRM_CHIME: [329.63, 493.88], // E4 -> B4 soft ascending fifth
 };
 
 function readSavedMutedState() {
@@ -81,6 +82,57 @@ class AudioEngine {
     return () => this.listeners.delete(listener);
   }
 
+  _scheduleTone(ctx, frequency, startTime, { peakGain = 0.075, attack = 0.045, release = 0.5 } = {}) {
+    const totalDuration = attack + release + 0.04;
+
+    // Gentle low-pass filter keeps overtones soft and atmospheric
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1650, startTime);
+    filter.Q.setValueAtTime(0.7, startTime);
+
+    // Master envelope
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(0.0001, startTime);
+    masterGain.gain.linearRampToValueAtTime(peakGain, startTime + attack);
+    masterGain.gain.exponentialRampToValueAtTime(0.0001, startTime + attack + release);
+
+    // Fundamental sine oscillator
+    const fundamental = ctx.createOscillator();
+    fundamental.type = 'sine';
+    fundamental.frequency.setValueAtTime(frequency, startTime);
+
+    // Subtle upper-octave triangle shimmer
+    const shimmer = ctx.createOscillator();
+    const shimmerGain = ctx.createGain();
+    shimmer.type = 'triangle';
+    shimmer.frequency.setValueAtTime(frequency * 2, startTime);
+    shimmerGain.gain.setValueAtTime(0.14, startTime);
+
+    fundamental.connect(filter);
+    shimmer.connect(shimmerGain);
+    shimmerGain.connect(filter);
+    filter.connect(masterGain);
+    masterGain.connect(ctx.destination);
+
+    fundamental.start(startTime);
+    shimmer.start(startTime);
+    fundamental.stop(startTime + totalDuration);
+    shimmer.stop(startTime + totalDuration);
+
+    fundamental.onended = () => {
+      try {
+        fundamental.disconnect();
+        shimmer.disconnect();
+        shimmerGain.disconnect();
+        filter.disconnect();
+        masterGain.disconnect();
+      } catch {
+        // Ignore cleanup errors
+      }
+    };
+  }
+
   /**
    * Plays a soft ambient harmonic chord tone with a click-free attack/release envelope.
    */
@@ -94,57 +146,30 @@ class AudioEngine {
       ctx.resume().catch(() => {});
     }
 
+    this._scheduleTone(ctx, frequency, ctx.currentTime);
+  }
+
+  /**
+   * Plays a gentle two-note ascending confirmation chime (respecting mute state).
+   */
+  playConfirmChime() {
+    if (this.muted) return;
+
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
     const now = ctx.currentTime;
-    const attack = 0.045;
-    const release = 0.5;
-    const totalDuration = attack + release + 0.04;
-
-    // Gentle low-pass filter keeps overtones soft and atmospheric
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1650, now);
-    filter.Q.setValueAtTime(0.7, now);
-
-    // Master envelope
-    const masterGain = ctx.createGain();
-    masterGain.gain.setValueAtTime(0.0001, now);
-    masterGain.gain.linearRampToValueAtTime(0.075, now + attack);
-    masterGain.gain.exponentialRampToValueAtTime(0.0001, now + attack + release);
-
-    // Fundamental sine oscillator
-    const fundamental = ctx.createOscillator();
-    fundamental.type = 'sine';
-    fundamental.frequency.setValueAtTime(frequency, now);
-
-    // Subtle upper-octave triangle shimmer
-    const shimmer = ctx.createOscillator();
-    const shimmerGain = ctx.createGain();
-    shimmer.type = 'triangle';
-    shimmer.frequency.setValueAtTime(frequency * 2, now);
-    shimmerGain.gain.setValueAtTime(0.14, now);
-
-    fundamental.connect(filter);
-    shimmer.connect(shimmerGain);
-    shimmerGain.connect(filter);
-    filter.connect(masterGain);
-    masterGain.connect(ctx.destination);
-
-    fundamental.start(now);
-    shimmer.start(now);
-    fundamental.stop(now + totalDuration);
-    shimmer.stop(now + totalDuration);
-
-    fundamental.onended = () => {
-      try {
-        fundamental.disconnect();
-        shimmer.disconnect();
-        shimmerGain.disconnect();
-        filter.disconnect();
-        masterGain.disconnect();
-      } catch {
-        // Ignore cleanup errors
-      }
-    };
+    const [firstFreq, secondFreq] = NOTE_FREQUENCIES.CONFIRM_CHIME;
+    this._scheduleTone(ctx, firstFreq, now, { peakGain: 0.06, attack: 0.025, release: 0.34 });
+    this._scheduleTone(ctx, secondFreq, now + 0.085, {
+      peakGain: 0.072,
+      attack: 0.03,
+      release: 0.52,
+    });
   }
 }
 

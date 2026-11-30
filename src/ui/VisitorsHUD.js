@@ -367,6 +367,9 @@ export class VisitorsHUD {
     const telemetry = this.visitorStream.getTelemetry();
 
     const epsText = telemetry.eventsPerSec.toFixed(1);
+    if (this.phaseBadgeEl) {
+      this.phaseBadgeEl.textContent = telemetry.mode === 'live' ? 'Live' : 'Phase 1';
+    }
     this.topicEl.textContent = telemetry.topic;
     this.epsEl.textContent = epsText;
     this.pillEpsEl.textContent = `${epsText} ev/s`;

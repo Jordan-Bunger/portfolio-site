@@ -40,6 +40,8 @@ firebase-debug.log
 venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+*.egg-info/
 
 # OS / Editor noise
 .DS_Store

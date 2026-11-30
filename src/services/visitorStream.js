@@ -13,11 +13,17 @@
  *       Runs the Phase 1 local synthetic emitter unchanged.
  *   - VITE_USE_LIVE_STREAM === 'true':
  *       * recordLocalEvent() sends non-blocking POST (`keepalive: true`) to
- *         `${VITE_PRODUCER_API_URL}/events` (Cloud Run FastAPI -> Confluent Kafka).
+ *         `${VITE_PRODUCER_API_URL}/events` (Cloud Run FastAPI -> Confluent Kafka)
+ *         AND optimistically emits a local `is_self: true` (gold) event to active
+ *         subscribers with a ~30s deduplication window so the matching Firestore
+ *         echo updates telemetry/offsets without firing a duplicate gold pulse.
  *       * subscribe() / start() attaches Firestore `onSnapshot` listeners to
  *         `visitors_telemetry/live` and `visitors_events`, highlighting the
  *         current browser's anonymized UUID `session_id` with `is_self: true`
  *         (gold) and other/synthetic sessions as `is_self: false` (cyan).
+ *       * Initial and batched Firestore event snapshots are queued (up to the
+ *         latest 10 events) and emitted staggered (~1.2–1.8s apart) so the 3D
+ *         constellation animates smoothly even when the consumer scales to zero.
  */
 
 import { collection, doc, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
@@ -32,6 +38,11 @@ const SESSION_STORAGE_KEY = 'portfolio_visitor_session_id';
 const EVENTS_PER_SEC_WINDOW_MS = 10000;
 const LIVE_EVENTS_LIMIT = 25;
 const MAX_SEEN_EVENT_IDS = 200;
+const OPTIMISTIC_DEDUP_WINDOW_MS = 30000;
+const MAX_OPTIMISTIC_DEDUP_ENTRIES = 50;
+const MAX_REPLAY_QUEUE_SIZE = 10;
+const REPLAY_DELAY_MIN_MS = 1200;
+const REPLAY_DELAY_MAX_MS = 1800;
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -127,6 +138,31 @@ export class VisitorStreamService {
     this._liveActiveByScene = emptySceneCounts();
     this._liveTotalActiveSessions = 0;
 
+    // Optimistic local pulse deduplication & staggered Firestore replay state
+    this.optimisticDedupWindowMs =
+      Number.isFinite(Number(options.optimisticDedupWindowMs)) &&
+      Number(options.optimisticDedupWindowMs) >= 0
+        ? Number(options.optimisticDedupWindowMs)
+        : OPTIMISTIC_DEDUP_WINDOW_MS;
+    this.maxReplayQueueSize =
+      Number.isInteger(options.maxReplayQueueSize) && options.maxReplayQueueSize > 0
+        ? options.maxReplayQueueSize
+        : MAX_REPLAY_QUEUE_SIZE;
+    this.replayMinDelayMs =
+      Number.isFinite(Number(options.replayMinDelayMs)) && Number(options.replayMinDelayMs) >= 0
+        ? Number(options.replayMinDelayMs)
+        : REPLAY_DELAY_MIN_MS;
+    this.replayMaxDelayMs =
+      Number.isFinite(Number(options.replayMaxDelayMs)) &&
+      Number(options.replayMaxDelayMs) >= this.replayMinDelayMs
+        ? Number(options.replayMaxDelayMs)
+        : Math.max(REPLAY_DELAY_MAX_MS, this.replayMinDelayMs);
+
+    this._recentOptimisticEvents = [];
+    this._recentLiveEvents = [];
+    this._replayQueue = [];
+    this._replayTimerId = null;
+
     if (!this.isLiveMode) {
       this._seedSyntheticSessions();
     }
@@ -163,10 +199,20 @@ export class VisitorStreamService {
     if (typeof callback !== 'function') {
       throw new TypeError('visitorStream.subscribe expects a callback function');
     }
+    const hadSubscribers = this.subscribers.size > 0;
     this.subscribers.add(callback);
 
-    if (this.isLiveMode && !this._unsubTelemetry && !this._unsubEvents) {
-      this._attachLiveListeners();
+    if (this.isLiveMode) {
+      if (!this._unsubTelemetry && !this._unsubEvents) {
+        this._attachLiveListeners();
+      } else if (
+        !hadSubscribers &&
+        this._initialEventsLoaded &&
+        this._replayQueue.length === 0 &&
+        this._recentLiveEvents.length > 0
+      ) {
+        this._enqueueReplayEvents(this._recentLiveEvents);
+      }
     }
 
     return () => this.unsubscribe(callback);
@@ -177,6 +223,9 @@ export class VisitorStreamService {
    */
   unsubscribe(callback) {
     this.subscribers.delete(callback);
+    if (this.subscribers.size === 0) {
+      this._clearReplayQueue();
+    }
   }
 
   /**
@@ -203,6 +252,7 @@ export class VisitorStreamService {
       clearTimeout(this._timerId);
       this._timerId = null;
     }
+    this._clearReplayQueue();
     this._detachLiveListeners();
   }
 
@@ -265,58 +315,204 @@ export class VisitorStreamService {
       this._unsubEvents = onSnapshot(
         eventsQuery,
         (snapshot) => {
-          if (!this._initialEventsLoaded) {
-            // Mark existing historical docs as seen so initial mount does not
-            // replay an old burst of particle arcs.
-            snapshot.docs.forEach((docSnap) => {
-              this._rememberEventId(docSnap.id);
-            });
-            this._initialEventsLoaded = true;
-            return;
-          }
-
-          const added = snapshot
-            .docChanges()
-            .filter((change) => change.type === 'added')
-            .map((change) => change.doc)
-            .sort((a, b) => Number(a.data()?.timestamp_ms || 0) - Number(b.data()?.timestamp_ms || 0));
-
-          for (const docSnap of added) {
-            if (this._seenEventIds.has(docSnap.id)) continue;
-            this._rememberEventId(docSnap.id);
-
-            const data = docSnap.data() || {};
-            const sessionId = String(data.session_id || '');
-            const isSelf = sessionId === this.localSessionId;
-            const partition = Number.isInteger(data.partition)
-              ? data.partition
-              : getPartitionForSession(sessionId);
-            const offset = Number.isFinite(Number(data.offset)) ? Number(data.offset) : 0;
-
-            if (isSelf && partition >= 0 && partition < PARTITION_COUNT) {
-              this.localPartition = partition;
-            }
-
-            const normalizedEvent = {
-              session_id: sessionId,
-              from_scene: SCENES.includes(data.from_scene) ? data.from_scene : null,
-              to_scene: SCENES.includes(data.to_scene) ? data.to_scene : 'Home',
-              event_type: data.event_type || 'scene_enter',
-              partition,
-              offset,
-              timestamp: Number(data.timestamp_ms) || Date.parse(data.timestamp) || Date.now(),
-              is_synthetic: Boolean(data.is_synthetic),
-              is_self: isSelf,
-            };
-
-            this._notifySubscribers(normalizedEvent);
-          }
+          this._handleEventsSnapshot(snapshot);
         },
         (err) => {
           console.warn('[visitorStream] Firestore events listener error:', err);
         }
       );
     }
+  }
+
+  _normalizeFirestoreEvent(docSnap) {
+    const data = docSnap.data() || {};
+    const sessionId = String(data.session_id || '');
+    const isSelf = sessionId === this.localSessionId;
+    const partition = Number.isInteger(data.partition)
+      ? data.partition
+      : getPartitionForSession(sessionId);
+    const offset = Number.isFinite(Number(data.offset)) ? Number(data.offset) : 0;
+
+    if (partition >= 0 && partition < PARTITION_COUNT) {
+      if (isSelf) {
+        this.localPartition = partition;
+      }
+      if (offset > (this.partitionOffsets[partition] ?? 0)) {
+        this.partitionOffsets[partition] = offset;
+      }
+    }
+
+    return {
+      session_id: sessionId,
+      from_scene: SCENES.includes(data.from_scene) ? data.from_scene : null,
+      to_scene: SCENES.includes(data.to_scene) ? data.to_scene : 'Home',
+      event_type: data.event_type || 'scene_enter',
+      partition,
+      offset,
+      timestamp: Number(data.timestamp_ms) || Date.parse(data.timestamp) || Date.now(),
+      is_synthetic: Boolean(data.is_synthetic),
+      is_self: isSelf,
+    };
+  }
+
+  _handleEventsSnapshot(snapshot) {
+    if (!this._initialEventsLoaded) {
+      this._initialEventsLoaded = true;
+
+      const initialDocs = [...snapshot.docs].sort(
+        (a, b) => Number(a.data()?.timestamp_ms || 0) - Number(b.data()?.timestamp_ms || 0)
+      );
+
+      const initialEvents = [];
+      for (const docSnap of initialDocs) {
+        this._rememberEventId(docSnap.id);
+        const normalizedEvent = this._normalizeFirestoreEvent(docSnap);
+        if (this._consumeMatchingOptimisticEvent(normalizedEvent)) {
+          continue;
+        }
+        initialEvents.push(normalizedEvent);
+      }
+
+      const latestInitial = initialEvents.slice(-this.maxReplayQueueSize);
+      this._recentLiveEvents = [...latestInitial];
+
+      if (this.subscribers.size > 0 && latestInitial.length > 0) {
+        this._enqueueReplayEvents(latestInitial);
+      }
+      return;
+    }
+
+    const addedDocs = snapshot
+      .docChanges()
+      .filter((change) => change.type === 'added')
+      .map((change) => change.doc)
+      .sort((a, b) => Number(a.data()?.timestamp_ms || 0) - Number(b.data()?.timestamp_ms || 0));
+
+    const freshEvents = [];
+    for (const docSnap of addedDocs) {
+      if (this._seenEventIds.has(docSnap.id)) continue;
+      this._rememberEventId(docSnap.id);
+
+      const normalizedEvent = this._normalizeFirestoreEvent(docSnap);
+      if (this._consumeMatchingOptimisticEvent(normalizedEvent)) {
+        continue;
+      }
+
+      freshEvents.push(normalizedEvent);
+    }
+
+    if (freshEvents.length === 0) return;
+
+    this._recentLiveEvents = [...this._recentLiveEvents, ...freshEvents].slice(
+      -this.maxReplayQueueSize
+    );
+
+    if (this.subscribers.size === 0) return;
+
+    // Emit a single live event immediately when idle; stagger bursts smoothly.
+    if (
+      freshEvents.length === 1 &&
+      this._replayQueue.length === 0 &&
+      this._replayTimerId === null
+    ) {
+      this._notifySubscribers(freshEvents[0]);
+      return;
+    }
+
+    this._enqueueReplayEvents(freshEvents);
+  }
+
+  _enqueueReplayEvents(events) {
+    if (!Array.isArray(events) || events.length === 0) return;
+
+    this._replayQueue.push(...events);
+    if (this._replayQueue.length > this.maxReplayQueueSize) {
+      this._replayQueue = this._replayQueue.slice(-this.maxReplayQueueSize);
+    }
+
+    if (this._replayTimerId === null && this.subscribers.size > 0) {
+      this._scheduleNextReplay();
+    }
+  }
+
+  _nextReplayDelayMs() {
+    const span = Math.max(0, this.replayMaxDelayMs - this.replayMinDelayMs);
+    return this.replayMinDelayMs + Math.random() * span;
+  }
+
+  _scheduleNextReplay() {
+    if (this._replayTimerId !== null) return;
+    if (!this.isLiveMode || this.subscribers.size === 0 || this._replayQueue.length === 0) {
+      return;
+    }
+
+    const delayMs = this._nextReplayDelayMs();
+    this._replayTimerId = setTimeout(() => {
+      this._replayTimerId = null;
+      if (!this.isLiveMode || this.subscribers.size === 0 || this._replayQueue.length === 0) {
+        return;
+      }
+
+      const nextEvent = this._replayQueue.shift();
+      if (nextEvent) {
+        this._notifySubscribers(nextEvent);
+      }
+
+      if (this._replayQueue.length > 0 && this.subscribers.size > 0) {
+        this._scheduleNextReplay();
+      }
+    }, delayMs);
+  }
+
+  _clearReplayQueue() {
+    if (this._replayTimerId !== null) {
+      clearTimeout(this._replayTimerId);
+      this._replayTimerId = null;
+    }
+    this._replayQueue = [];
+  }
+
+  _pruneOptimisticEvents(now = Date.now()) {
+    const cutoff = now - this.optimisticDedupWindowMs;
+    while (
+      this._recentOptimisticEvents.length > 0 &&
+      this._recentOptimisticEvents[0].recordedAt < cutoff
+    ) {
+      this._recentOptimisticEvents.shift();
+    }
+  }
+
+  _recordOptimisticEvent(event) {
+    const now = Date.now();
+    this._pruneOptimisticEvents(now);
+    this._recentOptimisticEvents.push({
+      session_id: event.session_id,
+      from_scene: event.from_scene,
+      to_scene: event.to_scene,
+      timestamp: event.timestamp,
+      recordedAt: now,
+    });
+    if (this._recentOptimisticEvents.length > MAX_OPTIMISTIC_DEDUP_ENTRIES) {
+      this._recentOptimisticEvents.shift();
+    }
+  }
+
+  _consumeMatchingOptimisticEvent(event, now = Date.now()) {
+    if (!event || !event.is_self) return false;
+    this._pruneOptimisticEvents(now);
+
+    const matchIndex = this._recentOptimisticEvents.findIndex(
+      (entry) =>
+        entry.session_id === event.session_id &&
+        entry.from_scene === event.from_scene &&
+        entry.to_scene === event.to_scene &&
+        Math.abs(event.timestamp - entry.timestamp) <= this.optimisticDedupWindowMs
+    );
+
+    if (matchIndex === -1) return false;
+
+    this._recentOptimisticEvents.splice(matchIndex, 1);
+    return true;
   }
 
   _detachLiveListeners() {
@@ -329,6 +525,8 @@ export class VisitorStreamService {
       this._unsubEvents = null;
     }
     this._initialEventsLoaded = false;
+    this._seenEventIds.clear();
+    this._recentLiveEvents = [];
   }
 
   _rememberEventId(eventId) {
@@ -406,12 +604,13 @@ export class VisitorStreamService {
     }
 
     if (this.isLiveMode) {
+      const now = Date.now();
       const payload = {
         session_id: this.localSessionId,
         from_scene: normalizedFrom,
         to_scene: normalizedTo,
         event_type: resolvedType,
-        timestamp: new Date().toISOString(),
+        timestamp: new Date(now).toISOString(),
         is_synthetic: false,
       };
 
@@ -426,12 +625,24 @@ export class VisitorStreamService {
         });
       }
 
-      return {
-        ...payload,
+      const localEvent = {
+        session_id: this.localSessionId,
+        from_scene: normalizedFrom,
+        to_scene: normalizedTo,
+        event_type: resolvedType,
         partition: this.localPartition,
         offset: this.partitionOffsets[this.localPartition] ?? 0,
+        timestamp: now,
+        is_synthetic: false,
         is_self: true,
       };
+
+      this._recordOptimisticEvent(localEvent);
+      if (this.subscribers.size > 0) {
+        this._notifySubscribers(localEvent);
+      }
+
+      return localEvent;
     }
 
     // Phase 1 mock fallback mode

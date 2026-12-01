@@ -14,8 +14,11 @@ from pathlib import Path
 from typing import Any, Optional, Protocol
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 # Allow running from either `backend/` (`uvicorn producer.main:app`)
 # or `backend/producer/` (`uvicorn main:app`).
@@ -41,6 +44,21 @@ ALLOWED_ORIGINS: list[str] = [
 ]
 
 DEFAULT_TOPIC = "portfolio-clickstream"
+EVENTS_RATE_LIMIT = "30/minute"
+
+
+def get_client_ip(request: Request) -> str:
+    """Resolve the real client IP behind Cloud Run's load balancer.
+
+    Reads the first IP from ``X-Forwarded-For`` when present and non-empty,
+    falling back to ``slowapi.util.get_remote_address``.
+    """
+    forwarded_for = request.headers.get("X-Forwarded-For")
+    if forwarded_for:
+        first_ip = forwarded_for.split(",", 1)[0].strip()
+        if first_ip:
+            return first_ip
+    return get_remote_address(request)
 
 
 class KafkaProducerLike(Protocol):
@@ -122,6 +140,10 @@ def create_app(kafka_producer: Optional[KafkaProducerLike] = None) -> FastAPI:
         lifespan=lifespan,
     )
 
+    limiter = Limiter(key_func=get_client_ip)
+    application.state.limiter = limiter
+    application.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
     application.add_middleware(
         CORSMiddleware,
         allow_origins=ALLOWED_ORIGINS,
@@ -141,7 +163,8 @@ def create_app(kafka_producer: Optional[KafkaProducerLike] = None) -> FastAPI:
         }
 
     @application.post("/events", status_code=status.HTTP_202_ACCEPTED)
-    async def ingest_event(event: ClickstreamEvent) -> dict[str, Any]:
+    @limiter.limit(EVENTS_RATE_LIMIT)
+    async def ingest_event(request: Request, event: ClickstreamEvent) -> dict[str, Any]:
         producer: Optional[KafkaProducerLike] = getattr(application.state, "producer", None)
         if producer is None:
             raise HTTPException(

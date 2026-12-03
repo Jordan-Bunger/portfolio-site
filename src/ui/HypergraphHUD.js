@@ -25,6 +25,28 @@ import {
 import { hypergraphBookmarks } from '../services/hypergraphBookmarks.js';
 import { achievements } from '../services/achievements.js';
 import { resolveGalleryIdForProperty } from '../math/propertyGalleries.js';
+import {
+  INVARIANT_METADATA,
+  getInvariantsForHypergraph,
+} from '../math/hypergraphInvariants.js';
+import {
+  copyTextToClipboard,
+  downloadTextFile,
+  exportToBitstring,
+  exportToHMetis,
+  exportToJSON,
+  exportToLatexTikZ,
+  exportToSageHyperNetX,
+  getExportFilename,
+} from '../math/hypergraphExport.js';
+import {
+  LISSAJOUS_PRESETS,
+  RANDOM_MODE_DEFAULTS,
+  REPEAT_DISTRIBUTIONS,
+  SPACING_MODES,
+  buildCurvePreviewPoints,
+  describeRepeatDistribution,
+} from '../math/stochasticRhythm.js';
 
 const PUZZLE_LADDER_IDS = [
   'e0-empty',
@@ -117,6 +139,14 @@ export class HypergraphHUD {
     onNavigatePropertyGrid,
     onNavigateFavorites,
     onNavigateSoundProof,
+    onNavigateConjectures,
+    onNavigateVisualProofs,
+    onNavigateTransversalOp,
+    onNavigateBooleanSieve,
+    onSelectWitness,
+    onRandomConfigChange,
+    onToggleRandomMode,
+    onResampleRandomNow,
     onLayoutChange,
   } = {}) {
     this.callbacks = {
@@ -135,6 +165,14 @@ export class HypergraphHUD {
       onNavigatePropertyGrid,
       onNavigateFavorites,
       onNavigateSoundProof,
+      onNavigateConjectures,
+      onNavigateVisualProofs,
+      onNavigateTransversalOp,
+      onNavigateBooleanSieve,
+      onSelectWitness,
+      onRandomConfigChange,
+      onToggleRandomMode,
+      onResampleRandomNow,
       onLayoutChange,
     };
 
@@ -145,7 +183,20 @@ export class HypergraphHUD {
     this.collapsed = false;
     this.activeTab = 'encyclopedia'; // 'encyclopedia' | 'puzzle' | 'database'
     this.soundDrawerOpen = false;
+    this.randomDrawerOpen = false;
+    this.workbenchDrawerOpen = true;
+    this.exportFeedback = '';
+    this._exportFeedbackTimer = null;
     this.selectedPropertyKey = null;
+    this.activeWitnessKey = null;
+    this.witnessOverlay = null;
+    this.randomState = {
+      config: { ...RANDOM_MODE_DEFAULTS },
+      currentLoop: 1,
+      targetN: RANDOM_MODE_DEFAULTS.fixedN,
+      sampleCount: 0,
+    };
+    this._lastTiming = null;
 
     this.currentHypergraph = null;
     this.dualCompareOpen = false;
@@ -248,8 +299,15 @@ export class HypergraphHUD {
       this.auditionPhase = auditionPhase;
       this._renderBody();
     });
-    this._unsubAudioParams = hypergraphAudio.subscribeParams(() => {
-      if (this.soundDrawerOpen) this._renderBody();
+    this._unsubAudioParams = hypergraphAudio.subscribeParams((params) => {
+      if (!this.soundDrawerOpen) return;
+      // Avoid replacing active range inputs mid-drag; only re-render on structural changes
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === 'INPUT' && document.activeElement?.type === 'range') {
+        this._updateCurvePreviewInPlace(params);
+        return;
+      }
+      this._renderBody();
     });
 
     this._mounted = true;
@@ -286,34 +344,81 @@ export class HypergraphHUD {
     this.callbacks.onLayoutChange?.(true);
   }
 
-  setHypergraph(hypergraph, { dualCompareOpen = this.dualCompareOpen } = {}) {
+  setHypergraph(
+    hypergraph,
+    {
+      dualCompareOpen = this.dualCompareOpen,
+      activeWitnessKey = this.activeWitnessKey,
+      witnessOverlay = this.witnessOverlay,
+    } = {}
+  ) {
     this.currentHypergraph = hypergraph;
     this.dualCompareOpen = Boolean(dualCompareOpen);
+    this.activeWitnessKey = activeWitnessKey || null;
+    this.witnessOverlay = witnessOverlay || null;
     this.activeStepRow = -1;
     this.activeStepVertices = [];
     if (this._mounted) this._renderBody();
   }
 
-  setStepHighlight(rowIndex, activeVertices) {
+  _flashExportFeedback(msg) {
+    this.exportFeedback = msg;
+    clearTimeout(this._exportFeedbackTimer);
+    const el = this.bodyEl?.querySelector('[data-export-feedback]');
+    if (el) {
+      el.textContent = msg;
+      el.hidden = !msg;
+    }
+    this._exportFeedbackTimer = setTimeout(() => {
+      this.exportFeedback = '';
+      const target = this.bodyEl?.querySelector('[data-export-feedback]');
+      if (target) {
+        target.textContent = '';
+        target.hidden = true;
+      }
+    }, 2400);
+  }
+
+  setRandomState(state) {
+    if (!state) return;
+    this.randomState = state;
+    if (this._mounted && this.activeTab === 'encyclopedia') {
+      // Lightweight in-place status update when drawer isn't changing structure,
+      // or full re-render if enabled state / distribution changed
+      const statusEl = this.bodyEl?.querySelector('[data-random-live-status]');
+      const btnEl = this.bodyEl?.querySelector('[data-action="toggle-random-mode"]');
+      if (statusEl && btnEl && btnEl.dataset.enabled === String(state.config.enabled)) {
+        statusEl.textContent = state.config.enabled
+          ? `Loop ${state.currentLoop} / N=${state.targetN} · Draw #${state.sampleCount}`
+          : describeRepeatDistribution(state.config);
+      } else {
+        this._renderBody();
+      }
+    }
+  }
+
+  setStepHighlight(rowIndex, activeVertices, timing = null) {
     this.activeStepRow = rowIndex;
     this.activeStepVertices = activeVertices || [];
+    if (timing) this._lastTiming = timing;
     if (!this._mounted || this.activeTab !== 'encyclopedia') return;
 
     // Lightweight in-place DOM highlight to avoid full re-render on every musical beat
     const primaryBox = this.bodyEl?.querySelector('[data-primary-notation]');
-    if (!primaryBox) return;
-    const rows = primaryBox.querySelectorAll('[data-row-hover]');
-    rows.forEach((r) => {
-      const idx = Number(r.dataset.rowHover);
-      r.classList.toggle('is-step-active', idx === rowIndex && this.auditionPhase !== 'H*');
-    });
-    const activeSet = new Set(this.activeStepVertices);
-    primaryBox.querySelectorAll('[data-col-hover]').forEach((el) => {
-      const c = Number(el.dataset.colHover);
-      const isAct = activeSet.has(c) && this.auditionPhase !== 'H*';
-      el.classList.toggle('is-active', isAct && el.classList.contains('hg-col-hdr'));
-      el.classList.toggle('is-col-active', isAct && el.classList.contains('hg-cell--vertex'));
-    });
+    if (primaryBox) {
+      const rows = primaryBox.querySelectorAll('[data-row-hover]');
+      rows.forEach((r) => {
+        const idx = Number(r.dataset.rowHover);
+        r.classList.toggle('is-step-active', idx === rowIndex && this.auditionPhase !== 'H*');
+      });
+      const activeSet = new Set(this.activeStepVertices);
+      primaryBox.querySelectorAll('[data-col-hover]').forEach((el) => {
+        const c = Number(el.dataset.colHover);
+        const isAct = activeSet.has(c) && this.auditionPhase !== 'H*';
+        el.classList.toggle('is-active', isAct && el.classList.contains('hg-col-hdr'));
+        el.classList.toggle('is-col-active', isAct && el.classList.contains('hg-cell--vertex'));
+      });
+    }
 
     const dualBox = this.bodyEl?.querySelector('[data-dual-notation]');
     if (dualBox) {
@@ -321,6 +426,28 @@ export class HypergraphHUD {
         const idx = Number(r.dataset.rowHover);
         r.classList.toggle('is-step-active', idx === rowIndex && this.auditionPhase === 'H*');
       });
+    }
+
+    // Live in-place update of Curve / Lissajous SVG tracer dot & instantaneous ms readout
+    if (timing) {
+      const readoutEl = this.bodyEl?.querySelector('[data-rhythm-live-readout]');
+      if (readoutEl) {
+        readoutEl.textContent = `${timing.durationMs} ms · ${timing.effectiveBpm} BPM (×${timing.multiplier.toFixed(2)})`;
+      }
+      const dotEl = this.bodyEl?.querySelector('[data-curve-tracer]');
+      if (dotEl && timing.curvePoint) {
+        const W = 200;
+        const H = 68;
+        const pad = 10;
+        const cx = pad + ((timing.curvePoint.x + 1) * 0.5) * (W - pad * 2);
+        const yVal =
+          timing.mode === 'lissajous'
+            ? timing.curvePoint.y
+            : Math.max(-1, Math.min(1, Math.log2(1 / Math.max(0.18, timing.multiplier))));
+        const cy = pad + ((1 - yVal) * 0.5) * (H - pad * 2);
+        dotEl.setAttribute('cx', cx.toFixed(1));
+        dotEl.setAttribute('cy', cy.toFixed(1));
+      }
     }
   }
 
@@ -358,6 +485,73 @@ export class HypergraphHUD {
     }
   }
 
+  _updateCurvePreviewInPlace(params) {
+    const drawer = this.bodyEl?.querySelector('[data-sound-drawer]');
+    if (!drawer) return;
+    const poly = drawer.querySelector('.hg-curve-line');
+    if (!poly) return;
+    const W = 200;
+    const H = 68;
+    const pad = 10;
+    const preview = buildCurvePreviewPoints(params, 96);
+    const polyPts = preview.points
+      .map((pt) => {
+        const x = pad + ((pt.x + 1) * 0.5) * (W - pad * 2);
+        const y = pad + ((1 - pt.y) * 0.5) * (H - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(' ');
+    poly.setAttribute('points', polyPts);
+    const titleEl = drawer.querySelector('[data-curve-title]');
+    if (titleEl) {
+      titleEl.textContent = preview.is2D
+        ? `Lissajous (${params.lissajousA}:${params.lissajousB})`
+        : 'Tempo Spacing Curve';
+    }
+  }
+
+  _renderCurveOscilloscopeSVG(params) {
+    const W = 200;
+    const H = 68;
+    const pad = 10;
+    const preview = buildCurvePreviewPoints(params, 96);
+    const polyPts = preview.points
+      .map((pt) => {
+        const x = pad + ((pt.x + 1) * 0.5) * (W - pad * 2);
+        const y = pad + ((1 - pt.y) * 0.5) * (H - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(' ');
+
+    const lastPt = this._lastTiming?.curvePoint;
+    const dotX = lastPt ? pad + ((lastPt.x + 1) * 0.5) * (W - pad * 2) : pad;
+    const yVal = lastPt
+      ? this._lastTiming.mode === 'lissajous'
+        ? lastPt.y
+        : Math.max(-1, Math.min(1, Math.log2(1 / Math.max(0.18, this._lastTiming.multiplier))))
+      : 0;
+    const dotY = pad + ((1 - yVal) * 0.5) * (H - pad * 2);
+
+    return `
+      <div class="hg-curve-scope">
+        <div class="hg-row-between">
+          <span class="hg-eyebrow" style="color:#38bdf8;font-size:0.56rem;" data-curve-title>
+            ${preview.is2D ? `Lissajous (${params.lissajousA}:${params.lissajousB})` : 'Tempo Spacing Curve'}
+          </span>
+          <span class="hg-curve-readout" data-rhythm-live-readout>
+            ${this._lastTiming ? `${this._lastTiming.durationMs} ms · ${this._lastTiming.effectiveBpm} BPM (×${this._lastTiming.multiplier.toFixed(2)})` : `${Math.round(60000 / params.bpm)} ms · ${params.bpm} BPM`}
+          </span>
+        </div>
+        <svg class="hg-curve-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="${pad}" y1="${H / 2}" x2="${W - pad}" y2="${H / 2}" class="hg-curve-axis" />
+          ${preview.is2D ? `<line x1="${W / 2}" y1="${pad}" x2="${W / 2}" y2="${H - pad}" class="hg-curve-axis" />` : ''}
+          <polyline points="${polyPts}" class="hg-curve-line" />
+          <circle cx="${dotX.toFixed(1)}" cy="${dotY.toFixed(1)}" r="4.2" class="hg-curve-tracer" data-curve-tracer />
+        </svg>
+      </div>
+    `;
+  }
+
   _renderSoundDrawerHTML() {
     const params = hypergraphAudio.getParams();
     const scaleOptions = Object.values(SCALE_MODES)
@@ -370,10 +564,34 @@ export class HypergraphHUD {
       (r) => `<option value="${r.freq}" ${Math.abs(r.freq - params.rootFreq) < 0.5 ? 'selected' : ''}>${r.label}</option>`
     ).join('');
 
+    const spacingGroups = ['Canonical', 'Stochastic', 'Tempo Curves', 'Harmonic Curves'];
+    const spacingOptGroups = spacingGroups
+      .map((grp) => {
+        const opts = SPACING_MODES.filter((m) => m.group === grp)
+          .map((m) => `<option value="${m.id}" ${m.id === params.spacingMode ? 'selected' : ''}>${m.label}</option>`)
+          .join('');
+        return `<optgroup label="${grp}">${opts}</optgroup>`;
+      })
+      .join('');
+
+    const activeSpacingMeta = SPACING_MODES.find((m) => m.id === params.spacingMode) || SPACING_MODES[0];
+    const isNonRegular = params.spacingMode !== 'regular';
+    const isCurve = ['accelerando', 'ritardando', 'sine-rubato', 'bouncing-ball', 'lissajous'].includes(
+      params.spacingMode
+    );
+    const isLissajous = params.spacingMode === 'lissajous';
+
+    const lissPresetBtns = LISSAJOUS_PRESETS.map(
+      (lp, idx) =>
+        `<button type="button" class="hg-pill ${params.lissajousA === lp.a && params.lissajousB === lp.b ? 'is-active' : ''}" data-liss-preset="${idx}">${lp.label}</button>`
+    ).join('');
+
+    const deltaPiLabel = `${(params.lissajousDelta / Math.PI).toFixed(2)}π`;
+
     return `
       <div class="hg-sound-drawer" data-sound-drawer ${this.soundDrawerOpen ? '' : 'hidden'}>
         <div class="hg-row-between">
-          <span class="hg-eyebrow" style="color:#7dd3fc;">Sound Canonicalization Parameters</span>
+          <span class="hg-eyebrow" style="color:#7dd3fc;">Sound &amp; Rhythmic Curve Parameters</span>
           <button type="button" class="hg-pill" data-action="reset-audio">Reset Canonical</button>
         </div>
         <div class="hg-form-grid">
@@ -390,10 +608,57 @@ export class HypergraphHUD {
             <select id="hg-root-select" class="hg-select" data-audio-param="rootFreq">${rootOptions}</select>
           </div>
           <div class="hg-field hg-field--full">
-            <label for="hg-bpm-range">Tempo · <span data-bpm-val>${params.bpm}</span> BPM</label>
+            <label for="hg-bpm-range">Base Tempo · <span data-bpm-val>${params.bpm}</span> BPM</label>
             <input id="hg-bpm-range" class="hg-range" type="range" min="45" max="160" step="1" value="${params.bpm}" data-audio-param="bpm" />
           </div>
+          <div class="hg-field hg-field--full">
+            <label for="hg-spacing-select">Step Spacing / Tempo Curve (${activeSpacingMeta.formula})</label>
+            <select id="hg-spacing-select" class="hg-select" data-audio-param="spacingMode">${spacingOptGroups}</select>
+          </div>
+          ${
+            isNonRegular
+              ? `
+            <div class="hg-field ${isCurve ? '' : 'hg-field--full'}">
+              <label for="hg-depth-range">Modulation Depth · <span data-depth-val>${Math.round(params.spacingDepth * 100)}</span>%</label>
+              <input id="hg-depth-range" class="hg-range" type="range" min="0" max="1" step="0.05" value="${params.spacingDepth}" data-audio-param="spacingDepth" />
+            </div>
+          `
+              : ''
+          }
+          ${
+            isCurve
+              ? `
+            <div class="hg-field">
+              <label for="hg-rate-range">Curve Speed · <span data-rate-val>${params.curveRate.toFixed(2)}</span>×</label>
+              <input id="hg-rate-range" class="hg-range" type="range" min="0.25" max="3.0" step="0.05" value="${params.curveRate}" data-audio-param="curveRate" />
+            </div>
+          `
+              : ''
+          }
+          ${
+            isLissajous
+              ? `
+            <div class="hg-field hg-field--full">
+              <label>Lissajous Harmonic Presets (a : b)</label>
+              <div class="hg-edge-pills">${lissPresetBtns}</div>
+            </div>
+            <div class="hg-field">
+              <label for="hg-lissa-range">Freq a · <span data-lissa-val>${params.lissajousA}</span></label>
+              <input id="hg-lissa-range" class="hg-range" type="range" min="1" max="9" step="1" value="${params.lissajousA}" data-audio-param="lissajousA" />
+            </div>
+            <div class="hg-field">
+              <label for="hg-lissb-range">Freq b · <span data-lissb-val>${params.lissajousB}</span></label>
+              <input id="hg-lissb-range" class="hg-range" type="range" min="1" max="9" step="1" value="${params.lissajousB}" data-audio-param="lissajousB" />
+            </div>
+            <div class="hg-field hg-field--full">
+              <label for="hg-lissd-range">Phase Shift δ · <span data-lissd-val>${deltaPiLabel}</span></label>
+              <input id="hg-lissd-range" class="hg-range" type="range" min="0" max="${Math.PI.toFixed(4)}" step="0.0785" value="${params.lissajousDelta}" data-audio-param="lissajousDelta" />
+            </div>
+          `
+              : ''
+          }
         </div>
+        ${isNonRegular ? this._renderCurveOscilloscopeSVG(params) : ''}
         <label class="hg-checkbox-row">
           <span>Shared-Vertex Legato Sustain</span>
           <input type="checkbox" ${params.legatoSustain ? 'checked' : ''} data-audio-param="legatoSustain" />
@@ -412,6 +677,32 @@ export class HypergraphHUD {
       this._renderBody();
     });
 
+    drawer.querySelectorAll('[data-liss-preset]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const preset = LISSAJOUS_PRESETS[Number(btn.dataset.lissPreset)];
+        if (preset) {
+          hypergraphAudio.setParams({
+            spacingMode: 'lissajous',
+            lissajousA: preset.a,
+            lissajousB: preset.b,
+            lissajousDelta: preset.delta,
+          });
+          this._renderBody();
+        }
+      });
+    });
+
+    const numericKeys = new Set([
+      'bpm',
+      'rootFreq',
+      'spacingDepth',
+      'curveRate',
+      'lissajousA',
+      'lissajousB',
+      'lissajousDelta',
+    ]);
+
     drawer.querySelectorAll('[data-audio-param]').forEach((el) => {
       const key = el.dataset.audioParam;
       const evtName = el.type === 'range' ? 'input' : 'change';
@@ -419,13 +710,183 @@ export class HypergraphHUD {
         e.stopPropagation();
         let val;
         if (el.type === 'checkbox') val = el.checked;
-        else if (key === 'bpm' || key === 'rootFreq') val = Number(el.value);
+        else if (numericKeys.has(key)) val = Number(el.value);
         else val = el.value;
 
         hypergraphAudio.setParams({ [key]: val });
         if (key === 'bpm') {
           const span = drawer.querySelector('[data-bpm-val]');
           if (span) span.textContent = String(val);
+        } else if (key === 'spacingDepth') {
+          const span = drawer.querySelector('[data-depth-val]');
+          if (span) span.textContent = String(Math.round(val * 100));
+        } else if (key === 'curveRate') {
+          const span = drawer.querySelector('[data-rate-val]');
+          if (span) span.textContent = Number(val).toFixed(2);
+        } else if (key === 'lissajousA') {
+          const span = drawer.querySelector('[data-lissa-val]');
+          if (span) span.textContent = String(val);
+        } else if (key === 'lissajousB') {
+          const span = drawer.querySelector('[data-lissb-val]');
+          if (span) span.textContent = String(val);
+        } else if (key === 'lissajousDelta') {
+          const span = drawer.querySelector('[data-lissd-val]');
+          if (span) span.textContent = `${(val / Math.PI).toFixed(2)}π`;
+        }
+      });
+    });
+  }
+
+  _renderRandomDrawerHTML() {
+    const { config, currentLoop, targetN, sampleCount } = this.randomState;
+    const distMeta = REPEAT_DISTRIBUTIONS.find((d) => d.id === config.distType) || REPEAT_DISTRIBUTIONS[0];
+
+    const distOptions = REPEAT_DISTRIBUTIONS.map(
+      (d) => `<option value="${d.id}" ${d.id === config.distType ? 'selected' : ''}>${d.label}</option>`
+    ).join('');
+
+    const poolOptions = [
+      { id: 'catalog-nonempty', label: 'All Non-Empty T₀ Catalog (33)' },
+      { id: 'catalog-all', label: 'Complete T₀ Catalog incl. ∅ (34)' },
+      { id: 'catalog-3e', label: '3-Edge T₀ Only (29)' },
+      { id: 'non-helly', label: 'Non-Helly Counterexamples Only' },
+      { id: 'self-dual', label: 'Self-Dual Hypergraphs Only' },
+      { id: 'catalog-plus-benchmarks', label: 'Catalog + Benchmarks (F₇, K₄⁽³⁾, Pasch)' },
+    ]
+      .map((p) => `<option value="${p.id}" ${p.id === config.pool ? 'selected' : ''}>${p.label}</option>`)
+      .join('');
+
+    let distParamsHtml = '';
+    if (config.distType === 'fixed') {
+      distParamsHtml = `
+        <div class="hg-field hg-field--full">
+          <label for="rnd-fixed-n">Repeats per Hypergraph (n) · <strong data-rnd-val="fixedN">${config.fixedN}</strong></label>
+          <input id="rnd-fixed-n" class="hg-range" type="range" min="1" max="16" step="1" value="${config.fixedN}" data-rnd-param="fixedN" />
+        </div>
+      `;
+    } else if (config.distType === 'uniform') {
+      distParamsHtml = `
+        <div class="hg-field">
+          <label for="rnd-umin">Min a · <strong data-rnd-val="uniformMin">${config.uniformMin}</strong></label>
+          <input id="rnd-umin" class="hg-range" type="range" min="1" max="10" step="1" value="${config.uniformMin}" data-rnd-param="uniformMin" />
+        </div>
+        <div class="hg-field">
+          <label for="rnd-umax">Max b · <strong data-rnd-val="uniformMax">${config.uniformMax}</strong></label>
+          <input id="rnd-umax" class="hg-range" type="range" min="1" max="16" step="1" value="${config.uniformMax}" data-rnd-param="uniformMax" />
+        </div>
+      `;
+    } else if (config.distType === 'poisson') {
+      distParamsHtml = `
+        <div class="hg-field hg-field--full">
+          <label for="rnd-plam">Rate λ · <strong data-rnd-val="poissonLambda">${Number(config.poissonLambda).toFixed(1)}</strong> (E[N] = ${(1 + Number(config.poissonLambda)).toFixed(1)})</label>
+          <input id="rnd-plam" class="hg-range" type="range" min="0.2" max="8.0" step="0.2" value="${config.poissonLambda}" data-rnd-param="poissonLambda" />
+        </div>
+      `;
+    } else if (config.distType === 'geometric') {
+      distParamsHtml = `
+        <div class="hg-field hg-field--full">
+          <label for="rnd-gp">Switch Prob p · <strong data-rnd-val="geometricP">${Number(config.geometricP).toFixed(2)}</strong> (E[N] = ${(1 / Number(config.geometricP)).toFixed(1)})</label>
+          <input id="rnd-gp" class="hg-range" type="range" min="0.10" max="0.90" step="0.05" value="${config.geometricP}" data-rnd-param="geometricP" />
+        </div>
+      `;
+    } else if (config.distType === 'binomial') {
+      distParamsHtml = `
+        <div class="hg-field">
+          <label for="rnd-bm">Trials m · <strong data-rnd-val="binomialTrials">${config.binomialTrials}</strong></label>
+          <input id="rnd-bm" class="hg-range" type="range" min="1" max="14" step="1" value="${config.binomialTrials}" data-rnd-param="binomialTrials" />
+        </div>
+        <div class="hg-field">
+          <label for="rnd-bp">Prob p · <strong data-rnd-val="binomialP">${Number(config.binomialP).toFixed(2)}</strong></label>
+          <input id="rnd-bp" class="hg-range" type="range" min="0.10" max="0.90" step="0.05" value="${config.binomialP}" data-rnd-param="binomialP" />
+        </div>
+      `;
+    } else if (config.distType === 'zipf') {
+      distParamsHtml = `
+        <div class="hg-field">
+          <label for="rnd-zs">Exponent s · <strong data-rnd-val="zipfExponent">${Number(config.zipfExponent).toFixed(2)}</strong></label>
+          <input id="rnd-zs" class="hg-range" type="range" min="0.5" max="2.6" step="0.1" value="${config.zipfExponent}" data-rnd-param="zipfExponent" />
+        </div>
+        <div class="hg-field">
+          <label for="rnd-zk">Max K · <strong data-rnd-val="zipfMax">${config.zipfMax}</strong></label>
+          <input id="rnd-zk" class="hg-range" type="range" min="3" max="20" step="1" value="${config.zipfMax}" data-rnd-param="zipfMax" />
+        </div>
+      `;
+    }
+
+    const liveStatusText = config.enabled
+      ? `Loop ${currentLoop} / N=${targetN} · Draw #${sampleCount}`
+      : describeRepeatDistribution(config);
+
+    return `
+      <div class="hg-sound-drawer hg-random-drawer" data-random-drawer ${this.randomDrawerOpen ? '' : 'hidden'}>
+        <div class="hg-row-between">
+          <span class="hg-eyebrow" style="color:#34d399;">Stochastic Hypergraph Sampler (With Replacement)</span>
+          <span class="hg-word-chip" data-random-live-status>${liveStatusText}</span>
+        </div>
+
+        <div class="hg-actions-grid">
+          <button type="button" class="hg-btn ${config.enabled ? 'hg-btn--primary is-active' : 'hg-btn--cyan'}" data-action="toggle-random-mode" data-enabled="${String(config.enabled)}">
+            ${config.enabled ? '■ Stop Random Walk' : '▶ Start Random Walk'}
+          </button>
+          <button type="button" class="hg-btn" data-action="resample-random">↻ Resample Now</button>
+        </div>
+
+        <div class="hg-form-grid">
+          <div class="hg-field hg-field--full">
+            <label for="rnd-pool-sel">Sampling Pool (With Replacement)</label>
+            <select id="rnd-pool-sel" class="hg-select" data-rnd-param="pool">${poolOptions}</select>
+          </div>
+          <div class="hg-field hg-field--full">
+            <label for="rnd-dist-sel">Repeat Count N Distribution (${distMeta.formula})</label>
+            <select id="rnd-dist-sel" class="hg-select" data-rnd-param="distType">${distOptions}</select>
+          </div>
+          ${distParamsHtml}
+        </div>
+        <p style="margin:0;font-size:0.62rem;color:#94a3b8;line-height:1.35;">${distMeta.description}</p>
+      </div>
+    `;
+  }
+
+  _bindRandomDrawerEvents() {
+    const drawer = this.bodyEl.querySelector('[data-random-drawer]');
+    if (!drawer) return;
+
+    drawer.querySelector('[data-action="toggle-random-mode"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.callbacks.onToggleRandomMode?.();
+    });
+
+    drawer.querySelector('[data-action="resample-random"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.callbacks.onResampleRandomNow?.();
+    });
+
+    const numKeys = new Set([
+      'fixedN',
+      'uniformMin',
+      'uniformMax',
+      'poissonLambda',
+      'geometricP',
+      'binomialTrials',
+      'binomialP',
+      'zipfExponent',
+      'zipfMax',
+    ]);
+
+    drawer.querySelectorAll('[data-rnd-param]').forEach((el) => {
+      const key = el.dataset.rndParam;
+      const evtName = el.type === 'range' ? 'input' : 'change';
+      el.addEventListener(evtName, (e) => {
+        e.stopPropagation();
+        const val = numKeys.has(key) ? Number(el.value) : el.value;
+        this.callbacks.onRandomConfigChange?.({ [key]: val });
+        if (key === 'distType' || key === 'pool') {
+          this._renderBody();
+        } else {
+          const valEl = drawer.querySelector(`[data-rnd-val="${key}"]`);
+          if (valEl) {
+            valEl.textContent = Number.isInteger(val) ? String(val) : Number(val).toFixed(key === 'poissonLambda' ? 1 : 2);
+          }
         }
       });
     });
@@ -516,6 +977,88 @@ export class HypergraphHUD {
         ? 'Auditioning H*…'
         : 'Audition H vs. H*';
 
+    const inv = getInvariantsForHypergraph(h);
+    const invSpecs = [
+      { key: 'nu', label: 'ν(H)', value: `${inv.nu}${inv.matching.exact ? '' : '~'}`, tone: '' },
+      { key: 'tau', label: 'τ(H)', value: `${inv.tau}${inv.transversal.exact ? '' : '~'}`, tone: '' },
+      { key: 'lp', label: 'ν*=τ*', value: `${inv.lp.nuStarLabel}`, tone: '' },
+      {
+        key: 'konig',
+        label: 'Kőnig',
+        value: inv.isKonig ? 'τ=ν' : `Gap ${inv.integralityGapLabel}`,
+        tone: inv.isKonig ? 'true' : 'false',
+      },
+      {
+        key: 'weakChi',
+        label: 'Prop B / χ',
+        value: inv.weakColoring.hasSingletonEdge
+          ? 'No (|e|=1)'
+          : `${inv.weakColoring.hasPropertyB ? 'Yes' : 'No'} · χ=${inv.weakColoring.value}`,
+        tone: inv.weakColoring.hasPropertyB ? 'true' : 'false',
+      },
+      { key: 'strongChi', label: 'Strong χₛ', value: String(inv.strongColoring.value), tone: '' },
+      {
+        key: 'conformal',
+        label: 'Conformal',
+        value: inv.conformality.isConformal ? 'Yes' : 'No',
+        tone: inv.conformality.isConformal ? 'true' : 'false',
+      },
+      {
+        key: 'helly',
+        label: 'Helly 3D',
+        value: inv.helly.isHelly ? 'Yes' : 'Hollow',
+        tone: inv.helly.isHelly ? 'true' : 'false',
+      },
+      {
+        key: 'balanced',
+        label: 'Balanced',
+        value: inv.balancedness.isBalanced ? 'Yes' : 'Odd Cyc',
+        tone: inv.balancedness.isBalanced ? 'true' : 'false',
+      },
+      {
+        key: 'gyo',
+        label: 'α-Acyclic',
+        value: inv.gyo.isAlphaAcyclic ? 'GYO ∅' : 'Cyclic',
+        tone: inv.gyo.isAlphaAcyclic ? 'true' : 'false',
+      },
+      { key: 'vc', label: 'VC-Dim', value: String(inv.vc.value), tone: '' },
+      {
+        key: 'aut',
+        label: '|Aut(H)|',
+        value: inv.aut.order !== null ? `${inv.aut.order}${inv.aut.exact ? '' : '+'}` : 'WL',
+        tone: '',
+      },
+      {
+        key: 'nerve',
+        label: 'Nerve β',
+        value: `(${inv.nerve.betti.join(',')}) · χ=${inv.nerve.eulerChar}`,
+        tone: '',
+      },
+    ];
+
+    const invariantsMarkup = invSpecs
+      .map(
+        (spec) => `
+          <button type="button" class="hg-prop-pill hg-inv-pill ${this.activeWitnessKey === spec.key ? 'is-witness-active' : ''}" data-witness-key="${spec.key}" title="${INVARIANT_METADATA[spec.key]?.summary || ''}">
+            <span>${spec.label}</span>
+            <span class="hg-prop-val ${spec.tone ? `hg-prop-val--${spec.tone}` : ''}">${spec.value}</span>
+          </button>
+        `
+      )
+      .join('');
+
+    const witnessBannerHtml = this.witnessOverlay
+      ? `
+        <div class="hg-witness-banner">
+          <div class="hg-row-between">
+            <strong class="hg-witness-banner__title">✦ 3D Witness: ${this.witnessOverlay.title}</strong>
+            <button type="button" class="hg-pill" data-action="clear-witness">Clear</button>
+          </div>
+          <p class="hg-witness-banner__detail">${this.witnessOverlay.detail}</p>
+        </div>
+      `
+      : '';
+
     this.bodyEl.innerHTML = `
       <div class="hg-section">
         <div class="hg-row-between">
@@ -546,15 +1089,44 @@ export class HypergraphHUD {
         <button type="button" class="hg-btn hg-btn--cyan ${this.dualCompareOpen ? 'is-active' : ''}" data-action="toggle-dual">
           Compare Dual (H*)
         </button>
-        <button type="button" class="hg-btn" data-action="toggle-sound-drawer">
-          ${this.soundDrawerOpen ? '▾ Hide Sound Params' : '▸ Sound Params'}
+        <button type="button" class="hg-btn ${this.soundDrawerOpen || hypergraphAudio.getParams().spacingMode !== 'regular' ? 'is-active' : ''}" data-action="toggle-sound-drawer">
+          ${this.soundDrawerOpen ? '▾ Sound &amp; Curves' : '▸ Sound &amp; Curves'}
         </button>
-        <button type="button" class="hg-btn" data-action="go-soundproof">
-          Acoustic Loom &rarr;
+        <button type="button" class="hg-btn ${this.randomState.config.enabled ? 'hg-btn--gold is-active' : ''}" data-action="toggle-random-drawer">
+          ${this.randomState.config.enabled ? `● Random (${this.randomState.currentLoop}/${this.randomState.targetN})` : this.randomDrawerOpen ? '▾ Random Mode' : '▸ Random Mode'}
+        </button>
+        <button type="button" class="hg-btn hg-btn--full" data-action="go-soundproof">
+          Acoustic Loom (Geometric Sound Proof) &rarr;
         </button>
       </div>
 
+      ${this._renderRandomDrawerHTML()}
       ${this._renderSoundDrawerHTML()}
+
+      <div class="hg-workbench-strip">
+        <button type="button" class="hg-workbench-toggle" data-action="toggle-workbench" aria-expanded="${String(this.workbenchDrawerOpen)}">
+          <span>${this.workbenchDrawerOpen ? '▾' : '▸'} Researcher Workbench &amp; Export</span>
+          <span class="hg-workbench-tag">Lab · Proofs · Sieve · Export</span>
+        </button>
+        <div class="hg-workbench-body" ${this.workbenchDrawerOpen ? '' : 'hidden'}>
+          <div class="hg-actions-grid">
+            <button type="button" class="hg-btn hg-btn--gold" data-action="go-conjectures">Conjectures Lab &rarr;</button>
+            <button type="button" class="hg-btn hg-btn--violet" data-action="go-proofs">Visual Proofs &rarr;</button>
+            <button type="button" class="hg-btn" data-action="go-sieve">Boolean Sieve &rarr;</button>
+            <button type="button" class="hg-btn" data-action="go-tr-op">Transversal Tr(H) &rarr;</button>
+          </div>
+          <div class="hg-export-row">
+            <span class="hg-export-label">Export:</span>
+            <button type="button" class="hg-pill" data-export-fmt="tikz" title="Download & copy LaTeX / TikZ figure">TikZ</button>
+            <button type="button" class="hg-pill" data-export-fmt="python" title="Download & copy SageMath / HyperNetX Python">Sage/HNX</button>
+            <button type="button" class="hg-pill" data-export-fmt="hgr" title="Download hMETIS .hgr file">.hgr</button>
+            <button type="button" class="hg-pill" data-export-fmt="json" title="Download JSON with invariants">JSON</button>
+            <button type="button" class="hg-pill" data-export-fmt="word" title="Copy canonical formal word">Word</button>
+            <button type="button" class="hg-pill is-active" data-export-fmt="link" title="Copy canonical shareable deep-link URL">Copy Link</button>
+          </div>
+          <div class="hg-export-feedback" data-export-feedback ${this.exportFeedback ? '' : 'hidden'}>${this.exportFeedback}</div>
+        </div>
+      </div>
 
       <div class="hg-dual-card" ${this.dualCompareOpen ? '' : 'hidden'} data-dual-notation>
         <div class="hg-row-between">
@@ -565,6 +1137,14 @@ export class HypergraphHUD {
         <button type="button" class="hg-btn hg-btn--cyan ${this.auditionPhase ? 'is-active' : ''}" data-action="audition-dual">
           ⇄ ${auditionLabel}
         </button>
+      </div>
+
+      <div class="hg-section hg-section--bordered">
+        <div class="hg-row-between">
+          <span class="hg-eyebrow" style="color:#fbbf24;">Extremal Invariants (Click Pill to Illuminate 3D Witness)</span>
+        </div>
+        ${witnessBannerHtml}
+        <div class="hg-props-grid hg-inv-grid">${invariantsMarkup}</div>
       </div>
 
       <div class="hg-section hg-section--bordered">
@@ -621,12 +1201,97 @@ export class HypergraphHUD {
       this._renderBody();
     });
 
+    this.bodyEl.querySelector('[data-action="toggle-random-drawer"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.randomDrawerOpen = !this.randomDrawerOpen;
+      this._renderBody();
+    });
+
     this.bodyEl.querySelector('[data-action="go-soundproof"]')?.addEventListener('click', (e) => {
       e.stopPropagation();
       this.callbacks.onNavigateSoundProof?.();
     });
 
+    this.bodyEl.querySelector('[data-action="toggle-workbench"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.workbenchDrawerOpen = !this.workbenchDrawerOpen;
+      this._renderBody();
+    });
+
+    this.bodyEl.querySelector('[data-action="go-conjectures"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.callbacks.onNavigateConjectures?.();
+    });
+
+    this.bodyEl.querySelector('[data-action="go-proofs"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.callbacks.onNavigateVisualProofs?.();
+    });
+
+    this.bodyEl.querySelector('[data-action="go-sieve"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.callbacks.onNavigateBooleanSieve?.();
+    });
+
+    this.bodyEl.querySelector('[data-action="go-tr-op"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.callbacks.onNavigateTransversalOp?.();
+    });
+
+    this.bodyEl.querySelectorAll('[data-export-fmt]').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const fmt = btn.dataset.exportFmt;
+        if (fmt === 'tikz') {
+          const text = exportToLatexTikZ(h, { witness: this.witnessOverlay });
+          await copyTextToClipboard(text);
+          downloadTextFile(getExportFilename(h, 'tex'), text, 'application/x-tex');
+          this._flashExportFeedback('Copied & downloaded LaTeX / TikZ (.tex)');
+          achievements.recordResearchExport?.();
+        } else if (fmt === 'python') {
+          const text = exportToSageHyperNetX(h);
+          await copyTextToClipboard(text);
+          downloadTextFile(getExportFilename(h, 'py'), text, 'text/x-python');
+          this._flashExportFeedback('Copied & downloaded SageMath / HyperNetX (.py)');
+          achievements.recordResearchExport?.();
+        } else if (fmt === 'hgr') {
+          const text = exportToHMetis(h);
+          await copyTextToClipboard(text);
+          downloadTextFile(getExportFilename(h, 'hgr'), text, 'text/plain');
+          this._flashExportFeedback('Copied & downloaded hMETIS (.hgr)');
+          achievements.recordResearchExport?.();
+        } else if (fmt === 'json') {
+          const text = exportToJSON(h, { includeInvariants: true });
+          await copyTextToClipboard(text);
+          downloadTextFile(getExportFilename(h, 'json'), text, 'application/json');
+          this._flashExportFeedback('Copied & downloaded JSON + invariants');
+          achievements.recordResearchExport?.();
+        } else if (fmt === 'word') {
+          await copyTextToClipboard(exportToBitstring(h));
+          this._flashExportFeedback(`Copied canonical word: ${exportToBitstring(h)}`);
+          achievements.recordResearchExport?.();
+        } else if (fmt === 'link') {
+          await copyTextToClipboard(window.location.href);
+          this._flashExportFeedback('Copied canonical deep-link URL!');
+          achievements.recordResearchExport?.();
+        }
+      });
+    });
+
+    this.bodyEl.querySelectorAll('[data-witness-key]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.callbacks.onSelectWitness?.(btn.dataset.witnessKey);
+      });
+    });
+
+    this.bodyEl.querySelector('[data-action="clear-witness"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.callbacks.onSelectWitness?.(null);
+    });
+
     this._bindSoundDrawerEvents();
+    this._bindRandomDrawerEvents();
 
     // Matrix row & column hover cross-highlighting with 3D Euler meshes
     const primaryBox = this.bodyEl.querySelector('[data-primary-notation]');

@@ -11,10 +11,21 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import {
+  HYPERGRAPH_CATALOG,
   createHypergraphRecord,
   getDefaultHypergraph,
   getHypergraphById,
 } from '../math/hypergraphs.js';
+import { CONJECTURE_BENCHMARKS } from '../math/conjectures.js';
+import {
+  RANDOM_MODE_DEFAULTS,
+  sampleRepeatCount,
+  sampleWithReplacement,
+} from '../math/stochasticRhythm.js';
+import {
+  buildWitnessOverlay,
+  getInvariantsForHypergraph,
+} from '../math/hypergraphInvariants.js';
 import { buildHypergraphModel } from './components/HypergraphMeshBuilder.js';
 import { hypergraphAudio } from '../audio/hypergraphAudio.js';
 import { audioEngine, NOTE_FREQUENCIES } from '../services/audioEngine.js';
@@ -32,6 +43,8 @@ export class HypergraphScene {
     this.relationCubeScene = null;
     this.propertyGalleryScene = null;
     this.favoritesScene = null;
+    this.conjecturesScene = null;
+    this.visualProofsScene = null;
     this.onNavigate = null; // Wired by SceneManager / main.js
     this.onStateSnapshot = null;
 
@@ -96,6 +109,15 @@ export class HypergraphScene {
     this._activeStepRow = -1;
     this._activeStepVertices = [];
     this._auditionPhase = null;
+    this.activeWitnessKey = null;
+    this._activeWitnessOverlay = null;
+
+    // Random Hypergraphs Mode (sampled with replacement, N ~ chosen distribution)
+    this.randomConfig = { ...RANDOM_MODE_DEFAULTS };
+    this._randomTargetN = this.randomConfig.fixedN;
+    this._randomLoopsDone = 0;
+    this._randomSampleCount = 0;
+    this._unsubCycle = null;
 
     this.primaryModel = null;
     this.dualModel = null;
@@ -169,6 +191,36 @@ export class HypergraphScene {
         }
       },
       onNavigateSoundProof: () => this._flyToSoundProof(this.onNavigate),
+      onNavigateConjectures: (conjectureId = null) => {
+        if (this.conjecturesScene && this.onNavigate) {
+          this.conjecturesScene.setHypergraph?.(this.currentHypergraph, {
+            conjectureId: conjectureId || undefined,
+          });
+          this.onNavigate(this.conjecturesScene);
+        }
+      },
+      onNavigateVisualProofs: (proofId = null) => {
+        if (this.visualProofsScene && this.onNavigate) {
+          if (proofId) this.visualProofsScene.setProof?.(proofId, 0);
+          this.onNavigate(this.visualProofsScene);
+        }
+      },
+      onNavigateTransversalOp: () => {
+        if (this.opsScene && this.onNavigate) {
+          this.opsScene.setUnaryOperation?.('transversal', this.currentHypergraph);
+          this.onNavigate(this.opsScene);
+        }
+      },
+      onNavigateBooleanSieve: () => {
+        if (this.propertyGalleryScene && this.onNavigate) {
+          this.onNavigate(this.propertyGalleryScene);
+          this.propertyGalleryScene.focusQueryInput?.();
+        }
+      },
+      onSelectWitness: (witnessKey) => this.setWitness(witnessKey),
+      onRandomConfigChange: (patch) => this.updateRandomConfig(patch),
+      onToggleRandomMode: () => this.toggleRandomMode(),
+      onResampleRandomNow: () => this.resampleRandomHypergraph({ startAudio: true }),
       onLayoutChange: (animate) => this.updateResponsiveFraming(animate),
     });
 
@@ -317,7 +369,30 @@ export class HypergraphScene {
     this.favoriteCrystal.setFavorited(nowFav, { celebrate: true });
   }
 
-  setHypergraph(hypergraph, { resetLayoutMode = false, openTab = null } = {}) {
+  setWitness(witnessKey, { silent = false } = {}) {
+    const nextKey = witnessKey && witnessKey === this.activeWitnessKey ? null : witnessKey || null;
+    this.activeWitnessKey = nextKey;
+    if (nextKey) {
+      const inv = getInvariantsForHypergraph(this.currentHypergraph);
+      this._activeWitnessOverlay = buildWitnessOverlay(nextKey, inv, this.currentHypergraph?.matrix || []);
+      if (!silent) {
+        this._pulseEnergy = 0.35;
+        achievements.recordWitnessHighlight?.();
+      }
+    } else {
+      this._activeWitnessOverlay = null;
+    }
+    this.hud.setHypergraph(this.currentHypergraph, {
+      dualCompareOpen: this.dualCompareOpen,
+      activeWitnessKey: this.activeWitnessKey,
+      witnessOverlay: this._activeWitnessOverlay,
+    });
+    if (this.isSceneActive && !silent) {
+      this.onStateSnapshot?.(this.getHistorySnapshot(), `Hypergraphs · ${this.currentHypergraph.name}`);
+    }
+  }
+
+  setHypergraph(hypergraph, { resetLayoutMode = false, openTab = null, witnessKey = null } = {}) {
     if (!hypergraph) return;
     this.currentHypergraph = hypergraph;
     if (resetLayoutMode && hypergraph.source !== 'database') {
@@ -326,6 +401,14 @@ export class HypergraphScene {
     this._hoveredRow = -1;
     this._hoveredCol = -1;
     this._pulseEnergy = 0.45;
+    this.activeWitnessKey = witnessKey || null;
+    this._activeWitnessOverlay = this.activeWitnessKey
+      ? buildWitnessOverlay(
+          this.activeWitnessKey,
+          getInvariantsForHypergraph(this.currentHypergraph),
+          this.currentHypergraph.matrix
+        )
+      : null;
     this._rebuildPrimaryModel();
     this.favoriteCrystal.setFavorited(hypergraphBookmarks.isFavorited(this.currentHypergraph));
 
@@ -336,7 +419,11 @@ export class HypergraphScene {
     if (openTab) {
       this.hud.setTab(openTab);
     }
-    this.hud.setHypergraph(this.currentHypergraph, { dualCompareOpen: this.dualCompareOpen });
+    this.hud.setHypergraph(this.currentHypergraph, {
+      dualCompareOpen: this.dualCompareOpen,
+      activeWitnessKey: this.activeWitnessKey,
+      witnessOverlay: this._activeWitnessOverlay,
+    });
 
     if (this.isSceneActive) {
       achievements.recordHypergraphInspect(this.currentHypergraph);
@@ -349,10 +436,12 @@ export class HypergraphScene {
     return {
       hypergraphId: this.currentHypergraph?.id,
       source: this.currentHypergraph?.source,
+      word: this.currentHypergraph?.word,
       matrix: this.currentHypergraph?.source !== 'catalog' ? this.currentHypergraph?.matrix : null,
       name: this.currentHypergraph?.name,
       dualCompareOpen: this.dualCompareOpen,
       layoutMode: this.layoutMode,
+      activeWitnessKey: this.activeWitnessKey,
     };
   }
 
@@ -371,9 +460,21 @@ export class HypergraphScene {
     }
     this.layoutMode = snap.layoutMode || 'auto';
     this.dualCompareOpen = Boolean(snap.dualCompareOpen);
+    this.activeWitnessKey = snap.activeWitnessKey || null;
+    this._activeWitnessOverlay = this.activeWitnessKey
+      ? buildWitnessOverlay(
+          this.activeWitnessKey,
+          getInvariantsForHypergraph(this.currentHypergraph),
+          this.currentHypergraph.matrix
+        )
+      : null;
     this._rebuildPrimaryModel();
     if (this.isSceneActive) {
-      this.hud.setHypergraph(this.currentHypergraph, { dualCompareOpen: this.dualCompareOpen });
+      this.hud.setHypergraph(this.currentHypergraph, {
+        dualCompareOpen: this.dualCompareOpen,
+        activeWitnessKey: this.activeWitnessKey,
+        witnessOverlay: this._activeWitnessOverlay,
+      });
       this.setDualCompare(this.dualCompareOpen, false);
     }
   }
@@ -381,7 +482,14 @@ export class HypergraphScene {
   setDualCompare(open, animate = true) {
     const next = Boolean(open);
     this.dualCompareOpen = next;
-    this.hud.setHypergraph(this.currentHypergraph, { dualCompareOpen: next });
+    this.hud.setHypergraph(this.currentHypergraph, {
+      dualCompareOpen: next,
+      activeWitnessKey: this.activeWitnessKey,
+      witnessOverlay: this._activeWitnessOverlay,
+    });
+    if (this.isSceneActive) {
+      this.onStateSnapshot?.(this.getHistorySnapshot(), `Hypergraphs · ${this.currentHypergraph.name}`);
+    }
 
     gsap.killTweensOf(this.primaryRig.position);
     gsap.killTweensOf(this.primaryRig.scale);
@@ -434,7 +542,94 @@ export class HypergraphScene {
   toggleAudio() {
     audioEngine.unlock();
     const playing = hypergraphAudio.toggle(this.currentHypergraph.matrix);
-    if (playing) this._pulseEnergy = 0.55;
+    if (playing) {
+      this._pulseEnergy = 0.55;
+    } else if (this.randomConfig.enabled) {
+      this.randomConfig.enabled = false;
+      this._syncRandomHUD();
+    }
+  }
+
+  _getRandomPool() {
+    switch (this.randomConfig.pool) {
+      case 'catalog-all':
+        return HYPERGRAPH_CATALOG;
+      case 'catalog-3e':
+        return HYPERGRAPH_CATALOG.filter((h) => h.numEdges === 3);
+      case 'non-helly':
+        return HYPERGRAPH_CATALOG.filter((h) => !h.properties.isHelly);
+      case 'self-dual':
+        return HYPERGRAPH_CATALOG.filter((h) => h.properties.isSelfDual);
+      case 'catalog-plus-benchmarks':
+        return [
+          ...HYPERGRAPH_CATALOG.filter((h) => h.numEdges > 0),
+          ...CONJECTURE_BENCHMARKS.map((b) => b.record),
+        ];
+      case 'catalog-nonempty':
+      default:
+        return HYPERGRAPH_CATALOG.filter((h) => h.numEdges > 0);
+    }
+  }
+
+  _syncRandomHUD() {
+    this.hud.setRandomState({
+      config: { ...this.randomConfig },
+      currentLoop: this._randomLoopsDone + 1,
+      targetN: this._randomTargetN,
+      sampleCount: this._randomSampleCount,
+    });
+  }
+
+  updateRandomConfig(patch = {}) {
+    this.randomConfig = { ...this.randomConfig, ...patch };
+    if (patch.fixedN !== undefined && this.randomConfig.distType === 'fixed') {
+      this._randomTargetN = Math.max(1, Math.round(Number(this.randomConfig.fixedN) || 1));
+    }
+    this._syncRandomHUD();
+  }
+
+  toggleRandomMode() {
+    audioEngine.unlock();
+    if (this.randomConfig.enabled) {
+      this.randomConfig.enabled = false;
+      hypergraphAudio.stop();
+      this._syncRandomHUD();
+      return;
+    }
+    this.randomConfig.enabled = true;
+    this.resampleRandomHypergraph({ startAudio: true });
+  }
+
+  resampleRandomHypergraph({ startAudio = false } = {}) {
+    const pool = this._getRandomPool();
+    const picked = sampleWithReplacement(pool);
+    if (!picked) return false;
+
+    this._randomTargetN = sampleRepeatCount(this.randomConfig);
+    this._randomLoopsDone = 0;
+    this._randomSampleCount += 1;
+
+    const useForce = picked.numEdges > 3 && picked.numVertices > 3;
+    if (useForce) this.layoutMode = 'force-hull-3d';
+    else this.layoutMode = 'auto';
+
+    this.setHypergraph(picked, { resetLayoutMode: false });
+
+    if (startAudio && !hypergraphAudio.isPlaying) {
+      hypergraphAudio.start(picked.matrix, { fromGesture: true });
+    }
+    this._syncRandomHUD();
+    return true;
+  }
+
+  _handleAudioCycleComplete() {
+    if (!this.isSceneActive || !this.randomConfig.enabled) return false;
+    this._randomLoopsDone += 1;
+    if (this._randomLoopsDone >= this._randomTargetN) {
+      return this.resampleRandomHypergraph({ startAudio: false });
+    }
+    this._syncRandomHUD();
+    return false;
   }
 
   auditionDualPair() {
@@ -570,14 +765,21 @@ export class HypergraphScene {
     this.favoriteCrystal.show(this.camera);
 
     this.hud.mount();
-    this.hud.setHypergraph(this.currentHypergraph, { dualCompareOpen: this.dualCompareOpen });
+    this.hud.setHypergraph(this.currentHypergraph, {
+      dualCompareOpen: this.dualCompareOpen,
+      activeWitnessKey: this.activeWitnessKey,
+      witnessOverlay: this._activeWitnessOverlay,
+    });
 
     this._unsubStep = hypergraphAudio.subscribeStep((rowIdx, activeVerts, meta) => {
       this._activeStepRow = rowIdx;
       this._activeStepVertices = activeVerts;
       this._auditionPhase = meta?.auditionPhase || null;
-      this.hud.setStepHighlight(rowIdx, activeVerts);
+      this.hud.setStepHighlight(rowIdx, activeVerts, meta?.timing || null);
     });
+
+    this._unsubCycle = hypergraphAudio.subscribeCycle(() => this._handleAudioCycleComplete());
+    this._syncRandomHUD();
 
     this._unsubAudioState = hypergraphAudio.subscribeState(({ isPlaying, auditionPhase }) => {
       if (!isPlaying) {
@@ -601,8 +803,11 @@ export class HypergraphScene {
 
     this._unsubStep?.();
     this._unsubStep = null;
+    this._unsubCycle?.();
+    this._unsubCycle = null;
     this._unsubAudioState?.();
     this._unsubAudioState = null;
+    this.randomConfig.enabled = false;
 
     // Stop audio when leaving unless SoundProofScene explicitly takes over
     if (!this._keepAudioOnExit) {
@@ -643,6 +848,10 @@ export class HypergraphScene {
   }
 
   handleEscape() {
+    if (this.activeWitnessKey) {
+      this.setWitness(null);
+      return true;
+    }
     if (this.dualCompareOpen) {
       this.setDualCompare(false);
       return true;
@@ -739,6 +948,7 @@ export class HypergraphScene {
       hoveredCol: this._hoveredCol,
       pulseEnergy: this._pulseEnergy,
       camera: this.camera,
+      witness: this._activeWitnessOverlay,
     });
 
     if (this.dualModel && this.dualRig.visible) {

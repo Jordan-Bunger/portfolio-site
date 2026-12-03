@@ -13,6 +13,11 @@
 import { audioEngine } from '../services/audioEngine.js';
 import { achievements } from '../services/achievements.js';
 import { normalizeBinaryMatrix } from '../math/hypergraphs.js';
+import {
+  RHYTHM_CURVE_DEFAULTS,
+  SPACING_MODES,
+  computeStepTiming,
+} from '../math/stochasticRhythm.js';
 
 export const SCALE_MODES = {
   pentatonic: {
@@ -72,6 +77,7 @@ export const CANONICAL_AUDIO_DEFAULTS = Object.freeze({
   bpm: 78,
   timbre: 'glass',
   legatoSustain: true,
+  ...RHYTHM_CURVE_DEFAULTS,
 });
 
 const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -111,11 +117,15 @@ class HypergraphAudioSynthesizer {
     this.activeVertices = [];
     this.stepStartPerfMs = 0;
     this.stepDurationMs = Math.round(60000 / this.params.bpm);
+    this._stepCounter = 0;
+    this._completedCyclePending = false;
+    this.lastTiming = null;
 
     this._timerId = null;
     this._masterGain = null;
     this._activeVoices = new Map(); // colIndex -> { osc, overtoneOsc, gain, filter, ... }
     this._stepListeners = new Set();
+    this._cycleListeners = new Set();
     this._stateListeners = new Set();
     this._paramListeners = new Set();
 
@@ -162,6 +172,49 @@ class HypergraphAudioSynthesizer {
       next.legatoSustain = patch.legatoSustain;
       changed = true;
     }
+    if (
+      patch.spacingMode &&
+      SPACING_MODES.some((m) => m.id === patch.spacingMode) &&
+      patch.spacingMode !== next.spacingMode
+    ) {
+      next.spacingMode = patch.spacingMode;
+      changed = true;
+    }
+    if (Number.isFinite(Number(patch.spacingDepth))) {
+      const d = Number(Math.max(0, Math.min(1, Number(patch.spacingDepth))).toFixed(2));
+      if (Math.abs(d - next.spacingDepth) > 0.001) {
+        next.spacingDepth = d;
+        changed = true;
+      }
+    }
+    if (Number.isFinite(Number(patch.curveRate))) {
+      const r = Number(Math.max(0.2, Math.min(3.5, Number(patch.curveRate))).toFixed(2));
+      if (Math.abs(r - next.curveRate) > 0.001) {
+        next.curveRate = r;
+        changed = true;
+      }
+    }
+    if (Number.isFinite(Number(patch.lissajousA))) {
+      const a = Math.round(Math.max(1, Math.min(9, Number(patch.lissajousA))));
+      if (a !== next.lissajousA) {
+        next.lissajousA = a;
+        changed = true;
+      }
+    }
+    if (Number.isFinite(Number(patch.lissajousB))) {
+      const b = Math.round(Math.max(1, Math.min(9, Number(patch.lissajousB))));
+      if (b !== next.lissajousB) {
+        next.lissajousB = b;
+        changed = true;
+      }
+    }
+    if (Number.isFinite(Number(patch.lissajousDelta))) {
+      const del = Number(Math.max(0, Math.min(Math.PI, Number(patch.lissajousDelta))).toFixed(4));
+      if (Math.abs(del - next.lissajousDelta) > 0.001) {
+        next.lissajousDelta = del;
+        changed = true;
+      }
+    }
 
     if (!changed) return this.getParams();
 
@@ -201,6 +254,12 @@ class HypergraphAudioSynthesizer {
     if (typeof fn !== 'function') return () => {};
     this._stepListeners.add(fn);
     return () => this._stepListeners.delete(fn);
+  }
+
+  subscribeCycle(fn) {
+    if (typeof fn !== 'function') return () => {};
+    this._cycleListeners.add(fn);
+    return () => this._cycleListeners.delete(fn);
   }
 
   subscribeState(fn) {
@@ -261,6 +320,7 @@ class HypergraphAudioSynthesizer {
 
   setMatrix(rawMatrix, { preservePlayback = true } = {}) {
     this.matrix = normalizeBinaryMatrix(rawMatrix);
+    this._completedCyclePending = false;
     if (!this.isPlaying || !preservePlayback) {
       this.currentRowIndex = -1;
       this.activeVertices = [];
@@ -284,6 +344,8 @@ class HypergraphAudioSynthesizer {
       audioEngine.unlock();
     }
     this._auditionState = null;
+    this._completedCyclePending = false;
+    this._stepCounter = 0;
 
     if (this._timerId !== null) {
       clearTimeout(this._timerId);
@@ -306,8 +368,10 @@ class HypergraphAudioSynthesizer {
     const wasPlaying = this.isPlaying || this._auditionState !== null;
     this.isPlaying = false;
     this._auditionState = null;
+    this._completedCyclePending = false;
     this.currentRowIndex = -1;
     this.activeVertices = [];
+    this.lastTiming = null;
     this._releaseAllVoices(0.12);
 
     if (wasPlaying) {
@@ -441,6 +505,22 @@ class HypergraphAudioSynthesizer {
   _tickStep() {
     if (!this.isPlaying) return;
 
+    // If the previous beat finished the final row of the hypergraph, notify cycle listeners
+    // right before the next cycle begins. If a listener swaps the matrix (e.g. Random Mode),
+    // `setMatrix` immediately starts row 0 of the new hypergraph, so we return cleanly!
+    if (this._completedCyclePending && !this._auditionState) {
+      this._completedCyclePending = false;
+      let swapped = false;
+      for (const fn of this._cycleListeners) {
+        try {
+          if (fn() === true) swapped = true;
+        } catch {
+          // Ignore cycle listener errors
+        }
+      }
+      if (swapped || !this.isPlaying) return;
+    }
+
     // Handle Audition H -> H* transition
     if (this._auditionState) {
       if (this._auditionState.remainingSteps <= 0) {
@@ -463,21 +543,27 @@ class HypergraphAudioSynthesizer {
     }
 
     const numRows = this.matrix.length;
-    this.stepDurationMs = Math.round(60000 / this.params.bpm);
+    const baseMs = 60000 / this.params.bpm;
+    const timing = computeStepTiming(baseMs, this._stepCounter, this.params);
+    this._stepCounter += 1;
+    this.lastTiming = timing;
+    this.stepDurationMs = timing.durationMs;
     this.stepStartPerfMs = performance.now();
 
     if (numRows === 0) {
-      // Empty hypergraph: serene silent pulse so UI stays responsive
+      // Empty hypergraph: serene silent pulse so UI & Random Mode stay responsive
       this.currentRowIndex = 0;
       this.activeVertices = [];
+      this._completedCyclePending = true;
       this._releaseAllVoices(0.1);
-      this._notifyStep(0, [], { isEmpty: true });
+      this._notifyStep(0, [], { isEmpty: true, timing });
       this._timerId = setTimeout(() => this._tickStep(), this.stepDurationMs);
       return;
     }
 
     const nextRow = (this.currentRowIndex + 1) % numRows;
     this.currentRowIndex = nextRow;
+    this._completedCyclePending = nextRow === numRows - 1;
     const row = this.matrix[nextRow];
 
     const activeSet = new Set();
@@ -503,6 +589,15 @@ class HypergraphAudioSynthesizer {
       const perVoiceGain = Math.min(0.095, 0.24 / Math.sqrt(voiceCount));
       const now = ctx.currentTime;
 
+      // In Lissajous mode, couple the Y-axis smoothly to harmonic lowpass filter brightness!
+      const baseCutoff =
+        this.params.timbre === 'warmSaw' ? 1150 : this.params.timbre === 'bell' ? 2800 : 1850;
+      const yMod =
+        this.params.spacingMode === 'lissajous' && timing.curvePoint
+          ? Math.pow(2, timing.curvePoint.y * 0.65 * (this.params.spacingDepth ?? 0.65))
+          : 1.0;
+      const dynamicCutoff = Math.max(380, Math.min(6200, baseCutoff * yMod));
+
       if (!this.params.legatoSustain) {
         // Percussive re-articulation mode: release all & re-trigger
         this._releaseAllVoices(0.045);
@@ -523,8 +618,10 @@ class HypergraphAudioSynthesizer {
           existing.gain.gain.cancelScheduledValues(now);
           existing.gain.gain.setTargetAtTime(perVoiceGain * 1.18, now, 0.03);
           existing.gain.gain.setTargetAtTime(perVoiceGain * 0.92, now + 0.14, 0.12);
+          existing.filter.frequency.setTargetAtTime(dynamicCutoff, now, 0.06);
         } else {
           const voice = this._createVoice(ctx, master, colIdx, perVoiceGain);
+          voice.filter.frequency.setTargetAtTime(dynamicCutoff, now, 0.03);
           this._activeVoices.set(colIdx, voice);
         }
       }
@@ -534,6 +631,7 @@ class HypergraphAudioSynthesizer {
       isEmpty: false,
       auditionPhase: this._auditionState ? this._auditionState.phase : null,
       totalRows: numRows,
+      timing,
     });
 
     this._timerId = setTimeout(() => this._tickStep(), this.stepDurationMs);

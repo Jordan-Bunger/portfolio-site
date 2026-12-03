@@ -681,6 +681,185 @@
   margin-top: 0.1rem;
 }
 
+/* Collapsible Researcher Workbench Action Strip & Export Row */
+.hg-workbench-strip {
+  border-radius: 10px;
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  background: rgba(251, 191, 36, 0.06);
+  overflow: hidden;
+}
+
+.hg-workbench-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  background: transparent;
+  border: 0;
+  color: #fde68a;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  text-align: left;
+}
+
+.hg-workbench-toggle:hover {
+  background: rgba(251, 191, 36, 0.1);
+}
+
+.hg-workbench-tag {
+  font-size: 0.57rem;
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.hg-workbench-body {
+  padding: 0.45rem 0.6rem 0.58rem;
+  border-top: 1px solid rgba(251, 191, 36, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 0.46rem;
+}
+
+.hg-workbench-body[hidden] {
+  display: none !important;
+}
+
+.hg-btn--gold {
+  border-color: rgba(251, 191, 36, 0.52);
+  background: rgba(251, 191, 36, 0.14);
+}
+
+.hg-btn--gold:hover,
+.hg-btn--gold.is-active {
+  border-color: rgba(251, 191, 36, 0.92);
+  background: rgba(251, 191, 36, 0.26);
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.24);
+}
+
+.hg-btn--violet {
+  border-color: rgba(192, 132, 252, 0.52);
+  background: rgba(192, 132, 252, 0.14);
+}
+
+.hg-btn--violet:hover,
+.hg-btn--violet.is-active {
+  border-color: rgba(192, 132, 252, 0.92);
+  background: rgba(192, 132, 252, 0.26);
+  box-shadow: 0 0 14px rgba(192, 132, 252, 0.24);
+}
+
+.hg-export-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.hg-export-label {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: #94a3b8;
+  margin-right: 0.1rem;
+}
+
+.hg-export-feedback {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: #34d399;
+  padding: 0.22rem 0.42rem;
+  border-radius: 6px;
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+.hg-export-feedback[hidden] {
+  display: none !important;
+}
+
+/* Extremal Invariants & Live 3D Witness Banner */
+.hg-inv-pill.is-witness-active {
+  border-color: rgba(251, 191, 36, 0.92);
+  background: rgba(251, 191, 36, 0.22);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.25);
+}
+
+.hg-witness-banner {
+  padding: 0.48rem 0.58rem;
+  border-radius: 9px;
+  border: 1px solid rgba(251, 191, 36, 0.52);
+  background: rgba(251, 191, 36, 0.11);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.hg-witness-banner__title {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  color: #fde68a;
+}
+
+.hg-witness-banner__detail {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: #e2e8f0;
+  line-height: 1.38;
+}
+
+/* Live Curve & Lissajous SVG Oscilloscope + Random Mode Drawer */
+.hg-random-drawer {
+  border-color: rgba(52, 211, 153, 0.38);
+}
+
+.hg-curve-scope {
+  padding: 0.42rem 0.5rem;
+  border-radius: 8px;
+  background: rgba(2, 6, 23, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.hg-curve-readout {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  color: #fde68a;
+}
+
+.hg-curve-svg {
+  width: 100%;
+  height: 68px;
+  display: block;
+}
+
+.hg-curve-axis {
+  stroke: rgba(148, 163, 184, 0.24);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.hg-curve-line {
+  fill: none;
+  stroke: #38bdf8;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hg-curve-tracer {
+  fill: #fbbf24;
+  stroke: #ffffff;
+  stroke-width: 1.25;
+  filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.9));
+}
+
 @media (max-width: 960px) {
   .hypergraph-hud {
     padding: 4.8rem 1rem 5.5rem;

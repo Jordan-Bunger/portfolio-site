@@ -225,7 +225,7 @@ canvas.webgl {
 
 /* Bottom-left description / interaction hint */
 .hud-footer {
-  max-width: 440px;
+  max-width: min(295px, calc(50vw - 255px));
 }
 
 .hud-footer[hidden] {

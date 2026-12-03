@@ -453,9 +453,13 @@ export class SceneManager {
     }
 
     if (this.activeScene && typeof this.activeScene.onClick === 'function') {
-      this.activeScene.onClick(this.raycaster, (newScene, title, desc) => {
-        this._navigateTo(newScene, title, desc);
-      });
+      this.activeScene.onClick(
+        this.raycaster,
+        (newScene, title, desc) => {
+          this._navigateTo(newScene, title, desc);
+        },
+        event
+      );
     }
   }
 

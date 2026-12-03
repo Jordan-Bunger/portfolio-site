@@ -10,10 +10,19 @@ import { SoundProofScene } from './scenes/SoundProofScene.js';
 import { HypergraphOpsScene } from './scenes/HypergraphOpsScene.js';
 import { RelationCubeScene } from './scenes/RelationCubeScene.js';
 import { PropertyGalleryScene } from './scenes/PropertyGalleryScene.js';
+import { ConjecturesScene } from './scenes/ConjecturesScene.js';
+import { VisualProofsScene } from './scenes/VisualProofsScene.js';
 import { FavoritesScene } from './scenes/FavoritesScene.js';
 import { HistoryScene } from './scenes/HistoryScene.js';
 import { visitorStream } from './services/visitorStream.js';
 import { navigationHistory } from './services/navigationHistory.js';
+import {
+  resolveInitialDeepLink,
+  syncBrowserUrl,
+} from './services/deepLinkRouter.js';
+import { navigatorTools } from './services/navigatorTools.js';
+import { tourAgent } from './services/tourAgent.js';
+import { achievements } from './services/achievements.js';
 
 let canvas = document.querySelector('canvas.webgl');
 if (!canvas) {
@@ -36,6 +45,8 @@ const soundProofScene = new SoundProofScene(width, height);
 const opsScene = new HypergraphOpsScene(width, height);
 const relationCubeScene = new RelationCubeScene(width, height);
 const propertyGalleryScene = new PropertyGalleryScene(width, height);
+const conjecturesScene = new ConjecturesScene(width, height);
+const visualProofsScene = new VisualProofsScene(width, height);
 const favoritesScene = new FavoritesScene(width, height);
 const historyScene = new HistoryScene(width, height);
 
@@ -57,6 +68,8 @@ soundProofScene.sceneName = 'SoundProof';
 opsScene.sceneName = 'HypergraphOps';
 relationCubeScene.sceneName = 'RelationCube';
 propertyGalleryScene.sceneName = 'PropertyGallery';
+conjecturesScene.sceneName = 'Conjectures';
+visualProofsScene.sceneName = 'VisualProofs';
 favoritesScene.sceneName = 'Favorites';
 historyScene.sceneName = 'History';
 homeScene.sceneName = 'Home';
@@ -70,19 +83,32 @@ soundProofScene.parentScene = homeScene;
 opsScene.parentScene = homeScene;
 relationCubeScene.parentScene = homeScene;
 propertyGalleryScene.parentScene = homeScene;
+conjecturesScene.parentScene = homeScene;
+visualProofsScene.parentScene = homeScene;
 favoritesScene.parentScene = homeScene;
 historyScene.parentScene = homeScene;
 
-// Bidirectional links across the Hypergraph Suite
+// Bidirectional links across the Hypergraph Suite & Researcher Workbench
 const navigate = (targetScene) => sceneManager.navigateTo(targetScene);
+const bindSnapshotSync = (sceneInst) => {
+  sceneInst.onStateSnapshot = (snap, label) => {
+    navigationHistory.updateCurrentSnapshot(snap, label);
+    if (sceneManager.activeScene === sceneInst) {
+      syncBrowserUrl(sceneInst.sceneName, snap);
+      sceneManager.refreshSpatialPrompts?.();
+    }
+  };
+};
+
 hypergraphScene.soundProofScene = soundProofScene;
 hypergraphScene.opsScene = opsScene;
 hypergraphScene.relationCubeScene = relationCubeScene;
 hypergraphScene.propertyGalleryScene = propertyGalleryScene;
 hypergraphScene.favoritesScene = favoritesScene;
+hypergraphScene.conjecturesScene = conjecturesScene;
+hypergraphScene.visualProofsScene = visualProofsScene;
 hypergraphScene.onNavigate = navigate;
-hypergraphScene.onStateSnapshot = (snap, label) =>
-  navigationHistory.updateCurrentSnapshot(snap, label);
+bindSnapshotSync(hypergraphScene);
 
 relationCubeScene.hypergraphScene = hypergraphScene;
 relationCubeScene.propertyGalleryScene = propertyGalleryScene;
@@ -91,15 +117,30 @@ relationCubeScene.onNavigate = navigate;
 propertyGalleryScene.hypergraphScene = hypergraphScene;
 propertyGalleryScene.relationCubeScene = relationCubeScene;
 propertyGalleryScene.onNavigate = navigate;
-propertyGalleryScene.onStateSnapshot = (snap, label) =>
-  navigationHistory.updateCurrentSnapshot(snap, label);
+bindSnapshotSync(propertyGalleryScene);
 
 soundProofScene.hypergraphScene = hypergraphScene;
 soundProofScene.onNavigate = navigate;
 
 opsScene.hypergraphScene = hypergraphScene;
 opsScene.soundProofScene = soundProofScene;
+opsScene.conjecturesScene = conjecturesScene;
 opsScene.onNavigate = navigate;
+bindSnapshotSync(opsScene);
+
+conjecturesScene.hypergraphScene = hypergraphScene;
+conjecturesScene.visualProofsScene = visualProofsScene;
+conjecturesScene.propertyGalleryScene = propertyGalleryScene;
+conjecturesScene.onNavigate = navigate;
+bindSnapshotSync(conjecturesScene);
+
+visualProofsScene.hypergraphScene = hypergraphScene;
+visualProofsScene.propertyGalleryScene = propertyGalleryScene;
+visualProofsScene.conjecturesScene = conjecturesScene;
+visualProofsScene.onNavigate = navigate;
+visualProofsScene.onCameraFocus = (pos, look, dur) =>
+  sceneManager.spacetime.focusCamera(pos, look, dur);
+bindSnapshotSync(visualProofsScene);
 
 favoritesScene.hypergraphScene = hypergraphScene;
 favoritesScene.soundProofScene = soundProofScene;
@@ -109,8 +150,16 @@ favoritesScene.onNavigate = navigate;
 sceneManager.setHomeScene(homeScene);
 sceneManager.setHistoryScene(historyScene);
 
-// Register all scenes with the 5-Aesthetic Engine so live portal previews match immediately
-[
+// Infinite Droste fractal self-portal completion hook (honors 'preserve' vs 'reset' loop origin mode!)
+homeScene.onRecursiveDiveComplete = ({ resetCamera = false } = {}) => {
+  if (resetCamera) {
+    sceneManager.spacetime.resetCamera(false);
+  }
+  achievements.recordStrangeLoop();
+};
+
+// Register all scenes with the 8-Aesthetic Engine so live portal previews & themes match immediately
+const allScenes = [
   homeScene,
   aboutScene,
   contactScene,
@@ -120,13 +169,24 @@ sceneManager.setHistoryScene(historyScene);
   opsScene,
   relationCubeScene,
   propertyGalleryScene,
+  conjecturesScene,
+  visualProofsScene,
   favoritesScene,
   historyScene,
-].forEach((s) => sceneManager.registerScene(s));
+];
+allScenes.forEach((s) => sceneManager.registerScene(s));
 
-// 3. Start clickstream service and enter Home
+const sceneRegistry = Object.fromEntries(allScenes.map((s) => [s.sceneName, s]));
+sceneManager.setSceneRegistry(sceneRegistry);
+
+// Bind deterministic agentic tool-calling runtime & autonomous Persona Tour / Hunter agent
+tourAgent.bind({ sceneManager, sceneRegistry });
+navigatorTools.bind({ sceneManager, sceneRegistry, tourAgent });
+
+// 3. Start clickstream service and enter initial scene (honoring canonical URL deep-links!)
 visitorStream.start();
-sceneManager.setScene(homeScene);
+const initialScene = resolveInitialDeepLink(window.location.search, sceneRegistry) || homeScene;
+sceneManager.setScene(initialScene);
 
 // 4. Start the engine
 sceneManager.update();

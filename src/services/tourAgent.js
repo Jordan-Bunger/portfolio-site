@@ -1,0 +1,299 @@
+/**
+ * Autonomous Persona-Aware Tour Agent & Evolutionary Counterexample Hunter
+ *
+ * 1. Persona Guided Tours: orchestrates a 4-stop curated 3D flight across the
+ *    portfolio with a sleek non-intrusive bottom narration pill (Pause / Next / Take Over).
+ * 2. Autonomous Counterexample Hunter: pure-JS evolutionary + combinatorial ops search
+ *    using exact invariants (`hypergraphInvariants.js`), flashing top candidates live
+ *    in 3D inside `ConjecturesScene` before locking onto the winning extremal specimen!
+ */
+
+import {
+  HYPERGRAPH_CATALOG,
+  canonicalSignature,
+  createHypergraphRecord,
+  reduceMatrixT0,
+} from '../math/hypergraphs.js';
+import { getInvariantsForHypergraph } from '../math/hypergraphInvariants.js';
+import { combineHypergraphs } from '../math/hypergraphOps.js';
+import { CONJECTURE_BENCHMARKS } from '../math/conjectures.js';
+import { getN4SliceGallery } from '../math/hypergraphSlices4.js';
+import { HUNTER_GOALS, PERSONA_TOURS } from '../math/nlNavigator.js';
+import { resolveInitialDeepLink } from './deepLinkRouter.js';
+
+/**
+ * Pure-JS synchronous Counterexample Hunter (deterministic & testable in Node!).
+ * Evolves candidate hypergraphs via catalog seeds, n=4 slices, ops combinations, and
+ * controlled bit-flip mutations to optimize the target combinatorial objective.
+ */
+export function runCounterexampleHuntSync(goalId = 'max-gap', { maxCandidates = 42 } = {}) {
+  const goal = HUNTER_GOALS.find((g) => g.id === goalId) || HUNTER_GOALS[0];
+
+  const seedPool = [
+    ...HYPERGRAPH_CATALOG.filter((h) => h.numEdges >= 2),
+    ...CONJECTURE_BENCHMARKS.map((b) => b.record),
+    ...(getN4SliceGallery('n4-non-konig')?.members?.slice(0, 10) || []),
+    ...(getN4SliceGallery('n4-3uniform')?.members?.slice(0, 8) || []),
+  ];
+
+  // Add a few deterministic algebraic mutations via hypergraphOps (amalgamation & aligned union)
+  const mutated = [];
+  const tri = HYPERGRAPH_CATALOG.find((h) => h.id === 'e3-03');
+  const overlap = HYPERGRAPH_CATALOG.find((h) => h.id === 'e2-overlapping');
+  if (tri && overlap) {
+    mutated.push(combineHypergraphs([tri, overlap], 'vertex-amalgamation', { reduceT0: true }).result);
+    mutated.push(combineHypergraphs([tri, tri], 'direct-sum', { reduceT0: true }).result);
+  }
+
+  // Deterministic single-bit flip perturbations on the Non-Helly Triangle & K_4^(3)
+  const baseMat = [
+    [1, 1, 0, 1],
+    [0, 1, 1, 1],
+    [1, 0, 1, 1],
+    [1, 1, 1, 0],
+  ];
+  for (let r = 0; r < baseMat.length; r += 1) {
+    const clone = baseMat.map((row) => row.slice());
+    clone[r][r % 4] = clone[r][r % 4] ? 0 : 1;
+    const red = reduceMatrixT0(clone, { stripEmpty: true, dedupeEdges: true, collapseTwins: true }).matrix;
+    if (red.length >= 3 && (red[0]?.length || 0) >= 3) {
+      mutated.push(
+        createHypergraphRecord({
+          id: `hunt-mut-${r + 1}`,
+          name: `Evolved Candidate #${r + 1}`,
+          matrix: red,
+          source: 'hunter',
+          canonicalize: false,
+        })
+      );
+    }
+  }
+
+  const allCandidates = [];
+  const seen = new Set();
+  for (const h of [...seedPool, ...mutated]) {
+    if (!h?.matrix?.length) continue;
+    const sig = h.signature || canonicalSignature(h.matrix).signature;
+    if (seen.has(sig)) continue;
+    seen.add(sig);
+    allCandidates.push(h);
+    if (allCandidates.length >= maxCandidates) break;
+  }
+
+  const scoreCandidate = (hg, inv) => {
+    if (goal.id === 'max-gap') {
+      return inv.integralityGap * 10 + (inv.isKonig ? 0 : 5) - hg.numVertices * 0.1;
+    }
+    if (goal.id === 'helly-unbalanced') {
+      const match = inv.helly.isHelly && !inv.balancedness.isBalanced;
+      return (match ? 100 : 0) + (inv.helly.isHelly ? 10 : 0) + (!inv.balancedness.isBalanced ? 10 : 0) - hg.numEdges;
+    }
+    if (goal.id === 'non-konig-4e') {
+      const match = hg.numEdges === 4 && !inv.isKonig;
+      return (match ? 100 : 0) + inv.integralityGap * 15 - hg.numVertices;
+    }
+    if (goal.id === 'non-2-colorable') {
+      const noSingletons = !inv.weakColoring.hasSingletonEdge;
+      const match = noSingletons && !inv.weakColoring.hasPropertyB;
+      return (match ? 100 : 0) + (inv.weakColoring.value || 0) * 10 - hg.numEdges * 0.5;
+    }
+    return inv.integralityGap;
+  };
+
+  let best = null;
+  let bestScore = -Infinity;
+  const milestones = [];
+
+  for (const hg of allCandidates) {
+    const inv = getInvariantsForHypergraph(hg);
+    const sc = scoreCandidate(hg, inv);
+    if (sc > bestScore) {
+      bestScore = sc;
+      best = { hg, inv, score: Number(sc.toFixed(2)) };
+      milestones.push(best);
+    }
+  }
+
+  const recommendedTab =
+    goal.id === 'non-2-colorable'
+      ? 'property-b'
+      : goal.id === 'helly-unbalanced'
+      ? 'sunflower'
+      : 'ryser';
+
+  return {
+    goal,
+    evaluatedCount: allCandidates.length,
+    best,
+    milestones: milestones.slice(-5),
+    recommendedTab,
+    summary: best
+      ? `Evaluated ${allCandidates.length} candidates → Winner: ${best.hg.name} (ν=${best.inv.nu}, τ=${best.inv.tau}, gap=${best.inv.integralityGapLabel}, Helly=${best.inv.helly.isHelly}, Bal=${best.inv.balancedness.isBalanced}).`
+      : 'No matching candidate found.',
+  };
+}
+
+export class TourAndHunterAgent {
+  constructor() {
+    this.sceneManager = null;
+    this.sceneRegistry = {};
+
+    this.activeTour = null;
+    this.tourIndex = 0;
+    this.tourPaused = false;
+    this._tourTimer = null;
+
+    this._huntTimer = null;
+    this.bannerEl = null;
+  }
+
+  bind({ sceneManager, sceneRegistry }) {
+    this.sceneManager = sceneManager;
+    this.sceneRegistry = sceneRegistry || {};
+  }
+
+  _ensureBanner() {
+    if (this.bannerEl) return this.bannerEl;
+    const el = document.createElement('div');
+    el.className = 'agent-tour-banner';
+    el.hidden = true;
+    document.body.appendChild(el);
+    this.bannerEl = el;
+    return el;
+  }
+
+  _hideBanner() {
+    if (this.bannerEl) this.bannerEl.hidden = true;
+  }
+
+  stopAll() {
+    clearTimeout(this._tourTimer);
+    clearTimeout(this._huntTimer);
+    this._tourTimer = null;
+    this._huntTimer = null;
+    this.activeTour = null;
+    this.tourPaused = false;
+    this._hideBanner();
+  }
+
+  startTour(personaId = 'hiring-manager') {
+    this.stopAll();
+    const tour = PERSONA_TOURS.find((t) => t.id === personaId) || PERSONA_TOURS[0];
+    this.activeTour = tour;
+    this.tourIndex = 0;
+    this.tourPaused = false;
+    this._goToTourStop(0);
+    return { label: tour.label, firstScene: tour.stops[0]?.query || '' };
+  }
+
+  _goToTourStop(idx) {
+    if (!this.activeTour || !this.sceneManager) return;
+    const stops = this.activeTour.stops;
+    if (idx < 0 || idx >= stops.length) {
+      this.stopAll();
+      return;
+    }
+    this.tourIndex = idx;
+    const stop = stops[idx];
+    const targetScene = resolveInitialDeepLink(stop.query, this.sceneRegistry);
+    if (targetScene) {
+      this.sceneManager.navigateTo(targetScene);
+    }
+
+    this._renderTourBanner();
+    clearTimeout(this._tourTimer);
+    if (!this.tourPaused && idx < stops.length - 1) {
+      this._tourTimer = setTimeout(() => {
+        if (this.activeTour && !this.tourPaused) {
+          this._goToTourStop(this.tourIndex + 1);
+        }
+      }, 6500);
+    }
+  }
+
+  _renderTourBanner() {
+    if (!this.activeTour) return;
+    const banner = this._ensureBanner();
+    const stop = this.activeTour.stops[this.tourIndex];
+    const isLast = this.tourIndex >= this.activeTour.stops.length - 1;
+
+    banner.hidden = false;
+    banner.innerHTML = `
+      <div class="agent-tour-banner__body">
+        <span class="agent-tour-banner__eyebrow" style="color:${this.activeTour.accent};">✦ AGENT TOUR · ${this.activeTour.shortLabel.toUpperCase()}</span>
+        <span class="agent-tour-banner__caption">${stop.caption}</span>
+      </div>
+      <div class="agent-tour-banner__controls">
+        <button type="button" class="hg-pill" data-tour-act="toggle-pause">${this.tourPaused ? '▶ Resume' : '❚❚ Pause'}</button>
+        ${!isLast ? `<button type="button" class="hg-pill is-active" data-tour-act="next">Next &rarr;</button>` : ''}
+        <button type="button" class="hg-pill" data-tour-act="stop">Take Over &times;</button>
+      </div>
+    `;
+
+    banner.querySelector('[data-tour-act="toggle-pause"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.tourPaused = !this.tourPaused;
+      clearTimeout(this._tourTimer);
+      this._renderTourBanner();
+      if (!this.tourPaused && this.tourIndex < this.activeTour.stops.length - 1) {
+        this._tourTimer = setTimeout(() => this._goToTourStop(this.tourIndex + 1), 4500);
+      }
+    });
+    banner.querySelector('[data-tour-act="next"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._goToTourStop(this.tourIndex + 1);
+    });
+    banner.querySelector('[data-tour-act="stop"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.stopAll();
+    });
+  }
+
+  startCounterexampleHunt(goalId = 'max-gap') {
+    this.stopAll();
+    const result = runCounterexampleHuntSync(goalId);
+    const conjScene = this.sceneRegistry.Conjectures;
+    if (!conjScene || !this.sceneManager) return result;
+
+    if (this.sceneManager.activeScene !== conjScene) {
+      this.sceneManager.navigateTo(conjScene);
+    }
+
+    const banner = this._ensureBanner();
+    banner.hidden = false;
+
+    const milestones = result.milestones;
+    let step = 0;
+
+    const showNextMilestone = () => {
+      const m = milestones[step];
+      if (!m) return;
+      const isFinal = step === milestones.length - 1;
+      conjScene.setHypergraph(m.hg, { conjectureId: result.recommendedTab, twinMode: false });
+
+      banner.innerHTML = `
+        <div class="agent-tour-banner__body">
+          <span class="agent-tour-banner__eyebrow" style="color:#fbbf24;">✦ COUNTEREXAMPLE HUNTER · ${result.goal.label}</span>
+          <span class="agent-tour-banner__caption">${isFinal ? result.summary : `Scanning ${result.evaluatedCount} structures… Best so far: ${m.hg.name} (score ${m.score})`}</span>
+        </div>
+        <div class="agent-tour-banner__controls">
+          <button type="button" class="hg-pill" data-hunt-close>${isFinal ? 'Done ✓' : 'Stop'}</button>
+        </div>
+      `;
+      banner.querySelector('[data-hunt-close]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.stopAll();
+      });
+
+      if (!isFinal) {
+        step += 1;
+        this._huntTimer = setTimeout(showNextMilestone, 420);
+      }
+    };
+
+    showNextMilestone();
+    return result;
+  }
+}
+
+export const tourAgent = new TourAndHunterAgent();

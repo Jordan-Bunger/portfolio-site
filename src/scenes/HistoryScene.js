@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { navigationHistory } from '../services/navigationHistory.js';
 import { HistoryHUD } from '../ui/HistoryHUD.js';
 import { audioEngine, NOTE_FREQUENCIES } from '../services/audioEngine.js';
+import { navigatorTools } from '../services/navigatorTools.js';
 
 function createScenePolyhedron(sceneName) {
   switch (sceneName) {
@@ -244,6 +245,57 @@ export class HistoryScene {
       shell.scale.set(1, 0.72, 0.72);
       shell.raycast = () => {};
       this.timelineRig.add(shell);
+    }
+
+    // Golden Agent Trace Hyperedge envelopes grouping nodes traversed via ⌘K / Persona Tours / Hunter
+    const agentTraces = navigatorTools.getAgentTraces();
+    if (agentTraces.length > 0) {
+      const tracedScenes = new Set();
+      agentTraces.forEach((tr) => (tr.scenes || []).forEach((s) => tracedScenes.add(s)));
+      const tracePts = [];
+      entries.forEach((e, idx) => {
+        if (tracedScenes.has(e.sceneName)) tracePts.push(points[idx]);
+      });
+      if (tracePts.length >= 2) {
+        const center = new THREE.Vector3();
+        tracePts.forEach((p) => center.add(p));
+        center.divideScalar(tracePts.length);
+        let maxD = 0.65;
+        tracePts.forEach((p) => {
+          maxD = Math.max(maxD, center.distanceTo(p) + 0.52);
+        });
+        const agentShell = new THREE.Mesh(
+          new THREE.SphereGeometry(maxD, 24, 18),
+          new THREE.MeshPhysicalMaterial({
+            color: new THREE.Color(0xfbbf24),
+            emissive: new THREE.Color(0xf59e0b),
+            emissiveIntensity: 0.25,
+            transparent: true,
+            opacity: 0.09,
+            roughness: 0.22,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          })
+        );
+        agentShell.position.copy(center);
+        agentShell.scale.set(1.06, 0.76, 0.76);
+        agentShell.raycast = () => {};
+        this.timelineRig.add(agentShell);
+
+        const agentRim = new THREE.Mesh(
+          new THREE.TorusGeometry(maxD * 0.92, 0.014, 8, 56),
+          new THREE.MeshBasicMaterial({
+            color: new THREE.Color(1.8, 1.35, 0.35),
+            transparent: true,
+            opacity: 0.45,
+            toneMapped: false,
+          })
+        );
+        agentRim.position.copy(center);
+        agentRim.rotation.x = Math.PI * 0.42;
+        agentRim.raycast = () => {};
+        this.timelineRig.add(agentRim);
+      }
     }
   }
 

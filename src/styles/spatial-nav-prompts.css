@@ -1,0 +1,195 @@
+/* SpatialNavPrompts — 3D-Embedded Plain-Text Navigational Signposts (All 8 Aesthetics) */
+.spatial-nav-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 18;
+  font-family: var(--font-sans);
+}
+
+.spatial-nav-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  will-change: transform;
+}
+
+.spatial-nav-toggle,
+.spatial-nav-cmd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  padding: 0.22rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(6, 9, 19, 0.58);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #94a3b8;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.spatial-nav-toggle:hover,
+.spatial-nav-cmd-btn:hover {
+  border-color: rgba(56, 189, 248, 0.72);
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.82);
+}
+
+.spatial-nav-toggle__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.85);
+}
+
+.spatial-nav-layer.is-collapsed .spatial-nav-prompts {
+  display: none;
+}
+
+.spatial-nav-prompt {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  max-width: 245px;
+  padding: 0.28rem 0.45rem;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 0 8px 8px 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  will-change: transform;
+  transition: background 0.16s ease, border-color 0.16s ease, padding-left 0.16s ease;
+}
+
+.spatial-nav-prompt:hover,
+.spatial-nav-prompt.is-hovered {
+  background: rgba(8, 13, 28, 0.76);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-left-color: var(--prompt-accent, #38bdf8);
+  padding-left: 0.6rem;
+}
+
+.spatial-nav-prompt__title {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: rgba(241, 245, 249, 0.86);
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
+  transition: color 0.14s ease;
+}
+
+.spatial-nav-prompt:hover .spatial-nav-prompt__title {
+  color: var(--prompt-accent, #38bdf8);
+}
+
+.spatial-nav-prompt__desc {
+  font-size: 0.61rem;
+  line-height: 1.3;
+  color: rgba(148, 163, 184, 0.82);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+
+.spatial-nav-prompt__meta {
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  color: var(--prompt-accent, #38bdf8);
+  opacity: 0;
+  max-height: 0;
+  overflow: hidden;
+  transition: opacity 0.16s ease, max-height 0.16s ease;
+}
+
+.spatial-nav-prompt:hover .spatial-nav-prompt__meta,
+.spatial-nav-prompt.is-hovered .spatial-nav-prompt__meta {
+  opacity: 0.92;
+  max-height: 18px;
+}
+
+/* Home 3D Hyperedge Cluster Badges */
+.home-hyperedge-badge {
+  font-size: 0.55rem !important;
+  letter-spacing: 0.12em !important;
+  padding: 0.18rem 0.52rem !important;
+  border-style: dashed !important;
+  pointer-events: none;
+}
+
+.home-hyperedge-badge--projects {
+  border-color: rgba(34, 211, 238, 0.55) !important;
+  color: #67e8f9 !important;
+}
+
+.home-hyperedge-badge--profile {
+  border-color: rgba(192, 132, 252, 0.45) !important;
+  color: #d8b4fe !important;
+}
+
+/* Recursive Fractal Self-Portal Label inside PROJECTS Hyperedge */
+.portal-label--self-loop {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.62rem !important;
+  letter-spacing: 0.13em !important;
+  padding: 3px 9px !important;
+  border-color: rgba(56, 189, 248, 0.58) !important;
+  color: #bae6fd !important;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
+}
+
+.portal-label--self-loop.is-hovered {
+  border-color: rgba(253, 230, 138, 0.88) !important;
+  color: #fef08a !important;
+  box-shadow: 0 0 20px rgba(253, 230, 138, 0.35);
+}
+
+.portal-label__inf {
+  font-size: 0.85rem;
+  line-height: 1;
+  color: #fbbf24;
+}
+
+.portal-loop-mode-btn {
+  pointer-events: auto;
+  appearance: none;
+  margin-left: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.42);
+  background: rgba(15, 23, 42, 0.72);
+  color: #cbd5e1;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.54rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.portal-loop-mode-btn.is-preserve {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
+.portal-loop-mode-btn:hover {
+  border-color: #fde68a;
+  color: #fef08a;
+}

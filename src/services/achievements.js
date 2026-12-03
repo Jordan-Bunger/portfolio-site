@@ -70,6 +70,33 @@ export const ACHIEVEMENT_CATALOG = [
     desc: 'Inspect the embedded 3D Hypergraphical Clickstream Architecture inside Visitors.',
     target: 1,
   },
+  {
+    id: 'hypergraph-ppr-jumper',
+    category: 'Exploration',
+    tier: 'common',
+    icon: '↗',
+    title: 'Hypergraph Random Walker',
+    desc: 'Follow a 3D Personalized Hypergraph PageRank navigational trail signpost.',
+    target: 1,
+  },
+  {
+    id: 'agentic-navigator',
+    category: 'Exploration',
+    tier: 'rare',
+    icon: '⌘',
+    title: 'Agentic Pilot',
+    desc: 'Pilot the 3D portfolio via the ⌘K Natural-Language Navigator, Persona Tour, or Counterexample Hunter.',
+    target: 1,
+  },
+  {
+    id: 'strange-loop',
+    category: 'Exploration',
+    tier: 'epic',
+    icon: '∞',
+    title: 'Strange Loop (Droste ∞)',
+    desc: 'Dive recursively into jordanbunger.info nested inside its own PROJECTS hyperedge.',
+    target: 1,
+  },
 
   // Combinatorics
   {
@@ -133,6 +160,51 @@ export const ACHIEVEMENT_CATALOG = [
     icon: '⊕',
     title: 'Combinatorial Alchemist',
     desc: 'Combine hypergraphs in the Operations Engine.',
+    target: 1,
+  },
+  {
+    id: 'witness-illuminator',
+    category: 'Combinatorics',
+    tier: 'common',
+    icon: '✦',
+    title: 'Witness Illuminator',
+    desc: 'Illuminate a live 3D extremal invariant witness (ν, τ, χ, Aut, or Nerve).',
+    target: 1,
+  },
+  {
+    id: 'conjecture-hunter',
+    category: 'Combinatorics',
+    tier: 'rare',
+    icon: '∑',
+    title: 'Conjecture Hunter',
+    desc: 'Enter the Open Problems & Conjectures Lab to test Frankl, Ryser, or Reconstruction.',
+    target: 1,
+  },
+  {
+    id: 'visual-prover',
+    category: 'Combinatorics',
+    tier: 'rare',
+    icon: '∎',
+    title: 'Q.E.D. in 3D',
+    desc: 'Step through an animated 3D theorem walkthrough in the Visual-Proof Atlas.',
+    target: 1,
+  },
+  {
+    id: 'boolean-sieve',
+    category: 'Combinatorics',
+    tier: 'rare',
+    icon: '⊻',
+    title: 'Boolean Sieve Architect',
+    desc: 'Run a compound Boolean Query Sieve to spawn a custom 3D Property Grid.',
+    target: 1,
+  },
+  {
+    id: 'research-exporter',
+    category: 'Combinatorics',
+    tier: 'common',
+    icon: '↗',
+    title: 'Research Interop',
+    desc: 'Export a hypergraph or query set (TikZ, Sage/HyperNetX, .hgr, JSON, or Deep-Link).',
     target: 1,
   },
 
@@ -372,6 +444,18 @@ class AchievementsService {
     this._unlock('pipeline-xray');
   }
 
+  recordHypergraphPPRJump() {
+    this._unlock('hypergraph-ppr-jumper');
+  }
+
+  recordAgenticNavigation() {
+    this._unlock('agentic-navigator');
+  }
+
+  recordStrangeLoop() {
+    this._unlock('strange-loop');
+  }
+
   recordDualComparison() {
     this._unlock('dual-vision');
   }
@@ -399,6 +483,26 @@ class AchievementsService {
 
   recordHypergraphOperation() {
     this._unlock('algebra-combiner');
+  }
+
+  recordWitnessHighlight() {
+    this._unlock('witness-illuminator');
+  }
+
+  recordConjectureLab() {
+    this._unlock('conjecture-hunter');
+  }
+
+  recordVisualProof() {
+    this._unlock('visual-prover');
+  }
+
+  recordBooleanSieve() {
+    this._unlock('boolean-sieve');
+  }
+
+  recordResearchExport() {
+    this._unlock('research-exporter');
   }
 
   recordAcousticLoomTranspose() {

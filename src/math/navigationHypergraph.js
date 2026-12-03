@@ -1,0 +1,559 @@
+/**
+ * Pure-JS Navigation Hypergraph & Personalized Hypergraph PageRank (PPR) Engine
+ *
+ * Models the entire 3D portfolio & Hypergraph Researcher Workbench as a weighted
+ * Navigation Hypergraph N = (V_destinations, E_thematic_trails) and computes
+ * contextual "Where to Go Next" rankings via:
+ *  1. Zhou–Huang–Schölkopf Hypergraph Random Walk Personalized PageRank (PPR)
+ *  2. Live Crowd Transition Matrix P_crowd(v | u) fed read-only from visitorStream
+ *  3. Contextual Mathematical Triggers (active hypergraph properties/witnesses)
+ *  4. UCB-style Novelty Damping (steers visitors toward unseen scenes/theorems)
+ */
+
+export const NAV_NODES = [
+  {
+    id: 'home',
+    sceneName: 'Home',
+    title: 'Home Hypergraph',
+    shortDesc: '3D tetrahedral hub with Projects & Profile hyperedges',
+    query: '',
+    accent: '#38bdf8',
+    tags: ['home', 'start', 'hub', 'pyramid', 'tetrahedron'],
+  },
+  {
+    id: 'about',
+    sceneName: 'About',
+    title: 'About Jordan',
+    shortDesc: 'Career, Data & AI engineering stack, creative systems',
+    query: '?scene=about',
+    accent: '#ec4899',
+    tags: ['about', 'bio', 'resume', 'career', 'stack', 'experience'],
+  },
+  {
+    id: 'contact',
+    sceneName: 'Contact',
+    title: 'Contact & Channels',
+    shortDesc: 'Direct channels, GitHub, LinkedIn & availability',
+    query: '?scene=contact',
+    accent: '#818cf8',
+    tags: ['contact', 'email', 'hire', 'linkedin', 'github'],
+  },
+  {
+    id: 'visitors',
+    sceneName: 'Visitors',
+    title: 'Live Clickstream Pipeline',
+    shortDesc: 'Real-time Confluent Kafka → Cloud Run → Firestore & BigQuery',
+    query: '?scene=visitors',
+    accent: '#22d3ee',
+    tags: ['visitors', 'kafka', 'bigquery', 'firestore', 'streaming', 'pipeline', 'data'],
+  },
+  {
+    id: 'hypergraphs',
+    sceneName: 'Hypergraphs',
+    title: 'Hypergraph Encyclopedia',
+    shortDesc: '3D T₀ catalog, live 3D invariant witnesses & Random/Lissajous audio',
+    query: '?scene=hypergraphs&id=e2-overlapping',
+    accent: '#ff2a5f',
+    tags: ['hypergraphs', 'encyclopedia', 'catalog', 'witness', 'audio', 'lissajous'],
+  },
+  {
+    id: 'hg-non-helly',
+    sceneName: 'Hypergraphs',
+    title: 'Non-Helly Triangle (τ Witness)',
+    shortDesc: 'Pairwise-overlapping hollow core with gold hitting-set witness',
+    query: '?scene=hypergraphs&id=e3-03&witness=tau',
+    accent: '#fb7185',
+    tags: ['non-helly', 'triangle', 'hollow', 'tau', 'witness', 'counterexample'],
+  },
+  {
+    id: 'hg-venn',
+    sceneName: 'Hypergraphs',
+    title: 'Complete 3-Venn (Aut Orbits)',
+    shortDesc: 'All 7 Venn regions with exact |Aut(H)| = 6 symmetry orbits',
+    query: '?scene=hypergraphs&id=e3-29&witness=aut',
+    accent: '#a78bfa',
+    tags: ['venn', 'automorphism', 'symmetry', 'orbits', 'complete'],
+  },
+  {
+    id: 'soundproof',
+    sceneName: 'SoundProof',
+    title: 'Acoustic Loom (M ↔ Mᵀ)',
+    shortDesc: '90° geometric proof of time–pitch inversion duality',
+    query: '?scene=soundproof',
+    accent: '#00b4ff',
+    tags: ['soundproof', 'acoustic', 'loom', 'duality', 'transpose', 'music', 'pitch'],
+  },
+  {
+    id: 'ops',
+    sceneName: 'HypergraphOps',
+    title: 'Combinatorial Operations',
+    shortDesc: 'Direct Sum, Cartesian, Tensor & Unary Tr(H) / Union-Closure',
+    query: '?scene=ops&op=direct-sum',
+    accent: '#34d399',
+    tags: ['ops', 'operations', 'algebra', 'product', 'transversal', 'tr'],
+  },
+  {
+    id: 'ops-transversal',
+    sceneName: 'HypergraphOps',
+    title: 'Transversal Operator Tr(H)',
+    shortDesc: 'Compute exact minimal hitting-set hypergraph Tr(H) in 3D',
+    query: '?scene=ops&mode=unary&op=transversal&operands=e2-overlapping',
+    accent: '#34d399',
+    tags: ['transversal', 'tr', 'hitting set', 'blocker', 'unary'],
+  },
+  {
+    id: 'cube',
+    sceneName: 'RelationCube',
+    title: '3D (D / O / S) Relation Cube',
+    shortDesc: 'All 8 binary relation classes arranged as a 3D cube hypergraph',
+    query: '?scene=cube',
+    accent: '#00b4ff',
+    tags: ['cube', 'relation', 'disjoint', 'overlapping', 'subsetting'],
+  },
+  {
+    id: 'gallery-non-helly',
+    sceneName: 'PropertyGallery',
+    title: 'Non-Helly 3D Grid + Nerve',
+    shortDesc: '3D lattice of hollow-core hypergraphs with 3-ary Nerve overlay',
+    query: '?gallery=non-helly&overlay=tertiary',
+    accent: '#fb7185',
+    tags: ['gallery', 'grid', 'non-helly', 'nerve', 'overlay'],
+  },
+  {
+    id: 'gallery-n4-konig',
+    sceneName: 'PropertyGallery',
+    title: 'Bounded n=4 Non-Kőnig Slice',
+    shortDesc: '4-edge T₀ hypergraphs with integrality gap τ(H) > ν(H)',
+    query: '?scene=gallery&slice=n4-non-konig',
+    accent: '#fbbf24',
+    tags: ['n4', 'slice', 'non-konig', 'gap', '4-edge'],
+  },
+  {
+    id: 'gallery-aut',
+    sceneName: 'PropertyGallery',
+    title: 'Boolean Sieve: |Aut(H)| ≥ 6',
+    shortDesc: 'Custom 3D lattice of high-symmetry hypergraphs via Boolean query',
+    query: '?scene=gallery&query=%7CAut%28H%29%7C+%3E%3D+6',
+    accent: '#34d399',
+    tags: ['sieve', 'boolean', 'query', 'symmetry', 'aut'],
+  },
+  {
+    id: 'conj-frankl',
+    sceneName: 'Conjectures',
+    title: "Frankl's Conjecture (1979)",
+    shortDesc: 'Live union-closure gauge vs Gilmer (0.01), 0.38234 & 0.50 target',
+    query: '?scene=conjectures&conjecture=frankl&preset=bench-fano',
+    accent: '#fbbf24',
+    tags: ['frankl', 'union-closed', 'fano', 'gilmer', 'conjecture'],
+  },
+  {
+    id: 'conj-ryser',
+    sceneName: 'Conjectures',
+    title: "Ryser's Conjecture (Pasch)",
+    shortDesc: 'Test τ ≤ (r−1)ν tightness on 3-partite Pasch & Fano F₇',
+    query: '?scene=conjectures&conjecture=ryser&preset=bench-pasch',
+    accent: '#34d399',
+    tags: ['ryser', 'pasch', 'partite', 'transversal', 'matching'],
+  },
+  {
+    id: 'conj-recon',
+    sceneName: 'Conjectures',
+    title: 'Reconstruction Twin-Deck',
+    shortDesc: 'Side-by-side non-isomorphic K₄⁽³⁾ pair with identical decks',
+    query: '?scene=conjectures&conjecture=reconstruction&twin=1',
+    accent: '#c084fc',
+    tags: ['reconstruction', 'deck', 'twin', 'k43', 'counterexample'],
+  },
+  {
+    id: 'proof-berge',
+    sceneName: 'VisualProofs',
+    title: 'Berge–Gilmore 3D Proof',
+    shortDesc: '5-step animated proof: H is Helly ⇔ H* is Conformal',
+    query: '?scene=proofs&proof=berge-gilmore&step=1',
+    accent: '#c084fc',
+    tags: ['proof', 'berge', 'gilmore', 'helly', 'conformal', 'duality'],
+  },
+  {
+    id: 'proof-lp',
+    sceneName: 'VisualProofs',
+    title: 'LP Sandwich & Kőnig Gap',
+    shortDesc: 'Why ν ≤ ν* = τ* ≤ τ breaks Kőnig–Egerváry at r = 3 (Fano F₇)',
+    query: '?scene=proofs&proof=lp-duality-sandwich&step=1',
+    accent: '#fbbf24',
+    tags: ['lp', 'sandwich', 'konig', 'fano', 'fractional', 'proof'],
+  },
+  {
+    id: 'proof-gyo',
+    sceneName: 'VisualProofs',
+    title: 'GYO Database Acyclicity',
+    shortDesc: 'Step-by-step animated ear elimination for relational join trees',
+    query: '?scene=proofs&proof=gyo-acyclicity&step=1',
+    accent: '#38bdf8',
+    tags: ['gyo', 'acyclic', 'database', 'hypertree', 'join', 'sql', 'proof'],
+  },
+  {
+    id: 'favorites',
+    sceneName: 'Favorites',
+    title: 'Quasicrystal Vault',
+    shortDesc: 'Your bookmarked hypergraphs, DB uploads & operation results',
+    query: '?scene=favorites',
+    accent: '#fbbf24',
+    tags: ['favorites', 'bookmarks', 'vault', 'saved'],
+  },
+  {
+    id: 'history',
+    sceneName: 'History',
+    title: '3D Session History',
+    shortDesc: 'Spatial hypergraph trail of your navigation & agent runs',
+    query: '?scene=history',
+    accent: '#a78bfa',
+    tags: ['history', 'timeline', 'trail', 'session'],
+  },
+];
+
+export const NAV_HYPEREDGES = [
+  {
+    id: 'trail-duality',
+    name: 'Duality Trail',
+    weight: 1.25,
+    members: ['hypergraphs', 'soundproof', 'proof-berge', 'ops-transversal', 'hg-non-helly'],
+  },
+  {
+    id: 'trail-extremal',
+    name: 'Extremal Counterexamples',
+    weight: 1.3,
+    members: ['hg-non-helly', 'conj-frankl', 'conj-ryser', 'proof-lp', 'gallery-n4-konig'],
+  },
+  {
+    id: 'trail-systems',
+    name: 'Data & Systems Architecture',
+    weight: 1.2,
+    members: ['visitors', 'proof-gyo', 'hypergraphs', 'about', 'contact'],
+  },
+  {
+    id: 'trail-topology',
+    name: 'Higher-Order Topology',
+    weight: 1.15,
+    members: ['cube', 'gallery-non-helly', 'conj-recon', 'hg-venn', 'gallery-aut'],
+  },
+  {
+    id: 'trail-algebra',
+    name: 'Combinatorial Algebra',
+    weight: 1.1,
+    members: ['ops', 'ops-transversal', 'conj-frankl', 'conj-ryser', 'gallery-n4-konig'],
+  },
+  {
+    id: 'trail-acoustics',
+    name: 'Acoustic & Generative Math',
+    weight: 1.1,
+    members: ['hypergraphs', 'soundproof', 'hg-venn', 'favorites', 'history'],
+  },
+  {
+    id: 'trail-overview',
+    name: 'Portfolio Highlights',
+    weight: 1.0,
+    members: ['home', 'about', 'visitors', 'hypergraphs', 'conj-frankl', 'proof-berge', 'contact'],
+  },
+];
+
+const NODE_INDEX = new Map(NAV_NODES.map((n, idx) => [n.id, idx]));
+
+/**
+ * Builds the row-stochastic Zhou–Huang–Schölkopf hypergraph random walk matrix P_hg.
+ */
+export function buildHypergraphTransitionMatrix() {
+  const N = NAV_NODES.length;
+  const vertexDeg = new Float64Array(N);
+
+  const edgeIdxLists = NAV_HYPEREDGES.map((e) => ({
+    weight: e.weight || 1,
+    indices: e.members.map((id) => NODE_INDEX.get(id)).filter((idx) => idx !== undefined),
+  }));
+
+  for (const e of edgeIdxLists) {
+    for (const u of e.indices) {
+      vertexDeg[u] += e.weight;
+    }
+  }
+
+  const P = Array.from({ length: N }, () => new Float64Array(N));
+  for (const e of edgeIdxLists) {
+    const k = e.indices.length;
+    if (k < 2) continue;
+    const invDegE = 1 / (k - 1);
+    for (const u of e.indices) {
+      if (vertexDeg[u] <= 0) continue;
+      const stepW = (e.weight / vertexDeg[u]) * invDegE;
+      for (const v of e.indices) {
+        if (u === v) continue;
+        P[u][v] += stepW;
+      }
+    }
+  }
+
+  return P;
+}
+
+const HYPERGRAPH_P = buildHypergraphTransitionMatrix();
+
+/**
+ * Maps active scene + snapshot to its closest anchor node ID in NAV_NODES.
+ */
+export function resolveCurrentNavNodeId(sceneName, snap = null) {
+  if (!sceneName || sceneName === 'Home') return 'home';
+  if (sceneName === 'About') return 'about';
+  if (sceneName === 'Contact') return 'contact';
+  if (sceneName === 'Visitors') return 'visitors';
+  if (sceneName === 'SoundProof') return 'soundproof';
+  if (sceneName === 'RelationCube') return 'cube';
+  if (sceneName === 'Favorites') return 'favorites';
+  if (sceneName === 'History') return 'history';
+
+  if (sceneName === 'Hypergraphs') {
+    if (snap?.hypergraphId === 'e3-03') return 'hg-non-helly';
+    if (snap?.hypergraphId === 'e3-29') return 'hg-venn';
+    return 'hypergraphs';
+  }
+  if (sceneName === 'HypergraphOps') {
+    return snap?.opId === 'transversal' ? 'ops-transversal' : 'ops';
+  }
+  if (sceneName === 'PropertyGallery') {
+    if (snap?.slice4Id === 'n4-non-konig') return 'gallery-n4-konig';
+    if (snap?.query) return 'gallery-aut';
+    return 'gallery-non-helly';
+  }
+  if (sceneName === 'Conjectures') {
+    if (snap?.conjectureId === 'ryser') return 'conj-ryser';
+    if (snap?.conjectureId === 'reconstruction') return 'conj-recon';
+    return 'conj-frankl';
+  }
+  if (sceneName === 'VisualProofs') {
+    if (snap?.proofId === 'lp-duality-sandwich') return 'proof-lp';
+    if (snap?.proofId === 'gyo-acyclicity') return 'proof-gyo';
+    return 'proof-berge';
+  }
+  return 'home';
+}
+
+/**
+ * Computes Personalized Hypergraph PageRank via power iteration:
+ *   r_{t+1} = (1 - α) * s + α * (r_t * P_hg)
+ */
+export function computeHypergraphPPR(restartVec, { damping = 0.72, iterations = 28 } = {}) {
+  const N = NAV_NODES.length;
+  // Normalize restart vector
+  let sSum = 0;
+  for (let i = 0; i < N; i += 1) sSum += Math.max(0, restartVec[i] || 0);
+  const s = new Float64Array(N);
+  if (sSum > 0) {
+    for (let i = 0; i < N; i += 1) s[i] = Math.max(0, restartVec[i] || 0) / sSum;
+  } else {
+    s.fill(1 / N);
+  }
+
+  let r = Float64Array.from(s);
+  const next = new Float64Array(N);
+
+  for (let iter = 0; iter < iterations; iter += 1) {
+    next.fill(0);
+    for (let u = 0; u < N; u += 1) {
+      const ru = r[u];
+      if (ru < 1e-12) continue;
+      const row = HYPERGRAPH_P[u];
+      for (let v = 0; v < N; v += 1) {
+        next[v] += ru * row[v];
+      }
+    }
+    let l1Diff = 0;
+    for (let i = 0; i < N; i += 1) {
+      const val = (1 - damping) * s[i] + damping * next[i];
+      l1Diff += Math.abs(val - r[i]);
+      r[i] = val;
+    }
+    if (l1Diff < 1e-7) break;
+  }
+
+  return r;
+}
+
+function findSharedTrailName(nodeAId, nodeBId) {
+  for (const e of NAV_HYPEREDGES) {
+    if (e.members.includes(nodeAId) && e.members.includes(nodeBId)) {
+      return e.name;
+    }
+  }
+  for (const e of NAV_HYPEREDGES) {
+    if (e.members.includes(nodeBId)) return e.name;
+  }
+  return 'Hypergraph Walk';
+}
+
+/**
+ * Ranks the Top `limit` contextual "Where to Go Next" destinations using:
+ *   Hybrid Score = 0.62 * HypergraphPPR + 0.18 * CrowdTransition + 0.20 * ContextBoost - NoveltyPenalty
+ */
+export function rankNextDestinations({
+  currentScene = 'Home',
+  currentSnapshot = null,
+  currentHypergraph = null,
+  historyEntries = [],
+  crowdTransitions = null, // Map<fromSceneName, Map<toSceneName, count>>
+  limit = 3,
+} = {}) {
+  const N = NAV_NODES.length;
+  const curId = resolveCurrentNavNodeId(currentScene, currentSnapshot);
+  const curIdx = NODE_INDEX.get(curId) ?? 0;
+
+  // 1. Build personalized restart vector seeded on active node + recent history
+  const restart = new Float64Array(N);
+  restart[curIdx] += 1.0;
+
+  const recent = (historyEntries || []).slice(-3);
+  recent.forEach((entry, idx) => {
+    const rId = resolveCurrentNavNodeId(entry.sceneName, entry.stateSnapshot);
+    const rIdx = NODE_INDEX.get(rId);
+    if (rIdx !== undefined && rIdx !== curIdx) {
+      restart[rIdx] += 0.22 * (idx + 1);
+    }
+  });
+
+  // 2. Contextual mathematical triggers from active hypergraph / scene state
+  const contextBoost = new Float64Array(N);
+  const boost = (id, amount) => {
+    const idx = NODE_INDEX.get(id);
+    if (idx !== undefined) {
+      contextBoost[idx] += amount;
+      restart[idx] += amount * 0.45;
+    }
+  };
+
+  if (currentScene === 'Home') {
+    // On Home, spotlight deeper Workbench trails that aren't directly one of the 4 base portals
+    boost('proof-berge', 0.45);
+    boost('conj-frankl', 0.42);
+    boost('gallery-aut', 0.35);
+    boost('soundproof', 0.28);
+  }
+
+  if (currentHypergraph) {
+    const props = currentHypergraph.properties || {};
+    if (props.isHelly === false) {
+      boost('proof-berge', 0.72);
+      boost('gallery-non-helly', 0.62);
+      boost('proof-lp', 0.35);
+    }
+    if (currentHypergraph.source === 'database') {
+      boost('proof-gyo', 0.78);
+      boost('visitors', 0.48);
+    }
+    if (props.isSelfDual) {
+      boost('soundproof', 0.68);
+    }
+    if (currentHypergraph.numEdges >= 4 || currentHypergraph.source === 'benchmark') {
+      boost('conj-ryser', 0.55);
+      boost('conj-recon', 0.52);
+    }
+  }
+
+  if (currentScene === 'Visitors') {
+    boost('proof-gyo', 0.62);
+    boost('hypergraphs', 0.45);
+    boost('about', 0.38);
+  } else if (currentScene === 'About') {
+    boost('visitors', 0.55);
+    boost('hypergraphs', 0.55);
+    boost('contact', 0.42);
+  } else if (currentScene === 'Conjectures') {
+    boost('proof-lp', 0.58);
+    boost('gallery-n4-konig', 0.54);
+    boost('ops-transversal', 0.36);
+  } else if (currentScene === 'VisualProofs') {
+    boost('conj-frankl', 0.52);
+    boost('gallery-non-helly', 0.48);
+    boost('soundproof', 0.44);
+  }
+
+  const ppr = computeHypergraphPPR(restart);
+
+  // 3. Empirical Crowd Transition probabilities from read-only visitorStream telemetry
+  const crowdProb = new Float64Array(N);
+  const fromRow = crowdTransitions?.get?.(currentScene);
+  if (fromRow && fromRow.size > 0) {
+    let totalCount = 0;
+    for (const c of fromRow.values()) totalCount += c;
+    if (totalCount > 0) {
+      for (let i = 0; i < N; i += 1) {
+        const sc = NAV_NODES[i].sceneName;
+        const cnt = fromRow.get(sc) || 0;
+        crowdProb[i] = cnt / totalCount;
+      }
+    }
+  }
+
+  // 4. Session visit counts for UCB-style exploration novelty damping
+  const sceneVisits = new Map();
+  const nodeVisits = new Map();
+  for (const entry of historyEntries || []) {
+    sceneVisits.set(entry.sceneName, (sceneVisits.get(entry.sceneName) || 0) + 1);
+    const nId = resolveCurrentNavNodeId(entry.sceneName, entry.stateSnapshot);
+    nodeVisits.set(nId, (nodeVisits.get(nId) || 0) + 1);
+  }
+
+  // Score all candidate nodes (excluding current node and redundant same-scene home)
+  const scored = [];
+  for (let i = 0; i < N; i += 1) {
+    const node = NAV_NODES[i];
+    if (node.id === curId) continue;
+    if (node.sceneName === 'Home') continue; // Dedicated Home button already exists in top-left!
+    if (node.sceneName === 'History' && (historyEntries?.length || 0) < 3) continue;
+    if (currentScene === 'Home' && ['about', 'contact', 'visitors', 'hypergraphs'].includes(node.id)) {
+      // On Home, the 4 primary portals are already front-and-center in 3D!
+      continue;
+    }
+
+    const vCount = nodeVisits.get(node.id) || 0;
+    const scCount = sceneVisits.get(node.sceneName) || 0;
+    const noveltyPenalty = Math.min(0.42, vCount * 0.16 + Math.max(0, scCount - 1) * 0.06);
+    const sameSceneDiscount = node.sceneName === currentScene ? 0.12 : 0;
+
+    // Normalize PPR magnitude to [0, 1] scale (typical values ~0.02..0.22)
+    const pprNorm = Math.min(1, ppr[i] * 5.2);
+    const score =
+      0.62 * pprNorm +
+      0.18 * crowdProb[i] +
+      0.2 * Math.min(1, contextBoost[i]) -
+      noveltyPenalty -
+      sameSceneDiscount;
+
+    const trailName = findSharedTrailName(curId, node.id);
+    const reasonTag =
+      contextBoost[i] >= 0.5
+        ? `Contextual · ${trailName}`
+        : crowdProb[i] >= 0.25
+        ? `Crowd + ${trailName}`
+        : trailName;
+
+    scored.push({
+      ...node,
+      score: Number(Math.max(0, score).toFixed(3)),
+      ppr: Number(ppr[i].toFixed(4)),
+      crowdProb: Number(crowdProb[i].toFixed(3)),
+      trailName,
+      reason: `${reasonTag} · PPR ${pprNorm.toFixed(2)}`,
+    });
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+
+  // Diversify: avoid recommending 2 destinations from the exact same scene in the top 3
+  const picked = [];
+  const usedScenes = new Set();
+  for (const cand of scored) {
+    if (usedScenes.has(cand.sceneName) && scored.length > limit + 2) continue;
+    picked.push(cand);
+    usedScenes.add(cand.sceneName);
+    if (picked.length >= limit) break;
+  }
+
+  return picked;
+}

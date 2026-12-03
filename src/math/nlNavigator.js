@@ -1,0 +1,350 @@
+/**
+ * Pure-JS Natural-Language → Canonical Tool / Deep-Link Compiler (LocalSymbolicAgent)
+ *
+ * Zero-API, sub-millisecond intent compiler powering the ⌘K Command Navigator.
+ * Compiles free-text prompts into deterministic tool invocations from `navigatorTools.js`:
+ *   - Boolean Sieve queries ("non-helly with high symmetry", "tau > nu and sperner")
+ *   - Lissajous / Tempo Curve / Random Mode audio commands ("play 5:4 lissajous on fano")
+ *   - Direct navigation to scenes, theorems, conjectures, benchmarks, and catalog words
+ *   - Persona Guided Tours ("give me a recruiter tour", "data engineering tour")
+ *   - Autonomous Counterexample Hunter ("hunt for a non-konig helly hypergraph")
+ */
+
+import { parseBooleanQuery } from './hypergraphQuery.js';
+import { NAV_NODES } from './navigationHypergraph.js';
+
+export const PERSONA_TOURS = [
+  {
+    id: 'hiring-manager',
+    label: 'Hiring Manager (2-Min Highlights)',
+    shortLabel: 'Hiring Tour',
+    accent: '#38bdf8',
+    description: 'Fast narrative arc across About, Live Kafka Clickstream, 3D Hypergraphs, and Visual Proofs.',
+    stops: [
+      {
+        query: '?scene=about',
+        caption: '1/4 · Career, Data & AI engineering stack, and creative systems philosophy.',
+      },
+      {
+        query: '?scene=visitors',
+        caption: '2/4 · Live Confluent Kafka → Cloud Run → Firestore & BigQuery real-time clickstream.',
+      },
+      {
+        query: '?scene=hypergraphs&id=e3-03&witness=tau',
+        caption: '3/4 · 3D Combinatorial Workbench with live exact hitting-set witness τ(H) & Web Audio.',
+      },
+      {
+        query: '?scene=proofs&proof=berge-gilmore&step=1',
+        caption: '4/4 · Animated 3D theorem proofs & 1:1 canonical URL deep-linking.',
+      },
+    ],
+  },
+  {
+    id: 'data-engineer',
+    label: 'Data & Systems Engineer',
+    shortLabel: 'Systems Tour',
+    accent: '#22d3ee',
+    description: 'Streaming architecture, hypergraph database ingestion, GYO join-tree acyclicity & export.',
+    stops: [
+      {
+        query: '?scene=visitors',
+        caption: '1/4 · Partitioned Kafka clickstream telemetry with live Firestore hotpath & BigQuery OLAP.',
+      },
+      {
+        query: '?scene=proofs&proof=gyo-acyclicity&step=1',
+        caption: '2/4 · Animated Graham–Yu–Özsoyoğlu (GYO) reduction proving relational DB join acyclicity.',
+      },
+      {
+        query: '?scene=gallery&slice=n4-non-konig',
+        caption: '3/4 · On-demand 4-edge T₀ hypergraph slicing & generalized 3D relation overlays.',
+      },
+      {
+        query: '?scene=about',
+        caption: '4/4 · End-to-end systems engineering background and production stack.',
+      },
+    ],
+  },
+  {
+    id: 'mathematician',
+    label: 'Mathematician (Extremal & Proofs)',
+    shortLabel: 'Math Tour',
+    accent: '#fbbf24',
+    description: 'Berge–Gilmore duality, Fano F₇ integrality gap, Ryser tightness & non-reconstructible twin decks.',
+    stops: [
+      {
+        query: '?scene=proofs&proof=berge-gilmore&step=1',
+        caption: '1/4 · Berge–Gilmore Duality: H is Helly ⇔ H* is Conformal (with 2-section clique chords).',
+      },
+      {
+        query: '?scene=proofs&proof=lp-duality-sandwich&step=3',
+        caption: '2/4 · LP Duality Sandwich on Fano F₇: ν=1 < ν*=τ*=7/3 < τ=3 (3× integrality gap).',
+      },
+      {
+        query: '?scene=conjectures&conjecture=ryser&preset=bench-pasch',
+        caption: '3/4 · Pasch Configuration: exact Ryser-tight 3-partite 3-uniform extremal equality.',
+      },
+      {
+        query: '?scene=conjectures&conjecture=reconstruction&twin=1',
+        caption: '4/4 · Verified non-reconstructible twin-deck pair: K₄⁽³⁾ vs K₄⁽³⁾ ∪ {V}.',
+      },
+    ],
+  },
+  {
+    id: 'creative-tech',
+    label: 'Creative Tech (Audio & Shaders)',
+    shortLabel: 'Creative Tour',
+    accent: '#c084fc',
+    description: 'Acoustic Loom time–pitch duality, Lissajous rhythms, 3D Relation Cube & 8 render aesthetics.',
+    stops: [
+      {
+        query: '?scene=soundproof',
+        caption: '1/4 · 3D Acoustic Loom: rotate 90° to geometrically hear matrix transposition M ↔ Mᵀ.',
+      },
+      {
+        query: '?scene=hypergraphs&id=e3-29&witness=aut',
+        caption: '2/4 · Complete 3-Venn symmetry orbits + try Lissajous harmonic tempo curves!',
+      },
+      {
+        query: '?scene=cube',
+        caption: '3/4 · 3D (D/O/S) Relation Cube hypergraph housing all 8 combinatorial classes.',
+      },
+      {
+        query: '?gallery=non-helly&overlay=tertiary',
+        caption: '4/4 · 3D Property Grid with animated 3-ary Nerve Complex bundles & Pin-and-Diff.',
+      },
+    ],
+  },
+];
+
+export const HUNTER_GOALS = [
+  {
+    id: 'max-gap',
+    label: 'Maximize Integrality Gap (τ / ν)',
+    description: 'Searches combinations & mutations for hypergraphs with the widest non-Kőnig gap τ/ν.',
+  },
+  {
+    id: 'helly-unbalanced',
+    label: 'Hunt Helly + Non-Balanced',
+    description: 'Searches for hypergraphs satisfying Helly yet containing an unbalanced odd incidence cycle.',
+  },
+  {
+    id: 'non-konig-4e',
+    label: 'Hunt Minimal Non-Kőnig (|E| = 4)',
+    description: 'Finds compact 4-edge non-Kőnig hypergraphs with τ > ν and illuminates both witnesses.',
+  },
+  {
+    id: 'non-2-colorable',
+    label: 'Hunt Non-2-Colorable (No Property B)',
+    description: 'Searches for hypergraphs with |e| ≥ 2 that defeat every 2-coloring attempt.',
+  },
+];
+
+/**
+ * Compiles a natural-language user prompt into an ordered list of ranked
+ * deterministic tool call plans (`{ title, subtitle, toolCalls, confidence }`).
+ */
+export function compileNaturalLanguagePrompt(rawText) {
+  const input = String(rawText || '').trim();
+  if (!input) return [];
+
+  const lower = input.toLowerCase();
+  const plans = [];
+
+  // 1. Direct formal word match (e.g. "110|011" or "open 110|011|101")
+  const wordMatch = input.match(/\b([01]{2,}(?:\|[01]{2,})+)\b/);
+  if (wordMatch) {
+    const word = wordMatch[1];
+    plans.push({
+      title: `Inspect Formal Word ${word}`,
+      subtitle: 'Opens exact hypergraph in 3D Encyclopedia with canonical URL sync',
+      confidence: 0.98,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: `?scene=hypergraphs&word=${word}` } }],
+    });
+  }
+
+  // 2. Guided Tour intents
+  if (/\b(tour|walkthrough|guide me|show me around|recruiter|hiring|overview)\b/.test(lower)) {
+    const persona =
+      /\b(data|kafka|system|sql|db|backend|pipeline)\b/.test(lower)
+        ? 'data-engineer'
+        : /\b(math|theorem|proof|extremal|combinator|conjecture)\b/.test(lower)
+        ? 'mathematician'
+        : /\b(audio|music|shader|creative|lissajous|aesthetic)\b/.test(lower)
+        ? 'creative-tech'
+        : 'hiring-manager';
+    const meta = PERSONA_TOURS.find((t) => t.id === persona);
+    plans.push({
+      title: `Start ${meta.label}`,
+      subtitle: meta.description,
+      confidence: 0.94,
+      toolCalls: [{ name: 'start_guided_tour', args: { personaId: persona } }],
+    });
+  }
+
+  // 3. Autonomous Counterexample Hunter intents
+  if (/\b(hunt|search for|find a counterexample|evolve|optimize|maximize)\b/.test(lower)) {
+    const goalId =
+      /\b(unbalanced|odd cycle|balanced)\b/.test(lower)
+        ? 'helly-unbalanced'
+        : /\b(2[-\s]?color\w*|two[-\s]?color\w*|property b|chromatic)\b/.test(lower)
+        ? 'non-2-colorable'
+        : /\b(4[-\s]?edge|4e|four)\b/.test(lower)
+        ? 'non-konig-4e'
+        : 'max-gap';
+    const goal = HUNTER_GOALS.find((g) => g.id === goalId);
+    plans.push({
+      title: `Run Agent: ${goal.label}`,
+      subtitle: goal.description,
+      confidence: 0.92,
+      toolCalls: [{ name: 'hunt_counterexample', args: { goalId } }],
+    });
+  }
+
+  // 4. Audio / Lissajous / Random Mode intents
+  const hasAudioIntent = /\b(play|lissajous|random mode|poisson|geometric|zipf|accelerando|ritardando|bouncing|rubato|sound|rhythm|music)\b/.test(
+    lower
+  );
+  if (hasAudioIntent) {
+    const calls = [];
+    let descParts = [];
+
+    // Optional target specimen (e.g., "on fano", "on triangle", "on venn")
+    if (/\bfano\b/.test(lower)) {
+      calls.push({
+        name: 'navigate',
+        args: { canonicalQuery: '?scene=conjectures&conjecture=frankl&preset=bench-fano' },
+      });
+    } else if (/\b(soundproof|loom)\b/.test(lower)) {
+      calls.push({ name: 'navigate', args: { canonicalQuery: '?scene=soundproof' } });
+    } else {
+      calls.push({ name: 'navigate', args: { canonicalQuery: '?scene=hypergraphs' } });
+    }
+
+    const audioPatch = {};
+    if (/\blissajous\b/.test(lower)) {
+      audioPatch.spacingMode = 'lissajous';
+      const ratio = lower.match(/\b([1-9])\s*[:/]\s*([1-9])\b/);
+      if (ratio) {
+        audioPatch.lissajousA = Number(ratio[1]);
+        audioPatch.lissajousB = Number(ratio[2]);
+      }
+      descParts.push(`Lissajous ${audioPatch.lissajousA || 3}:${audioPatch.lissajousB || 2}`);
+    } else if (/\baccelerando|speed up\b/.test(lower)) {
+      audioPatch.spacingMode = 'accelerando';
+      descParts.push('Accelerando curve');
+    } else if (/\britardando|slow down\b/.test(lower)) {
+      audioPatch.spacingMode = 'ritardando';
+      descParts.push('Ritardando curve');
+    } else if (/\bbouncing|bounce\b/.test(lower)) {
+      audioPatch.spacingMode = 'bouncing-ball';
+      descParts.push('Bouncing Ball curve');
+    } else if (/\bexponential\b/.test(lower)) {
+      audioPatch.spacingMode = 'exponential';
+      descParts.push('Exponential spacing');
+    } else if (/\blog.?normal|rubato\b/.test(lower)) {
+      audioPatch.spacingMode = 'lognormal';
+      descParts.push('Log-Normal rubato');
+    } else if (/\bpareto\b/.test(lower)) {
+      audioPatch.spacingMode = 'pareto';
+      descParts.push('Pareto bursts');
+    }
+
+    if (Object.keys(audioPatch).length > 0) {
+      calls.push({ name: 'configure_audio', args: { ...audioPatch, startPlaying: true } });
+    }
+
+    const distMatch = lower.match(/\b(poisson|geometric|uniform|binomial|zipf|fixed)\b/);
+    if (/\brandom\b/.test(lower) || distMatch) {
+      const distType = distMatch ? distMatch[1] : 'poisson';
+      calls.push({
+        name: 'configure_random_mode',
+        args: { enabled: true, distType },
+      });
+      descParts.push(`Random Mode (N ~ ${distType})`);
+    } else if (Object.keys(audioPatch).length === 0) {
+      calls.push({ name: 'configure_audio', args: { startPlaying: true } });
+      descParts.push('Start canonical audio');
+    }
+
+    plans.push({
+      title: `Configure Sound: ${descParts.join(' + ')}`,
+      subtitle: 'Live-steers Web Audio synthesizer & opens Encyclopedia controls',
+      confidence: 0.91,
+      toolCalls: calls,
+    });
+  }
+
+  // 5. Explicit Boolean Query or Natural-Language → Boolean Sieve synthesis
+  const directParse = parseBooleanQuery(input);
+  if (
+    directParse.ok &&
+    /\b(AND|OR|NOT|tau|nu|Helly|Conformal|Sperner|Linear|Konig|Balanced|Acyclic|PropertyB|Aut)\b/i.test(input) &&
+    input.length >= 4
+  ) {
+    plans.push({
+      title: `Run Boolean Sieve: ${input}`,
+      subtitle: 'Spawns custom 3D Property Grid with full 3D Relation Overlays',
+      confidence: 0.95,
+      toolCalls: [{ name: 'run_boolean_sieve', args: { query: input } }],
+    });
+  } else {
+    // Synthesize Boolean query from natural-language descriptors
+    const clauses = [];
+    if (/\bnon[-\s]?helly\b/.test(lower)) clauses.push('NOT Helly');
+    else if (/\bhelly\b/.test(lower)) clauses.push('Helly');
+    if (/\bnon[-\s]?linear\b/.test(lower)) clauses.push('NOT Linear');
+    else if (/\blinear\b/.test(lower)) clauses.push('Linear');
+    if (/\bnon[-\s]?sperner\b/.test(lower)) clauses.push('NOT Sperner');
+    else if (/\bsperner|antichain\b/.test(lower)) clauses.push('Sperner');
+    if (/\bnon[-\s]?k[oö]nig\b/.test(lower)) clauses.push('tau > nu');
+    else if (/\bk[oö]nig\b/.test(lower)) clauses.push('Konig');
+    if (/\bunbalanced|non[-\s]?balanced\b/.test(lower)) clauses.push('NOT Balanced');
+    else if (/\bbalanced\b/.test(lower)) clauses.push('Balanced');
+    if (/\bacyclic|gyo|hypertree\b/.test(lower)) clauses.push('Acyclic');
+    if (/\bself[-\s]?dual\b/.test(lower)) clauses.push('SelfDual');
+    if (/\bhigh symmetry|symmetric|automorphism\b/.test(lower)) clauses.push('|Aut(H)| >= 6');
+    if (/\bproperty b|2[-\s]?colorable\b/.test(lower)) clauses.push('PropertyB');
+    if (/\bhollow|loop|betti\b/.test(lower)) clauses.push('b1 > 0');
+
+    if (clauses.length >= 2 || (clauses.length === 1 && /\b(show|filter|sieve|grid|all|list)\b/.test(lower))) {
+      const synthesized = clauses.join(' AND ');
+      plans.push({
+        title: `Boolean Sieve: ${synthesized}`,
+        subtitle: 'Compiled from natural language → custom 3D Property Grid',
+        confidence: 0.88,
+        toolCalls: [{ name: 'run_boolean_sieve', args: { query: synthesized } }],
+      });
+    }
+  }
+
+  // 6. Fuzzy keyword match across all 22 canonical NAV_NODES
+  const words = lower.split(/[^a-z0-9]+/).filter((w) => w.length >= 2);
+  for (const node of NAV_NODES) {
+    const haystack = `${node.title} ${node.shortDesc} ${node.tags.join(' ')}`.toLowerCase();
+    let hits = 0;
+    for (const w of words) {
+      if (haystack.includes(w)) hits += 1;
+    }
+    if (hits > 0) {
+      const score = Math.min(0.9, 0.4 + (hits / Math.max(1, words.length)) * 0.48);
+      plans.push({
+        title: `Go to ${node.title}`,
+        subtitle: node.shortDesc,
+        confidence: Number(score.toFixed(2)),
+        toolCalls: [{ name: 'navigate', args: { canonicalQuery: node.query } }],
+      });
+    }
+  }
+
+  // Deduplicate by title and sort by descending confidence
+  const seen = new Set();
+  const unique = [];
+  plans.sort((a, b) => b.confidence - a.confidence);
+  for (const p of plans) {
+    if (seen.has(p.title)) continue;
+    seen.add(p.title);
+    unique.push(p);
+    if (unique.length >= 6) break;
+  }
+  return unique;
+}

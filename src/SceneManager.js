@@ -13,6 +13,13 @@ import { AestheticEngine } from './services/aestheticEngine.js';
 import { AestheticPicker } from './ui/AestheticPicker.js';
 import { achievements } from './services/achievements.js';
 import { AchievementsHUD } from './ui/AchievementsHUD.js';
+import {
+  resolveInitialDeepLink,
+  syncBrowserUrl,
+} from './services/deepLinkRouter.js';
+import { rankNextDestinations } from './math/navigationHypergraph.js';
+import { SpatialNavPrompts } from './ui/SpatialNavPrompts.js';
+import { CommandNavigatorHUD } from './ui/CommandNavigatorHUD.js';
 
 const SCENE_METADATA = {
   Home: {
@@ -90,10 +97,26 @@ const SCENE_METADATA = {
   PropertyGallery: {
     eyebrow: '04F // PROPERTY GRID',
     title: 'PROPERTY GRID',
-    subtitle: '3D Cartesian lattice of all n = 0, 1, 2, 3 hypergraphs sharing a property',
+    subtitle: '3D Cartesian lattice, Boolean Query Sieve & bounded n = 4 slices',
     subtitleMono: false,
     description: 'Click any 3D hypergraph cell to open it in the Encyclopedia',
     accent: '#38bdf8',
+  },
+  Conjectures: {
+    eyebrow: '04G // CONJECTURES LAB',
+    title: 'CONJECTURES',
+    subtitle: 'Live counterexample sieve for Frankl, Ryser, Property B, Sunflowers & Reconstruction',
+    subtitleMono: false,
+    description: 'Test catalog, ops, DB & extremal benchmarks live in 3D',
+    accent: '#fbbf24',
+  },
+  VisualProofs: {
+    eyebrow: '04H // VISUAL PROOFS',
+    title: 'VISUAL PROOFS',
+    subtitle: 'Animated 3D theorem walkthroughs & cross-linked combinatorial definitions atlas',
+    subtitleMono: false,
+    description: 'Step through live 3D proofs or jump from formal definitions to witnesses',
+    accent: '#c084fc',
   },
   History: {
     eyebrow: 'SESSION // TIMELINE',
@@ -110,6 +133,8 @@ export class SceneManager {
     this.canvas = canvas;
     this.homeScene = null;
     this.historyScene = null;
+    this.sceneRegistry = {};
+    this._crowdTransitions = new Map(); // Map<fromScene, Map<toScene, count>>
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
@@ -135,6 +160,33 @@ export class SceneManager {
     this.navRenderPass.clear = false;
     this.navRenderPass.clearDepth = true;
     this.composer.addPass(this.navRenderPass);
+
+    // Persistent 3D-Embedded Plain-Text Navigational Signposts (Hypergraph PPR + Crowd Telemetry)
+    this.spatialPrompts = new SpatialNavPrompts({
+      onSelectDestination: (dest) => this._handleSpatialPromptSelect(dest),
+      onOpenCommandPalette: () => this.commandHUD?.open(),
+    });
+    this.promptsRenderPass = new RenderPass(this.spatialPrompts.scene, this.spatialPrompts.camera);
+    this.promptsRenderPass.clear = false;
+    this.promptsRenderPass.clearDepth = true;
+    this.composer.addPass(this.promptsRenderPass);
+
+    // ⌘K / Ctrl+K Natural-Language & Agentic Navigator Modal
+    this.commandHUD = new CommandNavigatorHUD({
+      onExecuted: () => this.refreshSpatialPrompts(),
+    });
+
+    // Passive read-only subscription to live crowd clickstream for empirical transition weights
+    this._unsubCrowd = visitorStream.subscribe((ev) => {
+      const fromSc = ev?.from_scene;
+      const toSc = ev?.to_scene;
+      if (!fromSc || !toSc || fromSc === toSc) return;
+      if (!this._crowdTransitions.has(fromSc)) {
+        this._crowdTransitions.set(fromSc, new Map());
+      }
+      const row = this._crowdTransitions.get(fromSc);
+      row.set(toSc, (row.get(toSc) || 0) + 1);
+    });
 
     // Unreal Bloom (Resolution, strength, radius, threshold)
     this.bloomPass = new UnrealBloomPass(
@@ -206,6 +258,44 @@ export class SceneManager {
 
   registerScene(sceneInstance) {
     this.aestheticEngine.registerScene(sceneInstance);
+    if (sceneInstance?.sceneName) {
+      this.sceneRegistry[sceneInstance.sceneName] = sceneInstance;
+    }
+  }
+
+  setSceneRegistry(registry) {
+    this.sceneRegistry = registry || {};
+  }
+
+  _handleSpatialPromptSelect(dest) {
+    if (!dest?.query) return;
+    const target = resolveInitialDeepLink(dest.query, this.sceneRegistry);
+    if (target) {
+      achievements.recordHypergraphPPRJump();
+      this._navigateTo(target);
+    }
+  }
+
+  refreshSpatialPrompts() {
+    if (!this.spatialPrompts || !this.activeScene) return;
+    const sceneName = this.activeScene.sceneName || 'Home';
+    const currentSnap =
+      typeof this.activeScene.getHistorySnapshot === 'function'
+        ? this.activeScene.getHistorySnapshot()
+        : null;
+    const currentHypergraph =
+      this.activeScene.currentHypergraph || this.activeScene.lastResult || null;
+    const historyEntries = navigationHistory.getSnapshot()?.entries || [];
+
+    const ranked = rankNextDestinations({
+      currentScene: sceneName,
+      currentSnapshot: currentSnap,
+      currentHypergraph,
+      historyEntries,
+      crowdTransitions: this._crowdTransitions,
+      limit: 3,
+    });
+    this.spatialPrompts.setDestinations(ranked);
   }
 
   setHomeScene(homeScene) {
@@ -394,21 +484,27 @@ export class SceneManager {
     this.aestheticEngine.registerScene(sceneInstance);
     this.spacetime.attachScene(sceneInstance);
 
+    const currentSnap =
+      typeof sceneInstance.getHistorySnapshot === 'function'
+        ? sceneInstance.getHistorySnapshot()
+        : null;
+
     if (recordHistory) {
       const meta = SCENE_METADATA[toSceneName] || {};
-      const snap =
-        typeof sceneInstance.getHistorySnapshot === 'function'
-          ? sceneInstance.getHistorySnapshot()
-          : null;
-      const customLabel = snap?.name ? `${toSceneName} · ${snap.name}` : meta.title || toSceneName;
+      const customLabel = currentSnap?.name
+        ? `${toSceneName} · ${currentSnap.name}`
+        : meta.title || toSceneName;
       navigationHistory.push({
         sceneName: toSceneName,
         sceneInstance,
         label: customLabel,
         accent: meta.accent || '#38bdf8',
-        stateSnapshot: snap,
+        stateSnapshot: currentSnap,
       });
     }
+
+    // Keep browser URL canonically synchronized 1:1 with the active scene & state
+    syncBrowserUrl(toSceneName, currentSnap);
 
     // Emit local user navigation into the clickstream (contract untouched)
     visitorStream.recordLocalEvent(fromSceneName, toSceneName);
@@ -421,6 +517,7 @@ export class SceneManager {
       else this.homeBtn.removeAttribute('aria-current');
     }
     achievements.recordSceneVisit(toSceneName);
+    this.refreshSpatialPrompts();
   }
 
   onWindowResize() {
@@ -430,6 +527,7 @@ export class SceneManager {
     this.renderer.setSize(width, height);
     this.composer.setSize(width, height);
     this.navDock.resize(width, height);
+    this.spatialPrompts?.resize(width, height);
 
     if (this.activeScene && typeof this.activeScene.resize === 'function') {
       this.activeScene.resize(width, height);
@@ -465,6 +563,19 @@ export class SceneManager {
 
   onKeyDown(event) {
     if (!this.activeScene) return;
+
+    // ⌘K / Ctrl+K toggles the Natural-Language & Agentic Command Navigator from anywhere
+    if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.commandHUD?.toggle();
+      return;
+    }
+
+    if (event.key === 'Escape' && this.commandHUD?.isOpen()) {
+      event.preventDefault();
+      this.commandHUD.close();
+      return;
+    }
 
     const tag = event.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -527,6 +638,7 @@ export class SceneManager {
     if (this.activeScene) {
       const isTransitioning = Boolean(this.activeScene._isTransitioning);
       const navHovered = this.navDock.update(rawDeltaTime, this.mouse, !isTransitioning);
+      this.spatialPrompts?.update(rawDeltaTime, simElapsedTime);
 
       if (this.activeScene.camera) {
         this.raycaster.setFromCamera(this.mouse, this.activeScene.camera);

@@ -664,3 +664,414 @@
 :root[data-aesthetic='risograph'] .hg-feedback {
   color: #334e68;
 }
+
+/* ==========================================================================
+   Researcher Workbench Panels & Widgets — Full 8-Aesthetic Overrides
+   ========================================================================== */
+
+:root[data-aesthetic='neon-mesh'] .conjectures-panel,
+:root[data-aesthetic='neon-mesh'] .visual-proofs-panel {
+  background: rgba(2, 6, 14, 0.88);
+  border-color: rgba(0, 245, 255, 0.45);
+  box-shadow: 0 0 24px rgba(0, 245, 255, 0.14), inset 0 0 18px rgba(0, 245, 255, 0.05);
+}
+
+:root[data-aesthetic='atelier-light'] .conjectures-panel,
+:root[data-aesthetic='atelier-light'] .visual-proofs-panel {
+  background: rgba(252, 250, 245, 0.9);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+:root[data-aesthetic='atelier-light'] .conj-card,
+:root[data-aesthetic='atelier-light'] .vp-step-card,
+:root[data-aesthetic='atelier-light'] .vp-theorem-box,
+:root[data-aesthetic='atelier-light'] .vp-glossary-item,
+:root[data-aesthetic='atelier-light'] .hg-workbench-strip,
+:root[data-aesthetic='atelier-light'] .hg-witness-banner {
+  background: rgba(241, 237, 229, 0.88);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .vp-algebra-readout,
+:root[data-aesthetic='atelier-light'] .hg-curve-scope {
+  background: #ffffff;
+  border-color: rgba(2, 132, 199, 0.35);
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .hg-curve-readout {
+  color: #b45309;
+}
+
+:root[data-aesthetic='atelier-light'] .hg-curve-line {
+  stroke: #0284c7;
+}
+
+:root[data-aesthetic='atelier-light'] .hg-curve-tracer {
+  fill: #e11d48;
+  stroke: #0f172a;
+  filter: none;
+}
+
+:root[data-aesthetic='atelier-light'] .conj-tab-btn,
+:root[data-aesthetic='atelier-light'] .vp-tab-btn,
+:root[data-aesthetic='atelier-light'] .vp-step-dot,
+:root[data-aesthetic='atelier-light'] .conj-freq-chip {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #1e293b;
+}
+
+:root[data-aesthetic='atelier-light'] .conj-tab-btn.is-active,
+:root[data-aesthetic='atelier-light'] .vp-tab-btn.is-active,
+:root[data-aesthetic='atelier-light'] .vp-step-dot.is-active,
+:root[data-aesthetic='atelier-light'] .conj-freq-chip.is-max,
+:root[data-aesthetic='atelier-light'] .hg-inv-pill.is-witness-active {
+  background: rgba(217, 119, 6, 0.16);
+  border-color: rgba(217, 119, 6, 0.72);
+  color: #92400e;
+}
+
+:root[data-aesthetic='atelier-light'] .hg-workbench-toggle,
+:root[data-aesthetic='atelier-light'] .hg-witness-banner__title,
+:root[data-aesthetic='atelier-light'] .vp-step-title,
+:root[data-aesthetic='atelier-light'] .vp-theorem-formula,
+:root[data-aesthetic='atelier-light'] .vp-glossary-term {
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .hg-witness-banner__detail,
+:root[data-aesthetic='atelier-light'] .conj-statement,
+:root[data-aesthetic='atelier-light'] .vp-step-narration,
+:root[data-aesthetic='atelier-light'] .conj-note {
+  color: #334155;
+}
+
+:root[data-aesthetic='atelier-light'] .vp-glossary-def {
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .conj-verdict-badge.is-pass { color: #047857; }
+:root[data-aesthetic='atelier-light'] .conj-verdict-badge.is-gold { color: #92400e; }
+:root[data-aesthetic='atelier-light'] .conj-verdict-badge.is-warn { color: #be123c; }
+
+:root[data-aesthetic='monochrome-noir'] .conjectures-hud,
+:root[data-aesthetic='monochrome-noir'] .visual-proofs-hud {
+  filter: grayscale(1) contrast(1.06);
+}
+
+:root[data-aesthetic='synthwave'] .conjectures-panel,
+:root[data-aesthetic='synthwave'] .visual-proofs-panel {
+  background: rgba(16, 7, 38, 0.86);
+  border-color: rgba(255, 46, 151, 0.44);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6), 0 0 24px rgba(0, 240, 255, 0.14);
+}
+
+:root[data-aesthetic='blueprint'] .conjectures-panel,
+:root[data-aesthetic='blueprint'] .visual-proofs-panel {
+  background: rgba(8, 31, 56, 0.88);
+  border-color: rgba(234, 246, 255, 0.42);
+}
+
+:root[data-aesthetic='bioluminescent'] .conjectures-panel,
+:root[data-aesthetic='bioluminescent'] .visual-proofs-panel {
+  background: rgba(3, 18, 24, 0.86);
+  border-color: rgba(0, 245, 160, 0.36);
+}
+
+:root[data-aesthetic='risograph'] .conjectures-panel,
+:root[data-aesthetic='risograph'] .visual-proofs-panel {
+  background: rgba(250, 247, 239, 0.96);
+  border: 1.5px solid #1d3557;
+  color: #1d3557;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 4px 4px 0 rgba(29, 53, 87, 0.2);
+}
+
+:root[data-aesthetic='risograph'] .conj-card,
+:root[data-aesthetic='risograph'] .vp-step-card,
+:root[data-aesthetic='risograph'] .vp-theorem-box,
+:root[data-aesthetic='risograph'] .vp-glossary-item,
+:root[data-aesthetic='risograph'] .hg-workbench-strip,
+:root[data-aesthetic='risograph'] .hg-witness-banner {
+  background: #efeadd;
+  border: 1px solid rgba(29, 53, 87, 0.4);
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .vp-algebra-readout,
+:root[data-aesthetic='risograph'] .hg-curve-scope {
+  background: #faf7ef;
+  border: 1px solid #1d3557;
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .hg-curve-readout {
+  color: #e63946;
+}
+
+:root[data-aesthetic='risograph'] .hg-curve-line {
+  stroke: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .hg-curve-tracer {
+  fill: #e63946;
+  stroke: #1d3557;
+  filter: none;
+}
+
+:root[data-aesthetic='risograph'] .conj-tab-btn,
+:root[data-aesthetic='risograph'] .vp-tab-btn,
+:root[data-aesthetic='risograph'] .vp-step-dot,
+:root[data-aesthetic='risograph'] .conj-freq-chip {
+  background: #f5f1e6;
+  border: 1px solid rgba(29, 53, 87, 0.45);
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .conj-tab-btn.is-active,
+:root[data-aesthetic='risograph'] .vp-tab-btn.is-active,
+:root[data-aesthetic='risograph'] .vp-step-dot.is-active,
+:root[data-aesthetic='risograph'] .conj-freq-chip.is-max,
+:root[data-aesthetic='risograph'] .hg-inv-pill.is-witness-active {
+  background: #e63946;
+  border-color: #1d3557;
+  color: #faf7ef;
+  box-shadow: 2px 2px 0 #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .hg-workbench-toggle,
+:root[data-aesthetic='risograph'] .hg-witness-banner__title,
+:root[data-aesthetic='risograph'] .vp-step-title,
+:root[data-aesthetic='risograph'] .vp-theorem-formula,
+:root[data-aesthetic='risograph'] .vp-glossary-term {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .hg-witness-banner__detail,
+:root[data-aesthetic='risograph'] .conj-statement,
+:root[data-aesthetic='risograph'] .vp-step-narration,
+:root[data-aesthetic='risograph'] .conj-note {
+  color: #334e68;
+}
+
+:root[data-aesthetic='risograph'] .vp-glossary-def {
+  color: #e63946;
+}
+
+:root[data-aesthetic='risograph'] .conj-verdict-badge.is-pass,
+:root[data-aesthetic='risograph'] .conj-verdict-badge.is-gold,
+:root[data-aesthetic='risograph'] .conj-verdict-badge.is-warn {
+  background: #faf7ef;
+  border: 1.5px solid #1d3557;
+  color: #1d3557;
+}
+
+/* ==========================================================================
+   Navigational Intelligence, ⌘K Modal, Home Hyperedge Badges & Tour Banner
+   Full 8-Aesthetic Compatibility Overrides
+   ========================================================================== */
+
+:root[data-aesthetic='neon-mesh'] .cmd-nav-modal,
+:root[data-aesthetic='neon-mesh'] .agent-tour-banner {
+  background: rgba(2, 6, 14, 0.94);
+  border-color: rgba(0, 245, 255, 0.55);
+  box-shadow: 0 0 28px rgba(0, 245, 255, 0.16);
+}
+
+:root[data-aesthetic='atelier-light'] .spatial-nav-toggle,
+:root[data-aesthetic='atelier-light'] .spatial-nav-cmd-btn,
+:root[data-aesthetic='atelier-light'] .home-hyperedge-badge,
+:root[data-aesthetic='atelier-light'] .portal-label--self-loop,
+:root[data-aesthetic='atelier-light'] .portal-loop-mode-btn {
+  background: rgba(252, 250, 245, 0.88);
+  border-color: rgba(15, 23, 42, 0.22) !important;
+  color: #0f172a !important;
+}
+
+:root[data-aesthetic='atelier-light'] .spatial-nav-prompt__title {
+  color: #0f172a;
+  text-shadow: 0 1px 6px rgba(252, 250, 245, 0.95);
+}
+
+:root[data-aesthetic='atelier-light'] .spatial-nav-prompt__desc {
+  color: #334155;
+  text-shadow: 0 1px 6px rgba(252, 250, 245, 0.95);
+}
+
+:root[data-aesthetic='atelier-light'] .spatial-nav-prompt__meta {
+  color: #0369a1;
+  text-shadow: none;
+}
+
+:root[data-aesthetic='atelier-light'] .spatial-nav-prompt.is-hovered,
+:root[data-aesthetic='atelier-light'] .spatial-nav-prompt:hover {
+  background: rgba(252, 250, 245, 0.94);
+  border-color: rgba(2, 132, 199, 0.45);
+}
+
+:root[data-aesthetic='atelier-light'] .cmd-nav-backdrop {
+  background: rgba(15, 23, 42, 0.36);
+}
+
+:root[data-aesthetic='atelier-light'] .cmd-nav-modal,
+:root[data-aesthetic='atelier-light'] .agent-tour-banner {
+  background: rgba(252, 250, 245, 0.96);
+  border-color: rgba(15, 23, 42, 0.2);
+  color: #0f172a;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+}
+
+:root[data-aesthetic='atelier-light'] .cmd-nav-form,
+:root[data-aesthetic='atelier-light'] .cmd-nav-mode-switch,
+:root[data-aesthetic='atelier-light'] .cmd-nav-byok-input {
+  background: rgba(241, 237, 229, 0.95);
+  border-color: rgba(15, 23, 42, 0.2);
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .cmd-nav-input,
+:root[data-aesthetic='atelier-light'] .cmd-nav-plan-title,
+:root[data-aesthetic='atelier-light'] .agent-tour-banner__caption {
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .cmd-nav-plan-row,
+:root[data-aesthetic='atelier-light'] .cmd-nav-example-pill,
+:root[data-aesthetic='atelier-light'] .cmd-nav-action-chip,
+:root[data-aesthetic='atelier-light'] .cmd-nav-empty,
+:root[data-aesthetic='atelier-light'] .cmd-nav-gemini-hint {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #1e293b;
+}
+
+:root[data-aesthetic='atelier-light'] .cmd-nav-plan-sub,
+:root[data-aesthetic='atelier-light'] .cmd-nav-mode-btn {
+  color: #475569;
+}
+
+:root[data-aesthetic='atelier-light'] .cmd-nav-mode-btn.is-active,
+:root[data-aesthetic='atelier-light'] .cmd-nav-plan-row.is-selected,
+:root[data-aesthetic='atelier-light'] .cmd-nav-submit {
+  background: rgba(2, 132, 199, 0.15);
+  border-color: rgba(2, 132, 199, 0.65);
+  color: #0369a1;
+}
+
+:root[data-aesthetic='monochrome-noir'] .spatial-nav-layer,
+:root[data-aesthetic='monochrome-noir'] .cmd-nav-backdrop,
+:root[data-aesthetic='monochrome-noir'] .agent-tour-banner,
+:root[data-aesthetic='monochrome-noir'] .home-hyperedge-badge {
+  filter: grayscale(1) contrast(1.06);
+}
+
+:root[data-aesthetic='synthwave'] .cmd-nav-modal,
+:root[data-aesthetic='synthwave'] .agent-tour-banner {
+  background: rgba(16, 7, 38, 0.94);
+  border-color: rgba(255, 46, 151, 0.5);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.65), 0 0 24px rgba(0, 240, 255, 0.16);
+}
+
+:root[data-aesthetic='blueprint'] .cmd-nav-modal,
+:root[data-aesthetic='blueprint'] .agent-tour-banner,
+:root[data-aesthetic='blueprint'] .spatial-nav-toggle,
+:root[data-aesthetic='blueprint'] .spatial-nav-cmd-btn,
+:root[data-aesthetic='blueprint'] .home-hyperedge-badge {
+  background: rgba(8, 31, 56, 0.92);
+  border-color: rgba(234, 246, 255, 0.45);
+  color: #eaf6ff;
+}
+
+:root[data-aesthetic='bioluminescent'] .cmd-nav-modal,
+:root[data-aesthetic='bioluminescent'] .agent-tour-banner {
+  background: rgba(3, 18, 24, 0.93);
+  border-color: rgba(0, 245, 160, 0.44);
+}
+
+:root[data-aesthetic='risograph'] .spatial-nav-toggle,
+:root[data-aesthetic='risograph'] .spatial-nav-cmd-btn,
+:root[data-aesthetic='risograph'] .home-hyperedge-badge,
+:root[data-aesthetic='risograph'] .portal-label--self-loop,
+:root[data-aesthetic='risograph'] .portal-loop-mode-btn {
+  background: #faf7ef;
+  border: 1.5px solid #1d3557 !important;
+  color: #1d3557 !important;
+  backdrop-filter: none;
+  box-shadow: 2px 2px 0 rgba(29, 53, 87, 0.22);
+}
+
+:root[data-aesthetic='risograph'] .spatial-nav-prompt__title {
+  color: #1d3557;
+  text-shadow: 0 1px 0 #f5f1e6;
+}
+
+:root[data-aesthetic='risograph'] .spatial-nav-prompt__desc {
+  color: #334e68;
+  text-shadow: none;
+}
+
+:root[data-aesthetic='risograph'] .spatial-nav-prompt__meta {
+  color: #e63946;
+  text-shadow: none;
+}
+
+:root[data-aesthetic='risograph'] .spatial-nav-prompt.is-hovered,
+:root[data-aesthetic='risograph'] .spatial-nav-prompt:hover {
+  background: #faf7ef;
+  border: 1.5px solid #1d3557;
+  box-shadow: 3px 3px 0 rgba(29, 53, 87, 0.22);
+  backdrop-filter: none;
+}
+
+:root[data-aesthetic='risograph'] .cmd-nav-modal,
+:root[data-aesthetic='risograph'] .agent-tour-banner {
+  background: #faf7ef;
+  border: 2px solid #1d3557;
+  color: #1d3557;
+  backdrop-filter: none;
+  box-shadow: 5px 5px 0 rgba(29, 53, 87, 0.24);
+}
+
+:root[data-aesthetic='risograph'] .cmd-nav-form,
+:root[data-aesthetic='risograph'] .cmd-nav-mode-switch,
+:root[data-aesthetic='risograph'] .cmd-nav-byok-input,
+:root[data-aesthetic='risograph'] .cmd-nav-empty,
+:root[data-aesthetic='risograph'] .cmd-nav-gemini-hint {
+  background: #efeadd;
+  border: 1px solid rgba(29, 53, 87, 0.45);
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .cmd-nav-input,
+:root[data-aesthetic='risograph'] .cmd-nav-plan-title,
+:root[data-aesthetic='risograph'] .agent-tour-banner__caption,
+:root[data-aesthetic='risograph'] .cmd-nav-eyebrow {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .cmd-nav-plan-row,
+:root[data-aesthetic='risograph'] .cmd-nav-example-pill,
+:root[data-aesthetic='risograph'] .cmd-nav-action-chip {
+  background: #f5f1e6;
+  border: 1px solid rgba(29, 53, 87, 0.45);
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .cmd-nav-mode-btn.is-active,
+:root[data-aesthetic='risograph'] .cmd-nav-plan-row.is-selected,
+:root[data-aesthetic='risograph'] .cmd-nav-submit {
+  background: #e63946;
+  border-color: #1d3557;
+  color: #faf7ef;
+  box-shadow: 2px 2px 0 #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .cmd-nav-plan-sub,
+:root[data-aesthetic='risograph'] .cmd-nav-mode-btn {
+  color: #334e68;
+}

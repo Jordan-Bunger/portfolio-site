@@ -1,0 +1,266 @@
+/* Global Spacetime Controls — Bottom-Left Quick Bar & Top-Right Physics Drawer */
+.spacetime-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 34;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+}
+
+/* Compact Bottom-Left Quick Bar (always clear of center GlobalNavDock & right-side HUDs) */
+.spacetime-bar {
+  position: fixed;
+  left: 1.1rem;
+  bottom: 0.95rem;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  padding: 0.24rem 0.34rem;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.26);
+  background: rgba(6, 10, 22, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  max-width: calc(50vw - 210px);
+  flex-wrap: wrap;
+}
+
+.st-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.18rem 0.42rem;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.st-pill-btn:hover {
+  border-color: rgba(56, 189, 248, 0.72);
+  background: rgba(56, 189, 248, 0.16);
+  color: #ffffff;
+}
+
+.st-pill-btn.is-active {
+  border-color: rgba(56, 189, 248, 0.88);
+  background: rgba(56, 189, 248, 0.24);
+  color: #e0f2fe;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.26);
+}
+
+.st-pill-btn--frozen.is-active {
+  border-color: rgba(251, 191, 36, 0.9);
+  background: rgba(251, 191, 36, 0.22);
+  color: #fef3c7;
+}
+
+.st-pill-btn--reverse {
+  border-color: rgba(244, 114, 182, 0.85);
+  background: rgba(244, 114, 182, 0.2);
+  color: #fbcfe8;
+}
+
+.st-bar-divider {
+  width: 1px;
+  height: 14px;
+  background: rgba(148, 163, 184, 0.22);
+  margin: 0 0.08rem;
+}
+
+/* Collapsible Top-Right Spacetime & Animation Physics Drawer */
+.spacetime-drawer {
+  position: fixed;
+  top: 4.9rem;
+  right: 1.75rem;
+  width: min(326px, calc(100vw - 2rem));
+  max-height: calc(100vh - 9.8rem);
+  overflow-y: auto;
+  pointer-events: auto;
+  border-radius: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  background: rgba(7, 11, 24, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.65),
+    0 0 30px rgba(56, 189, 248, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+}
+
+.spacetime-drawer[hidden] {
+  display: none !important;
+}
+
+.st-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.st-eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #38bdf8;
+}
+
+.st-title {
+  margin: 0.12rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.st-close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.st-close-btn:hover {
+  border-color: rgba(56, 189, 248, 0.7);
+  color: #ffffff;
+}
+
+.st-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  padding-top: 0.58rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.st-section:first-of-type {
+  padding-top: 0;
+  border-top: none;
+}
+
+.st-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.32rem;
+}
+
+.st-hint {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  line-height: 1.42;
+  color: #94a3b8;
+}
+
+.st-preset-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.st-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+}
+
+.st-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: #94a3b8;
+}
+
+.st-slider-head strong {
+  color: #e0f2fe;
+}
+
+.st-range {
+  width: 100%;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+.st-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.st-telemetry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.38rem 0.52rem;
+  border-radius: 8px;
+  background: rgba(4, 8, 18, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: #94a3b8;
+}
+
+.st-telemetry strong {
+  color: #7dd3fc;
+}
+
+.st-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+/* Shift global footer slightly above the compact bottom-left Spacetime quick bar */
+.hud-footer {
+  margin-bottom: 2.35rem;
+}
+
+@media (max-width: 900px) {
+  .spacetime-bar {
+    left: 0.75rem;
+    bottom: 0.75rem;
+    max-width: calc(100vw - 1.5rem);
+  }
+
+  .hud-footer {
+    margin-bottom: 2.8rem;
+  }
+
+  .spacetime-drawer {
+    right: 0.75rem;
+    top: 4.5rem;
+  }
+}

@@ -1,12 +1,19 @@
 const MUTE_STORAGE_KEY = 'portfolio_audio_muted';
 
 export const NOTE_FREQUENCIES = {
-  ABOUT: 261.6,    // C4
-  CONTACT: 329.6,  // E4
-  VISITORS: 392.0, // G4
-  BACK: 220.0,     // A3
+  ABOUT: 261.63,       // C4
+  CONTACT: 329.63,     // E4
+  VISITORS: 392.0,     // G4
+  HYPERGRAPHS: 493.88, // B4 (completes Cmaj7 across the 4 Home portals)
+  BACK: 220.0,         // A3
+  FORWARD: 293.66,     // D4
+  HISTORY: 349.23,     // F4
+  PORTAL: 587.33,      // D5
   ABOUT_NODES: [293.66, 329.63, 392.0, 440.0], // D4, E4, G4, A4
-  CONFIRM_CHIME: [329.63, 493.88], // E4 -> B4 soft ascending fifth
+  CONFIRM_CHIME: [329.63, 493.88],             // E4 -> B4 soft ascending fifth
+  SOLVE_CHORD: [261.63, 329.63, 392.0, 493.88, 587.33], // Cmaj9 celebratory swell
+  FAVORITE_ON: [440.0, 659.25],                // A4 -> E5 crystalline fifth
+  FAVORITE_OFF: [392.0, 293.66],               // G4 -> D4 soft release
 };
 
 function readSavedMutedState() {
@@ -30,22 +37,39 @@ class AudioEngine {
     this.ctx = null;
     this.muted = readSavedMutedState();
     this.listeners = new Set();
+    this._userUnlocked = false;
   }
 
-  _ensureContext() {
-    if (this.ctx) return this.ctx;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return null;
-    this.ctx = new AudioCtx();
+  /**
+   * Returns the shared AudioContext only after a real user gesture has occurred
+   * (or when `fromGesture: true`), preventing Chrome autoplay console warnings.
+   */
+  ensureContext({ fromGesture = false } = {}) {
+    if (fromGesture) {
+      this._userUnlocked = true;
+    }
+    if (!this._userUnlocked && !this.ctx) {
+      return null;
+    }
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === 'suspended' && (fromGesture || this._userUnlocked) && !this.muted) {
+      this.ctx.resume().catch(() => {});
+    }
     return this.ctx;
   }
 
   unlock() {
-    if (this.muted) return;
-    const ctx = this._ensureContext();
-    if (ctx && ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this._userUnlocked = true;
+    if (this.muted) return null;
+    return this.ensureContext({ fromGesture: true });
+  }
+
+  isUnlocked() {
+    return this._userUnlocked;
   }
 
   isMuted() {
@@ -72,6 +96,7 @@ class AudioEngine {
   }
 
   toggleMute() {
+    this._userUnlocked = true;
     this.setMuted(!this.muted);
     return this.muted;
   }
@@ -82,13 +107,18 @@ class AudioEngine {
     return () => this.listeners.delete(listener);
   }
 
-  _scheduleTone(ctx, frequency, startTime, { peakGain = 0.075, attack = 0.045, release = 0.5 } = {}) {
+  _scheduleTone(
+    ctx,
+    frequency,
+    startTime,
+    { peakGain = 0.075, attack = 0.045, release = 0.5, cutoff = 1650 } = {}
+  ) {
     const totalDuration = attack + release + 0.04;
 
     // Gentle low-pass filter keeps overtones soft and atmospheric
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1650, startTime);
+    filter.frequency.setValueAtTime(cutoff, startTime);
     filter.Q.setValueAtTime(0.7, startTime);
 
     // Master envelope
@@ -136,15 +166,11 @@ class AudioEngine {
   /**
    * Plays a soft ambient harmonic chord tone with a click-free attack/release envelope.
    */
-  playNote(frequency) {
+  playNote(frequency, { fromGesture = false } = {}) {
     if (this.muted || !Number.isFinite(frequency) || frequency <= 0) return;
 
-    const ctx = this._ensureContext();
-    if (!ctx) return;
-
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    const ctx = this.ensureContext({ fromGesture });
+    if (!ctx || ctx.state !== 'running') return;
 
     this._scheduleTone(ctx, frequency, ctx.currentTime);
   }
@@ -154,13 +180,8 @@ class AudioEngine {
    */
   playConfirmChime() {
     if (this.muted) return;
-
-    const ctx = this._ensureContext();
+    const ctx = this.ensureContext({ fromGesture: true });
     if (!ctx) return;
-
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
 
     const now = ctx.currentTime;
     const [firstFreq, secondFreq] = NOTE_FREQUENCIES.CONFIRM_CHIME;
@@ -169,6 +190,71 @@ class AudioEngine {
       peakGain: 0.072,
       attack: 0.03,
       release: 0.52,
+    });
+  }
+
+  /**
+   * Plays a celebratory Cmaj9 arpeggiated swell for Puzzle Mode solves.
+   */
+  playSolveChord() {
+    if (this.muted) return;
+    const ctx = this.ensureContext({ fromGesture: true });
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    NOTE_FREQUENCIES.SOLVE_CHORD.forEach((freq, idx) => {
+      this._scheduleTone(ctx, freq, now + idx * 0.065, {
+        peakGain: 0.052,
+        attack: 0.03,
+        release: 0.85,
+        cutoff: 2200,
+      });
+    });
+  }
+
+  /**
+   * Plays a crystalline chime when toggling the 3D Quasicrystal Favorite button.
+   */
+  playFavoriteChime(favorited = true) {
+    if (this.muted) return;
+    const ctx = this.ensureContext({ fromGesture: true });
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const notes = favorited ? NOTE_FREQUENCIES.FAVORITE_ON : NOTE_FREQUENCIES.FAVORITE_OFF;
+    notes.forEach((freq, idx) => {
+      this._scheduleTone(ctx, freq, now + idx * 0.07, {
+        peakGain: favorited ? 0.058 : 0.044,
+        attack: 0.02,
+        release: favorited ? 0.48 : 0.3,
+        cutoff: favorited ? 2400 : 1400,
+      });
+    });
+  }
+
+  /**
+   * Plays a tactile ascending harmonic fanfare when unlocking an achievement.
+   */
+  playAchievementChime(tier = 'common') {
+    if (this.muted) return;
+    const ctx = this.ensureContext({ fromGesture: false });
+    if (!ctx || ctx.state !== 'running') return;
+
+    const now = ctx.currentTime;
+    const chords = {
+      common: [392.0, 493.88, 587.33],                // G4 -> B4 -> D5
+      rare: [329.63, 440.0, 523.25, 659.25],          // E4 -> A4 -> C5 -> E5
+      epic: [261.63, 392.0, 493.88, 587.33, 783.99],  // C4 -> G4 -> B4 -> D5 -> G5
+      mythic: [261.63, 329.63, 392.0, 493.88, 587.33, 783.99, 987.77],
+    };
+    const notes = chords[tier] || chords.common;
+    notes.forEach((freq, idx) => {
+      this._scheduleTone(ctx, freq, now + idx * 0.058, {
+        peakGain: tier === 'mythic' ? 0.055 : 0.048,
+        attack: 0.02,
+        release: 0.56,
+        cutoff: 2600,
+      });
     });
   }
 }

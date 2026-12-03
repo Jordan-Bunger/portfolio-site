@@ -87,6 +87,9 @@ export class AboutScene {
       position: new THREE.Vector3(0, -2.9, 0),
       labelOffsetY: -0.52,
     });
+    // Superseded by persistent GlobalNavDock rendered in SceneManager
+    this.backButton.group.visible = false;
+    this.backButton.hide();
 
     this.hud = new AboutHUD(ABOUT_TOPICS, {
       onClose: () => this.clearSelection(),
@@ -595,14 +598,13 @@ export class AboutScene {
     this.camera.updateProjectionMatrix();
 
     this.spinState.spinSpeed = IDLE_SPIN_SPEED;
-    this.backButton.group.visible = true;
+    this.backButton.group.visible = false;
 
     this.hud.mount();
     this._mountNodeLabels();
     window.addEventListener('keydown', this._onKeyDown);
 
     this.updateResponsiveFraming(false);
-    this.backButton.show(this.camera);
     this._updateNodeLabels();
   }
 
@@ -832,18 +834,19 @@ export class AboutScene {
   }
 
   update(elapsedTime, deltaTime, renderer, raycaster, isActive = true) {
-    const dt = Math.min(Math.max(deltaTime || 0.016, 0), 0.1);
+    const dt = Number.isFinite(deltaTime) ? THREE.MathUtils.clamp(deltaTime, -0.1, 0.1) : 0.016;
+    const uiDt = Math.max(Math.abs(dt), 0.016);
 
     // Idle rotation when no node is locked in focus; gently slows when hovering a node
     if (!isActive || this.selectedNodeIndex === -1) {
       const targetSpeed =
         isActive && this.hoveredNodeIndex !== -1 ? HOVER_SPIN_SPEED : IDLE_SPIN_SPEED;
       this.spinState.spinSpeed +=
-        (targetSpeed - this.spinState.spinSpeed) * Math.min(1, dt * 6);
+        (targetSpeed - this.spinState.spinSpeed) * Math.min(1, uiDt * 6);
       this.spinState.yaw += this.spinState.spinSpeed * dt;
 
       const idlePitch = Math.sin(elapsedTime * 0.42) * 0.14;
-      this.spinState.pitch += (idlePitch - this.spinState.pitch) * Math.min(1, dt * 2.5);
+      this.spinState.pitch += (idlePitch - this.spinState.pitch) * Math.min(1, Math.abs(dt) * 2.5);
     }
 
     this.globeSpinGroup.rotation.y = this.spinState.yaw;
@@ -853,11 +856,7 @@ export class AboutScene {
       this.stars.rotation.y = elapsedTime * 0.014;
     }
 
-    // Back button updates first so hover priority stays clean
-    const canInteractBack = isActive && !this._isTransitioning;
-    this.backButton.update(dt, this.camera, raycaster, isActive, canInteractBack);
-
-    this._updateHoverAndNodes(elapsedTime, dt, raycaster, isActive);
+    this._updateHoverAndNodes(elapsedTime, uiDt, raycaster, isActive);
 
     if (isActive) {
       this._updateNodeLabels();

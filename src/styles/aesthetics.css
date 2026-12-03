@@ -1,0 +1,666 @@
+/* ==========================================================================
+   Site-Wide 5-Aesthetic HUD & Atmosphere Overrides
+   Aesthetics: midnight | neon-mesh | atelier-light | monochrome-noir | synthwave
+   ========================================================================== */
+
+/* Top-Right Aesthetic Picker Popover */
+.aesthetic-popover {
+  position: fixed;
+  top: 4.9rem;
+  right: 1.75rem;
+  z-index: 38;
+  width: min(306px, calc(100vw - 2rem));
+  max-height: calc(100vh - 7.5rem);
+  overflow-y: auto;
+  padding: 0.78rem 0.82rem;
+  border-radius: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  background: rgba(7, 11, 24, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+}
+
+.aesthetic-popover[hidden] {
+  display: none !important;
+}
+
+.aesthetic-popover__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.aesthetic-popover__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #38bdf8;
+}
+
+.aesthetic-popover__hint {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: #64748b;
+}
+
+.aesthetic-option {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.48rem 0.58rem;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(255, 255, 255, 0.035);
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.aesthetic-option:hover {
+  border-color: rgba(56, 189, 248, 0.72);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.aesthetic-option.is-active {
+  border-color: rgba(56, 189, 248, 0.92);
+  background: rgba(56, 189, 248, 0.2);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
+}
+
+.aesthetic-swatches {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.aesthetic-swatch {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  margin-left: -4px;
+}
+
+.aesthetic-swatch:first-child {
+  margin-left: 0;
+}
+
+.aesthetic-option__meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.aesthetic-option__name {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.aesthetic-option__desc {
+  font-family: var(--font-mono);
+  font-size: 0.59rem;
+  opacity: 0.72;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 0.1rem;
+}
+
+/* Swatch Grid inside Spacetime Drawer */
+.st-aesthetic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.32rem;
+}
+
+.st-aesthetic-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.45rem;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.st-aesthetic-chip:hover,
+.st-aesthetic-chip.is-active {
+  border-color: rgba(56, 189, 248, 0.88);
+  background: rgba(56, 189, 248, 0.2);
+}
+
+.st-aesthetic-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   2. NEON COMPUTATIONAL MESH (3Blue1Brown × Tron CAD)
+   -------------------------------------------------------------------------- */
+:root[data-aesthetic='neon-mesh'] {
+  --bg-midnight: #03050a;
+}
+
+:root[data-aesthetic='neon-mesh'] .canvas-vignette {
+  background:
+    linear-gradient(rgba(0, 245, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 245, 255, 0.03) 1px, transparent 1px),
+    radial-gradient(ellipse 92% 92% at 50% 50%, rgba(0, 245, 255, 0.03) 0%, rgba(2, 4, 10, 0.68) 100%);
+  background-size: 44px 44px, 44px 44px, 100% 100%;
+}
+
+:root[data-aesthetic='neon-mesh'] .hypergraph-panel,
+:root[data-aesthetic='neon-mesh'] .soundproof-panel,
+:root[data-aesthetic='neon-mesh'] .ops-panel,
+:root[data-aesthetic='neon-mesh'] .favorites-panel,
+:root[data-aesthetic='neon-mesh'] .history-panel,
+:root[data-aesthetic='neon-mesh'] .about-card,
+:root[data-aesthetic='neon-mesh'] .visitors-telemetry,
+:root[data-aesthetic='neon-mesh'] .visitors-arch-inspector,
+:root[data-aesthetic='neon-mesh'] .spacetime-drawer,
+:root[data-aesthetic='neon-mesh'] .aesthetic-popover {
+  background: rgba(2, 6, 14, 0.88);
+  border-color: rgba(0, 245, 255, 0.45);
+  box-shadow: 0 0 24px rgba(0, 245, 255, 0.14), inset 0 0 18px rgba(0, 245, 255, 0.05);
+}
+
+:root[data-aesthetic='neon-mesh'] .hud-title {
+  text-shadow: 0 0 22px rgba(0, 245, 255, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   3. DRAFTING LIGHT (Warm Archival Vellum Monograph — Crisp Editorial Light Mode)
+   -------------------------------------------------------------------------- */
+:root[data-aesthetic='atelier-light'] {
+  --bg-midnight: #f2efe8;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+}
+
+:root[data-aesthetic='atelier-light'] .canvas-vignette {
+  background:
+    linear-gradient(rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+    radial-gradient(ellipse 95% 95% at 50% 50%, rgba(255, 255, 255, 0) 56%, rgba(180, 172, 158, 0.24) 100%);
+  background-size: 36px 36px, 36px 36px, 100% 100%;
+}
+
+:root[data-aesthetic='atelier-light'] .hud-title {
+  color: #0f172a;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+:root[data-aesthetic='atelier-light'] .hud-subtitle,
+:root[data-aesthetic='atelier-light'] .hud-subtitle--mono,
+:root[data-aesthetic='atelier-light'] .hud-description {
+  color: #334155;
+  text-shadow: none;
+}
+
+:root[data-aesthetic='atelier-light'] .hud-icon-btn {
+  background: rgba(252, 250, 245, 0.86);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #1e293b;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-aesthetic='atelier-light'] .hud-icon-btn:hover {
+  background: #ffffff;
+  border-color: rgba(2, 132, 199, 0.65);
+  color: #0284c7;
+}
+
+:root[data-aesthetic='atelier-light'] .portal-label,
+:root[data-aesthetic='atelier-light'] .nav-dock-label,
+:root[data-aesthetic='atelier-light'] .quasicrystal-label,
+:root[data-aesthetic='atelier-light'] .scene-portal-label,
+:root[data-aesthetic='atelier-light'] .about-node-label {
+  background: rgba(252, 250, 245, 0.88);
+  border-color: rgba(15, 23, 42, 0.2);
+  color: #0f172a;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+}
+
+:root[data-aesthetic='atelier-light'] .portal-label.is-hovered,
+:root[data-aesthetic='atelier-light'] .nav-dock-label.is-hovered {
+  color: #0f172a;
+  background: #ffffff;
+}
+
+:root[data-aesthetic='atelier-light'] .hypergraph-panel,
+:root[data-aesthetic='atelier-light'] .soundproof-panel,
+:root[data-aesthetic='atelier-light'] .ops-panel,
+:root[data-aesthetic='atelier-light'] .favorites-panel,
+:root[data-aesthetic='atelier-light'] .history-panel,
+:root[data-aesthetic='atelier-light'] .about-card,
+:root[data-aesthetic='atelier-light'] .contact-card,
+:root[data-aesthetic='atelier-light'] .visitors-telemetry,
+:root[data-aesthetic='atelier-light'] .visitors-arch-inspector,
+:root[data-aesthetic='atelier-light'] .spacetime-drawer,
+:root[data-aesthetic='atelier-light'] .spacetime-bar,
+:root[data-aesthetic='atelier-light'] .aesthetic-popover {
+  background: rgba(252, 250, 245, 0.88);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+:root[data-aesthetic='atelier-light'] .hg-title,
+:root[data-aesthetic='atelier-light'] .sp-title,
+:root[data-aesthetic='atelier-light'] .st-title,
+:root[data-aesthetic='atelier-light'] .about-card__title,
+:root[data-aesthetic='atelier-light'] .history-panel__title,
+:root[data-aesthetic='atelier-light'] .visitors-arch-inspector__title,
+:root[data-aesthetic='atelier-light'] .visitors-telemetry__topic,
+:root[data-aesthetic='atelier-light'] .visitors-metric__value,
+:root[data-aesthetic='atelier-light'] .visitors-partition-card__offset,
+:root[data-aesthetic='atelier-light'] .visitors-scene-pill__count,
+:root[data-aesthetic='atelier-light'] .hg-stat-box strong,
+:root[data-aesthetic='atelier-light'] .st-slider-head strong,
+:root[data-aesthetic='atelier-light'] .hg-cell--vertex,
+:root[data-aesthetic='atelier-light'] .history-item__label {
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .hg-notation-box,
+:root[data-aesthetic='atelier-light'] .sp-word-box,
+:root[data-aesthetic='atelier-light'] .hg-sound-drawer,
+:root[data-aesthetic='atelier-light'] .hg-related-drawer,
+:root[data-aesthetic='atelier-light'] .hg-puzzle-matrix,
+:root[data-aesthetic='atelier-light'] .ops-formula-box,
+:root[data-aesthetic='atelier-light'] .st-telemetry,
+:root[data-aesthetic='atelier-light'] .visitors-schema-box {
+  background: rgba(241, 237, 229, 0.85);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #1e293b;
+}
+
+:root[data-aesthetic='atelier-light'] .hg-btn,
+:root[data-aesthetic='atelier-light'] .hg-pill,
+:root[data-aesthetic='atelier-light'] .hg-prop-pill,
+:root[data-aesthetic='atelier-light'] .hg-related-chip,
+:root[data-aesthetic='atelier-light'] .hypergraph-tab-btn,
+:root[data-aesthetic='atelier-light'] .hypergraph-mini-btn,
+:root[data-aesthetic='atelier-light'] .st-pill-btn,
+:root[data-aesthetic='atelier-light'] .st-aesthetic-chip,
+:root[data-aesthetic='atelier-light'] .visitors-arch-chip,
+:root[data-aesthetic='atelier-light'] .visitors-arch-btn,
+:root[data-aesthetic='atelier-light'] .about-card__nav-btn,
+:root[data-aesthetic='atelier-light'] .hg-select,
+:root[data-aesthetic='atelier-light'] .hg-textarea,
+:root[data-aesthetic='atelier-light'] .hg-puzzle-cell,
+:root[data-aesthetic='atelier-light'] .aesthetic-option {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #1e293b;
+}
+
+:root[data-aesthetic='atelier-light'] .hg-btn--primary.is-active,
+:root[data-aesthetic='atelier-light'] .hg-btn--cyan.is-active,
+:root[data-aesthetic='atelier-light'] .st-pill-btn.is-active,
+:root[data-aesthetic='atelier-light'] .hypergraph-tab-btn.is-active,
+:root[data-aesthetic='atelier-light'] .hg-pill.is-active {
+  background: rgba(2, 132, 199, 0.16);
+  border-color: rgba(2, 132, 199, 0.72);
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .sp-transpose-btn {
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.16), rgba(2, 132, 199, 0.18));
+  border-color: rgba(2, 132, 199, 0.55);
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .hg-word-chip,
+:root[data-aesthetic='atelier-light'] .hg-algo-meta,
+:root[data-aesthetic='atelier-light'] .visitors-telemetry__status,
+:root[data-aesthetic='atelier-light'] .visitors-arch-inspector__eyebrow {
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .about-card__item,
+:root[data-aesthetic='atelier-light'] .visitors-arch-inspector__desc,
+:root[data-aesthetic='atelier-light'] .visitors-scene-pill__name,
+:root[data-aesthetic='atelier-light'] .st-toggle-row,
+:root[data-aesthetic='atelier-light'] .hg-checkbox-row,
+:root[data-aesthetic='atelier-light'] .hg-feedback {
+  color: #334155;
+}
+
+:root[data-aesthetic='atelier-light'] .sp-sym--one {
+  color: #0f172a;
+}
+
+/* --------------------------------------------------------------------------
+   4. NOIR MONOCHROME (Silver-Gelatin & Brushed Chrome)
+   -------------------------------------------------------------------------- */
+:root[data-aesthetic='monochrome-noir'] {
+  --bg-midnight: #08090b;
+  --accent-about: #e4e4e7;
+  --accent-contact: #d4d4d8;
+  --accent-visitors: #f4f4f5;
+  --accent-hypergraphs: #ffffff;
+  --accent-hypergraphs-alt: #a1a1aa;
+}
+
+:root[data-aesthetic='monochrome-noir'] .ui-layer,
+:root[data-aesthetic='monochrome-noir'] .hypergraph-hud,
+:root[data-aesthetic='monochrome-noir'] .soundproof-hud,
+:root[data-aesthetic='monochrome-noir'] .ops-hud,
+:root[data-aesthetic='monochrome-noir'] .favorites-hud,
+:root[data-aesthetic='monochrome-noir'] .history-hud,
+:root[data-aesthetic='monochrome-noir'] .about-hud,
+:root[data-aesthetic='monochrome-noir'] .visitors-hud,
+:root[data-aesthetic='monochrome-noir'] .spacetime-hud,
+:root[data-aesthetic='monochrome-noir'] .scene-labels-layer,
+:root[data-aesthetic='monochrome-noir'] .nav-dock-labels {
+  filter: grayscale(1) contrast(1.06);
+}
+
+/* --------------------------------------------------------------------------
+   5. SYNTHWAVE HORIZON (Ultraviolet Night & Hot-Pink / Laser-Cyan Dual Rim)
+   -------------------------------------------------------------------------- */
+:root[data-aesthetic='synthwave'] {
+  --bg-midnight: #0d061f;
+}
+
+:root[data-aesthetic='synthwave'] .canvas-vignette {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 46, 151, 0.025) 0px,
+      rgba(255, 46, 151, 0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(ellipse 72% 62% at 50% 42%, rgba(255, 46, 151, 0.14) 0%, rgba(13, 6, 31, 0) 60%),
+    radial-gradient(ellipse 96% 96% at 50% 50%, rgba(13, 6, 31, 0) 48%, rgba(6, 2, 18, 0.68) 100%);
+}
+
+:root[data-aesthetic='synthwave'] .hypergraph-panel,
+:root[data-aesthetic='synthwave'] .soundproof-panel,
+:root[data-aesthetic='synthwave'] .ops-panel,
+:root[data-aesthetic='synthwave'] .favorites-panel,
+:root[data-aesthetic='synthwave'] .history-panel,
+:root[data-aesthetic='synthwave'] .about-card,
+:root[data-aesthetic='synthwave'] .visitors-telemetry,
+:root[data-aesthetic='synthwave'] .visitors-arch-inspector,
+:root[data-aesthetic='synthwave'] .spacetime-drawer,
+:root[data-aesthetic='synthwave'] .spacetime-bar,
+:root[data-aesthetic='synthwave'] .aesthetic-popover {
+  background: rgba(16, 7, 38, 0.84);
+  border-color: rgba(255, 46, 151, 0.44);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6), 0 0 24px rgba(0, 240, 255, 0.14);
+}
+
+:root[data-aesthetic='synthwave'] .hud-title {
+  text-shadow: 0 0 24px rgba(255, 46, 151, 0.45), 0 0 12px rgba(0, 240, 255, 0.3);
+}
+
+/* --------------------------------------------------------------------------
+   6. BLUEPRINT CYANOTYPE (Prussian-Blue Architectural Drafting & Chalk White)
+   -------------------------------------------------------------------------- */
+:root[data-aesthetic='blueprint'] {
+  --bg-midnight: #0a2540;
+  --text-primary: #eaf6ff;
+  --text-secondary: #bfdbfe;
+  --text-muted: #93c5fd;
+}
+
+:root[data-aesthetic='blueprint'] .canvas-vignette {
+  background:
+    linear-gradient(rgba(234, 246, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(234, 246, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(rgba(234, 246, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(234, 246, 255, 0.025) 1px, transparent 1px),
+    radial-gradient(ellipse 96% 96% at 50% 50%, rgba(10, 37, 64, 0) 50%, rgba(4, 18, 34, 0.56) 100%);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px, 100% 100%;
+}
+
+:root[data-aesthetic='blueprint'] .hypergraph-panel,
+:root[data-aesthetic='blueprint'] .soundproof-panel,
+:root[data-aesthetic='blueprint'] .ops-panel,
+:root[data-aesthetic='blueprint'] .favorites-panel,
+:root[data-aesthetic='blueprint'] .history-panel,
+:root[data-aesthetic='blueprint'] .about-card,
+:root[data-aesthetic='blueprint'] .contact-card,
+:root[data-aesthetic='blueprint'] .visitors-telemetry,
+:root[data-aesthetic='blueprint'] .visitors-arch-inspector,
+:root[data-aesthetic='blueprint'] .spacetime-drawer,
+:root[data-aesthetic='blueprint'] .spacetime-bar,
+:root[data-aesthetic='blueprint'] .aesthetic-popover {
+  background: rgba(8, 31, 56, 0.88);
+  border-color: rgba(234, 246, 255, 0.42);
+  box-shadow: 0 12px 32px rgba(2, 12, 24, 0.48), inset 0 0 0 1px rgba(234, 246, 255, 0.08);
+}
+
+:root[data-aesthetic='blueprint'] .portal-label,
+:root[data-aesthetic='blueprint'] .nav-dock-label,
+:root[data-aesthetic='blueprint'] .quasicrystal-label,
+:root[data-aesthetic='blueprint'] .scene-portal-label,
+:root[data-aesthetic='blueprint'] .hud-icon-btn {
+  background: rgba(8, 31, 56, 0.82);
+  border-color: rgba(234, 246, 255, 0.48);
+  color: #eaf6ff;
+}
+
+/* --------------------------------------------------------------------------
+   7. BIOLUMINESCENT ABYSS (Oceanic Teal-Black & Organic Emerald/Aqua Glow)
+   -------------------------------------------------------------------------- */
+:root[data-aesthetic='bioluminescent'] {
+  --bg-midnight: #020d12;
+}
+
+:root[data-aesthetic='bioluminescent'] .canvas-vignette {
+  background:
+    radial-gradient(ellipse 64% 58% at 50% 45%, rgba(0, 245, 160, 0.09) 0%, rgba(2, 13, 18, 0) 60%),
+    radial-gradient(ellipse 96% 96% at 50% 50%, rgba(2, 13, 18, 0) 48%, rgba(1, 6, 9, 0.72) 100%);
+}
+
+:root[data-aesthetic='bioluminescent'] .hypergraph-panel,
+:root[data-aesthetic='bioluminescent'] .soundproof-panel,
+:root[data-aesthetic='bioluminescent'] .ops-panel,
+:root[data-aesthetic='bioluminescent'] .favorites-panel,
+:root[data-aesthetic='bioluminescent'] .history-panel,
+:root[data-aesthetic='bioluminescent'] .about-card,
+:root[data-aesthetic='bioluminescent'] .contact-card,
+:root[data-aesthetic='bioluminescent'] .visitors-telemetry,
+:root[data-aesthetic='bioluminescent'] .visitors-arch-inspector,
+:root[data-aesthetic='bioluminescent'] .spacetime-drawer,
+:root[data-aesthetic='bioluminescent'] .spacetime-bar,
+:root[data-aesthetic='bioluminescent'] .aesthetic-popover {
+  background: rgba(3, 18, 24, 0.84);
+  border-color: rgba(0, 245, 160, 0.36);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.58), 0 0 24px rgba(0, 217, 245, 0.12);
+}
+
+:root[data-aesthetic='bioluminescent'] .hud-title {
+  color: #ecfdf5;
+  text-shadow: 0 0 22px rgba(0, 245, 160, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   8. RISOGRAPH / E-INK EDITORIAL (Matte Newsprint, Vermilion + Indigo Ink)
+   -------------------------------------------------------------------------- */
+:root[data-aesthetic='risograph'] {
+  --bg-midnight: #f5f1e6;
+  --text-primary: #1d3557;
+  --text-secondary: #334e68;
+  --text-muted: #627d98;
+}
+
+:root[data-aesthetic='risograph'] .canvas-vignette {
+  background:
+    radial-gradient(rgba(29, 53, 87, 0.08) 1px, transparent 1px),
+    radial-gradient(ellipse 96% 96% at 50% 50%, rgba(245, 241, 230, 0) 60%, rgba(196, 188, 170, 0.28) 100%);
+  background-size: 18px 18px, 100% 100%;
+}
+
+:root[data-aesthetic='risograph'] .hud-title {
+  color: #1d3557;
+  text-shadow: 2px 2px 0 rgba(230, 57, 70, 0.18);
+}
+
+:root[data-aesthetic='risograph'] .hud-subtitle,
+:root[data-aesthetic='risograph'] .hud-subtitle--mono,
+:root[data-aesthetic='risograph'] .hud-description {
+  color: #334e68;
+  text-shadow: none;
+}
+
+:root[data-aesthetic='risograph'] .hud-icon-btn,
+:root[data-aesthetic='risograph'] .portal-label,
+:root[data-aesthetic='risograph'] .nav-dock-label,
+:root[data-aesthetic='risograph'] .quasicrystal-label,
+:root[data-aesthetic='risograph'] .scene-portal-label,
+:root[data-aesthetic='risograph'] .about-node-label {
+  background: #faf7ef;
+  border: 1.5px solid #1d3557;
+  color: #1d3557;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 2px 2px 0 rgba(29, 53, 87, 0.22);
+}
+
+:root[data-aesthetic='risograph'] .portal-label.is-hovered,
+:root[data-aesthetic='risograph'] .nav-dock-label.is-hovered,
+:root[data-aesthetic='risograph'] .hud-icon-btn:hover {
+  background: #e63946;
+  border-color: #1d3557;
+  color: #faf7ef;
+  box-shadow: 3px 3px 0 #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .hypergraph-panel,
+:root[data-aesthetic='risograph'] .soundproof-panel,
+:root[data-aesthetic='risograph'] .ops-panel,
+:root[data-aesthetic='risograph'] .favorites-panel,
+:root[data-aesthetic='risograph'] .history-panel,
+:root[data-aesthetic='risograph'] .about-card,
+:root[data-aesthetic='risograph'] .contact-card,
+:root[data-aesthetic='risograph'] .visitors-telemetry,
+:root[data-aesthetic='risograph'] .visitors-arch-inspector,
+:root[data-aesthetic='risograph'] .spacetime-drawer,
+:root[data-aesthetic='risograph'] .spacetime-bar,
+:root[data-aesthetic='risograph'] .aesthetic-popover {
+  background: rgba(250, 247, 239, 0.96);
+  border: 1.5px solid #1d3557;
+  color: #1d3557;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 4px 4px 0 rgba(29, 53, 87, 0.2);
+}
+
+:root[data-aesthetic='risograph'] .hg-title,
+:root[data-aesthetic='risograph'] .sp-title,
+:root[data-aesthetic='risograph'] .st-title,
+:root[data-aesthetic='risograph'] .about-card__title,
+:root[data-aesthetic='risograph'] .history-panel__title,
+:root[data-aesthetic='risograph'] .visitors-arch-inspector__title,
+:root[data-aesthetic='risograph'] .visitors-telemetry__topic,
+:root[data-aesthetic='risograph'] .visitors-metric__value,
+:root[data-aesthetic='risograph'] .visitors-partition-card__offset,
+:root[data-aesthetic='risograph'] .visitors-scene-pill__count,
+:root[data-aesthetic='risograph'] .hg-stat-box strong,
+:root[data-aesthetic='risograph'] .st-slider-head strong,
+:root[data-aesthetic='risograph'] .hg-cell--vertex,
+:root[data-aesthetic='risograph'] .history-item__label,
+:root[data-aesthetic='risograph'] .sp-sym--one {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .hg-notation-box,
+:root[data-aesthetic='risograph'] .sp-word-box,
+:root[data-aesthetic='risograph'] .hg-sound-drawer,
+:root[data-aesthetic='risograph'] .hg-related-drawer,
+:root[data-aesthetic='risograph'] .hg-puzzle-matrix,
+:root[data-aesthetic='risograph'] .ops-formula-box,
+:root[data-aesthetic='risograph'] .st-telemetry,
+:root[data-aesthetic='risograph'] .visitors-schema-box {
+  background: #efeadd;
+  border: 1px solid rgba(29, 53, 87, 0.35);
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .hg-btn,
+:root[data-aesthetic='risograph'] .hg-pill,
+:root[data-aesthetic='risograph'] .hg-prop-pill,
+:root[data-aesthetic='risograph'] .hg-related-chip,
+:root[data-aesthetic='risograph'] .hypergraph-tab-btn,
+:root[data-aesthetic='risograph'] .hypergraph-mini-btn,
+:root[data-aesthetic='risograph'] .st-pill-btn,
+:root[data-aesthetic='risograph'] .st-aesthetic-chip,
+:root[data-aesthetic='risograph'] .visitors-arch-chip,
+:root[data-aesthetic='risograph'] .visitors-arch-btn,
+:root[data-aesthetic='risograph'] .about-card__nav-btn,
+:root[data-aesthetic='risograph'] .hg-select,
+:root[data-aesthetic='risograph'] .hg-textarea,
+:root[data-aesthetic='risograph'] .hg-puzzle-cell,
+:root[data-aesthetic='risograph'] .aesthetic-option {
+  background: #f5f1e6;
+  border: 1px solid rgba(29, 53, 87, 0.45);
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .hg-btn--primary.is-active,
+:root[data-aesthetic='risograph'] .hg-btn--cyan.is-active,
+:root[data-aesthetic='risograph'] .st-pill-btn.is-active,
+:root[data-aesthetic='risograph'] .hypergraph-tab-btn.is-active,
+:root[data-aesthetic='risograph'] .hg-pill.is-active,
+:root[data-aesthetic='risograph'] .aesthetic-option.is-active,
+:root[data-aesthetic='risograph'] .st-aesthetic-chip.is-active {
+  background: #e63946;
+  border-color: #1d3557;
+  color: #faf7ef;
+  box-shadow: 2px 2px 0 #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .sp-transpose-btn {
+  background: #e63946;
+  border: 1.5px solid #1d3557;
+  color: #faf7ef;
+  box-shadow: 2px 2px 0 #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .hg-eyebrow,
+:root[data-aesthetic='risograph'] .st-eyebrow,
+:root[data-aesthetic='risograph'] .aesthetic-popover__eyebrow,
+:root[data-aesthetic='risograph'] .hg-word-chip,
+:root[data-aesthetic='risograph'] .visitors-arch-inspector__eyebrow {
+  color: #e63946;
+}
+
+:root[data-aesthetic='risograph'] .about-card__item,
+:root[data-aesthetic='risograph'] .visitors-arch-inspector__desc,
+:root[data-aesthetic='risograph'] .visitors-scene-pill__name,
+:root[data-aesthetic='risograph'] .st-toggle-row,
+:root[data-aesthetic='risograph'] .hg-checkbox-row,
+:root[data-aesthetic='risograph'] .hg-feedback {
+  color: #334e68;
+}

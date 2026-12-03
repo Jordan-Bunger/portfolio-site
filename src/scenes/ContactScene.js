@@ -351,13 +351,12 @@ export class ContactScene {
     this.viewportHeight = window.innerHeight;
     this.camera.aspect = this.viewportWidth / Math.max(this.viewportHeight, 1);
     this.camera.updateProjectionMatrix();
-    this.backButton.group.visible = true;
+    this.backButton.group.visible = false;
 
     this.hud.mount();
     window.addEventListener('pointermove', this._onPointerMove, { passive: true });
 
     this.updateResponsiveFraming(false);
-    this.backButton.show(this.camera);
   }
 
   onExit() {
@@ -464,7 +463,8 @@ export class ContactScene {
   }
 
   update(elapsedTime, deltaTime, renderer, raycaster, isActive = true) {
-    const dt = Math.min(Math.max(deltaTime || 0.016, 0), 0.1);
+    const dt = Number.isFinite(deltaTime) ? THREE.MathUtils.clamp(deltaTime, -0.1, 0.1) : 0.016;
+    const uiDt = Math.max(Math.abs(dt), 0.016);
 
     if (this.stars) {
       this.stars.rotation.y = elapsedTime * 0.014;
@@ -492,10 +492,10 @@ export class ContactScene {
     }
 
     // Smooth hover & pulse state decay
-    const blendStep = Math.min(1, dt * 8.5);
+    const blendStep = Math.min(1, uiDt * 8.5);
     this._hoverBlend += ((this.isKnotHovered ? 1 : 0) - this._hoverBlend) * blendStep;
-    this._pulseEnergy = Math.max(0, this._pulseEnergy - dt * 1.35);
-    this._pulseSpinBoost *= Math.exp(-dt * 3.1);
+    this._pulseEnergy = Math.max(0, this._pulseEnergy - Math.abs(dt) * 1.35);
+    this._pulseSpinBoost *= Math.exp(-Math.abs(dt) * 3.1);
     if (this._pulseSpinBoost < 0.005) {
       this._pulseSpinBoost = 0;
     }

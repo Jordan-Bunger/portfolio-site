@@ -763,6 +763,86 @@
   color: #7ee8ff;
 }
 
+/* Embedded 3D Hypergraphical Architecture Non-Blocking Inspector */
+.visitors-arch-inspector {
+  position: absolute;
+  left: 1.75rem;
+  bottom: 4.8rem;
+  width: min(345px, calc(100vw - 3.5rem));
+  pointer-events: auto;
+  padding: 0.72rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid rgba(34, 211, 238, 0.36);
+  background: rgba(6, 12, 24, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.52), 0 0 22px rgba(34, 211, 238, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.visitors-arch-inspector[hidden] {
+  display: none !important;
+}
+
+.visitors-arch-inspector__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.visitors-arch-inspector__eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #67e8f9;
+  margin-bottom: 0.15rem;
+}
+
+.visitors-arch-inspector__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.visitors-arch-inspector__desc {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+.visitors-arch-inspector__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+}
+
+.visitors-arch-chip {
+  padding: 0.2rem 0.48rem;
+  border-radius: 6px;
+  border: 1px solid rgba(126, 232, 255, 0.26);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.visitors-arch-chip:hover,
+.visitors-arch-chip.is-active {
+  border-color: rgba(34, 211, 238, 0.85);
+  background: rgba(34, 211, 238, 0.2);
+  color: #ffffff;
+}
+
 @media (max-width: 780px) {
   .visitors-telemetry {
     top: 4.75rem;
@@ -774,7 +854,9 @@
     width: auto;
   }
 
-  .visitors-pipeline {
-    grid-template-columns: 1fr;
+  .visitors-arch-inspector {
+    left: 1rem;
+    bottom: 6rem;
+    width: calc(100vw - 2rem);
   }
 }

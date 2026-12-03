@@ -1,0 +1,262 @@
+/* Shared Glassmorphic Styles for RelationCubeHUD & PropertyGalleryHUD (All 8 Aesthetics) */
+.gallery-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 22;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 5.15rem 1.75rem 5.4rem;
+  box-sizing: border-box;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+}
+
+.gallery-panel {
+  pointer-events: auto;
+  width: min(365px, 34vw);
+  max-height: calc(100vh - 10.6rem);
+  overflow-y: auto;
+  border-radius: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  background: rgba(8, 12, 26, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.56),
+    0 0 28px rgba(0, 180, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 0.92rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.68rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+}
+
+.gallery-panel .hg-title {
+  white-space: normal;
+  line-height: 1.22;
+}
+
+.gallery-axes-legend {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.32rem;
+}
+
+.gallery-axis-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+  padding: 0.34rem 0.4rem;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.gallery-axis-btn:hover,
+.gallery-axis-btn.is-active {
+  border-color: rgba(56, 189, 248, 0.85);
+  background: rgba(56, 189, 248, 0.18);
+  color: #ffffff;
+}
+
+.gallery-vertex-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.36rem;
+}
+
+.gallery-vertex-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  padding: 0.46rem 0.54rem;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.035);
+  color: #f1f5f9;
+  font-family: var(--font-mono);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.gallery-vertex-btn:hover,
+.gallery-vertex-btn.is-hovered {
+  border-color: rgba(0, 180, 255, 0.82);
+  background: rgba(0, 180, 255, 0.16);
+  transform: translateY(-1px);
+}
+
+.gallery-vertex-btn__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.gallery-vertex-btn__sub {
+  font-size: 0.6rem;
+  color: #94a3b8;
+}
+
+.gallery-group-title {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  margin-top: 0.18rem;
+}
+
+.gallery-prop-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+}
+
+.gallery-hover-card {
+  padding: 0.58rem 0.68rem;
+  border-radius: 10px;
+  background: rgba(4, 8, 18, 0.72);
+  border: 1px solid rgba(0, 180, 255, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+}
+
+.gallery-hover-card__title {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.gallery-hover-card__meta {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: #7dd3fc;
+}
+
+/* Projected 3D Corner Labels for Relation Cube & Cell Labels for Property Grid */
+.cube-labels-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  overflow: hidden;
+}
+
+.cube-labels-layer[hidden] {
+  display: none !important;
+}
+
+.cube-vertex-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.16rem 0.48rem;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(6, 9, 19, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #e2e8f0;
+  white-space: nowrap;
+  will-change: transform, opacity;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.cube-vertex-label.is-hovered {
+  border-color: rgba(0, 180, 255, 0.92);
+  background: rgba(0, 180, 255, 0.24);
+  color: #ffffff;
+}
+
+/* Multi-Aesthetic Overrides */
+:root[data-aesthetic='atelier-light'] .gallery-panel,
+:root[data-aesthetic='atelier-light'] .cube-vertex-label {
+  background: rgba(252, 250, 245, 0.9);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .gallery-vertex-btn,
+:root[data-aesthetic='atelier-light'] .gallery-axis-btn,
+:root[data-aesthetic='atelier-light'] .gallery-hover-card {
+  background: rgba(15, 23, 42, 0.045);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .gallery-hover-card__title { color: #0f172a; }
+:root[data-aesthetic='atelier-light'] .gallery-hover-card__meta { color: #0369a1; }
+
+:root[data-aesthetic='risograph'] .gallery-panel,
+:root[data-aesthetic='risograph'] .cube-vertex-label {
+  background: #faf7ef;
+  border: 1.5px solid #1d3557;
+  color: #1d3557;
+  backdrop-filter: none;
+  box-shadow: 4px 4px 0 rgba(29, 53, 87, 0.2);
+}
+
+:root[data-aesthetic='risograph'] .gallery-vertex-btn,
+:root[data-aesthetic='risograph'] .gallery-axis-btn,
+:root[data-aesthetic='risograph'] .gallery-hover-card {
+  background: #f5f1e6;
+  border: 1px solid rgba(29, 53, 87, 0.42);
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .gallery-hover-card__title { color: #1d3557; }
+:root[data-aesthetic='risograph'] .gallery-hover-card__meta { color: #e63946; }
+
+:root[data-aesthetic='blueprint'] .gallery-panel,
+:root[data-aesthetic='blueprint'] .cube-vertex-label {
+  background: rgba(8, 31, 56, 0.88);
+  border-color: rgba(234, 246, 255, 0.42);
+}
+
+:root[data-aesthetic='bioluminescent'] .gallery-panel {
+  background: rgba(3, 18, 24, 0.86);
+  border-color: rgba(0, 245, 160, 0.38);
+}
+
+:root[data-aesthetic='synthwave'] .gallery-panel {
+  background: rgba(16, 7, 38, 0.86);
+  border-color: rgba(255, 46, 151, 0.45);
+}
+
+:root[data-aesthetic='monochrome-noir'] .gallery-hud,
+:root[data-aesthetic='monochrome-noir'] .cube-labels-layer {
+  filter: grayscale(1) contrast(1.06);
+}
+
+@media (max-width: 920px) {
+  .gallery-hud {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 1rem 6rem;
+  }
+
+  .gallery-panel {
+    width: min(460px, 100%);
+    max-height: 40vh;
+  }
+}

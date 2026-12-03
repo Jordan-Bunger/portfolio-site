@@ -1,0 +1,461 @@
+/**
+ * Portfolio Achievement & Progression Service
+ *
+ * Tracks 18 meaningful achievements across Exploration, Combinatorics, Acoustics,
+ * Spacetime Physics, and Aesthetics. Persisted in localStorage with live pub/sub
+ * events for unlock toasts and the Achievements Codex popover.
+ */
+
+import { audioEngine } from './audioEngine.js';
+
+const STORAGE_KEY = 'portfolio_achievements_v1';
+
+const MAIN_PORTAL_SCENES = new Set(['About', 'Contact', 'Visitors', 'Hypergraphs']);
+const ALL_SCENES = new Set([
+  'Home',
+  'About',
+  'Contact',
+  'Visitors',
+  'Hypergraphs',
+  'SoundProof',
+  'HypergraphOps',
+  'Favorites',
+  'History',
+]);
+
+export const ACHIEVEMENT_CATALOG = [
+  // Exploration
+  {
+    id: 'first-portal',
+    category: 'Exploration',
+    tier: 'common',
+    icon: '◈',
+    title: 'Portal Walker',
+    desc: 'Step through your first 3D portal from the Home pyramid.',
+    target: 1,
+  },
+  {
+    id: 'grand-tour',
+    category: 'Exploration',
+    tier: 'rare',
+    icon: '△',
+    title: 'Tetrahedral Tour',
+    desc: 'Visit all 4 primary portals: About, Contact, Visitors & Hypergraphs.',
+    target: 4,
+  },
+  {
+    id: 'deep-explorer',
+    category: 'Exploration',
+    tier: 'epic',
+    icon: '✦',
+    title: 'Hypergraph Voyager',
+    desc: 'Explore all 9 interactive 3D scenes across the portfolio.',
+    target: 9,
+  },
+  {
+    id: 'time-traveler',
+    category: 'Exploration',
+    tier: 'common',
+    icon: '⇄',
+    title: 'Chrono-Navigator',
+    desc: 'Traverse your session via the persistent 3D Back/Forward dock or History timeline.',
+    target: 1,
+  },
+  {
+    id: 'pipeline-xray',
+    category: 'Exploration',
+    tier: 'rare',
+    icon: '⬡',
+    title: '3D Systems Architect',
+    desc: 'Inspect the embedded 3D Hypergraphical Clickstream Architecture inside Visitors.',
+    target: 1,
+  },
+
+  // Combinatorics
+  {
+    id: 'dual-vision',
+    category: 'Combinatorics',
+    tier: 'common',
+    icon: '⊤',
+    title: 'Dual Vision (M ↔ Mᵀ)',
+    desc: 'Open Side-by-Side T₀ Dual Comparison in the Hypergraph Encyclopedia.',
+    target: 1,
+  },
+  {
+    id: 'non-helly-hunter',
+    category: 'Combinatorics',
+    tier: 'rare',
+    icon: '◬',
+    title: 'Non-Helly Counterexample',
+    desc: 'Inspect a non-Helly hypergraph whose pairwise overlaps leave a hollow triple core.',
+    target: 1,
+  },
+  {
+    id: 'venn-master',
+    category: 'Combinatorics',
+    tier: 'rare',
+    icon: '◎',
+    title: 'Complete 3-Venn',
+    desc: 'Discover the 7-vertex Complete 3-Venn hypergraph covering every non-empty region.',
+    target: 1,
+  },
+  {
+    id: 'puzzle-initiate',
+    category: 'Combinatorics',
+    tier: 'common',
+    icon: '▦',
+    title: 'Matrix Reconstructor',
+    desc: 'Solve your first Hypergraph Puzzle reconstruction stage.',
+    target: 1,
+  },
+  {
+    id: 'puzzle-strict',
+    category: 'Combinatorics',
+    tier: 'epic',
+    icon: '❖',
+    title: 'Canonical Purist',
+    desc: 'Solve a non-empty Puzzle stage under Strict Canonical matching mode.',
+    target: 1,
+  },
+  {
+    id: 'db-alchemist',
+    category: 'Combinatorics',
+    tier: 'rare',
+    icon: '⬢',
+    title: 'Hypergraph DB Alchemist',
+    desc: 'Ingest and audiovisualize a Hypergraph Database in ℝ³.',
+    target: 1,
+  },
+  {
+    id: 'algebra-combiner',
+    category: 'Combinatorics',
+    tier: 'rare',
+    icon: '⊕',
+    title: 'Combinatorial Alchemist',
+    desc: 'Combine hypergraphs in the Operations Engine.',
+    target: 1,
+  },
+
+  // Acoustics & Quasicrystals
+  {
+    id: 'sonic-duality',
+    category: 'Acoustics',
+    tier: 'rare',
+    icon: '⟳',
+    title: 'Time–Pitch Inversion',
+    desc: 'Rotate the 3D Acoustic Loom 90° to hear geometric duality (M ↔ Mᵀ).',
+    target: 1,
+  },
+  {
+    id: 'scale-explorer',
+    category: 'Acoustics',
+    tier: 'common',
+    icon: '♪',
+    title: 'Harmonic Modulator',
+    desc: 'Switch the canonical synthesizer to an alternate scale mode (Lydian, Dorian, Harmonic, or Dissonant).',
+    target: 1,
+  },
+  {
+    id: 'quasicrystal-keeper',
+    category: 'Acoustics',
+    tier: 'common',
+    icon: '★',
+    title: 'Quasicrystal Keeper',
+    desc: 'Ignite the 3D Quasicrystal toggle to bookmark a hypergraph.',
+    target: 1,
+  },
+
+  // Spacetime & Aesthetics
+  {
+    id: 'spacetime-pilot',
+    category: 'Spacetime',
+    tier: 'rare',
+    icon: '✧',
+    title: 'Spacetime Pilot',
+    desc: 'Manipulate physical time (Freeze/Reverse) and engage Free Fly or Auto-Orbit.',
+    target: 2,
+  },
+  {
+    id: 'chameleon',
+    category: 'Spacetime',
+    tier: 'epic',
+    icon: '◐',
+    title: 'Aesthetic Chameleon',
+    desc: 'Experience at least 5 of the 8 bespoke 3D render aesthetics.',
+    target: 5,
+  },
+  {
+    id: 'completionist',
+    category: 'Mastery',
+    tier: 'mythic',
+    icon: '♛',
+    title: 'Axiom of Completeness',
+    desc: 'Unlock 12 or more achievements across the portfolio.',
+    target: 12,
+  },
+];
+
+const CATALOG_BY_ID = new Map(ACHIEVEMENT_CATALOG.map((a) => [a.id, a]));
+
+function defaultStore() {
+  return {
+    unlocked: {}, // id -> timestamp
+    visitedScenes: [],
+    visitedAesthetics: ['midnight'],
+    spacetimeFlags: { timeBent: false, modeSwitched: false },
+  };
+}
+
+function loadStore() {
+  try {
+    const raw = window.localStorage?.getItem(STORAGE_KEY);
+    if (!raw) return defaultStore();
+    const parsed = JSON.parse(raw);
+    return {
+      unlocked: parsed?.unlocked && typeof parsed.unlocked === 'object' ? parsed.unlocked : {},
+      visitedScenes: Array.isArray(parsed?.visitedScenes) ? parsed.visitedScenes : [],
+      visitedAesthetics: Array.isArray(parsed?.visitedAesthetics) ? parsed.visitedAesthetics : ['midnight'],
+      spacetimeFlags: {
+        timeBent: Boolean(parsed?.spacetimeFlags?.timeBent),
+        modeSwitched: Boolean(parsed?.spacetimeFlags?.modeSwitched),
+      },
+    };
+  } catch {
+    return defaultStore();
+  }
+}
+
+function saveStore(store) {
+  try {
+    window.localStorage?.setItem(STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+class AchievementsService {
+  constructor() {
+    this.store = loadStore();
+    this.listeners = new Set();
+    this.unlockListeners = new Set();
+  }
+
+  subscribe(fn) {
+    if (typeof fn !== 'function') return () => {};
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  onUnlock(fn) {
+    if (typeof fn !== 'function') return () => {};
+    this.unlockListeners.add(fn);
+    return () => this.unlockListeners.delete(fn);
+  }
+
+  _notifyAll() {
+    const snap = this.getSnapshot();
+    for (const fn of this.listeners) {
+      try {
+        fn(snap);
+      } catch {
+        // Ignore subscriber errors
+      }
+    }
+  }
+
+  _unlock(id) {
+    if (!CATALOG_BY_ID.has(id) || this.store.unlocked[id]) return false;
+    this.store.unlocked[id] = Date.now();
+    saveStore(this.store);
+
+    const def = CATALOG_BY_ID.get(id);
+    audioEngine.playAchievementChime(def.tier);
+
+    for (const fn of this.unlockListeners) {
+      try {
+        fn(def);
+      } catch {
+        // Ignore toast errors
+      }
+    }
+
+    // Check mythic completionist threshold
+    const unlockedCount = Object.keys(this.store.unlocked).filter((k) => k !== 'completionist').length;
+    if (id !== 'completionist' && unlockedCount >= 12 && !this.store.unlocked.completionist) {
+      setTimeout(() => this._unlock('completionist'), 550);
+    }
+
+    this._notifyAll();
+    return true;
+  }
+
+  getProgress(id) {
+    const def = CATALOG_BY_ID.get(id);
+    if (!def) return { current: 0, target: 1 };
+    if (this.store.unlocked[id]) return { current: def.target, target: def.target };
+
+    switch (id) {
+      case 'grand-tour': {
+        const count = this.store.visitedScenes.filter((s) => MAIN_PORTAL_SCENES.has(s)).length;
+        return { current: Math.min(count, 4), target: 4 };
+      }
+      case 'deep-explorer': {
+        const count = this.store.visitedScenes.filter((s) => ALL_SCENES.has(s)).length;
+        return { current: Math.min(count, 9), target: 9 };
+      }
+      case 'spacetime-pilot': {
+        const count =
+          (this.store.spacetimeFlags.timeBent ? 1 : 0) +
+          (this.store.spacetimeFlags.modeSwitched ? 1 : 0);
+        return { current: count, target: 2 };
+      }
+      case 'chameleon':
+        return { current: Math.min(this.store.visitedAesthetics.length, 5), target: 5 };
+      case 'completionist': {
+        const count = Object.keys(this.store.unlocked).filter((k) => k !== 'completionist').length;
+        return { current: Math.min(count, 12), target: 12 };
+      }
+      default:
+        return { current: 0, target: def.target };
+    }
+  }
+
+  getSnapshot() {
+    const items = ACHIEVEMENT_CATALOG.map((def) => {
+      const unlockedAt = this.store.unlocked[def.id] || null;
+      const progress = this.getProgress(def.id);
+      return {
+        ...def,
+        unlocked: Boolean(unlockedAt),
+        unlockedAt,
+        progress,
+      };
+    });
+
+    const unlockedCount = items.filter((i) => i.unlocked).length;
+    const total = items.length;
+    return {
+      items,
+      unlockedCount,
+      total,
+      percent: Math.round((unlockedCount / Math.max(total, 1)) * 100),
+    };
+  }
+
+  // --- Domain Event Recorders ---
+
+  recordSceneVisit(sceneName) {
+    if (!sceneName) return;
+    if (!this.store.visitedScenes.includes(sceneName)) {
+      this.store.visitedScenes.push(sceneName);
+      saveStore(this.store);
+    }
+
+    if (sceneName !== 'Home') {
+      this._unlock('first-portal');
+    }
+
+    const mainCount = this.store.visitedScenes.filter((s) => MAIN_PORTAL_SCENES.has(s)).length;
+    if (mainCount >= 4) this._unlock('grand-tour');
+
+    const allCount = this.store.visitedScenes.filter((s) => ALL_SCENES.has(s)).length;
+    if (allCount >= 9) this._unlock('deep-explorer');
+
+    this._notifyAll();
+  }
+
+  recordHistoryNavigation() {
+    this._unlock('time-traveler');
+  }
+
+  recordVisitors3DArchitecture() {
+    this._unlock('pipeline-xray');
+  }
+
+  recordDualComparison() {
+    this._unlock('dual-vision');
+  }
+
+  recordHypergraphInspect(hg) {
+    if (!hg) return;
+    if (hg.properties && hg.properties.isHelly === false) {
+      this._unlock('non-helly-hunter');
+    }
+    if (hg.numEdges === 3 && hg.numVertices === 7) {
+      this._unlock('venn-master');
+    }
+  }
+
+  recordPuzzleSolved({ matchMode = 'isomorphic', numEdges = 0 } = {}) {
+    this._unlock('puzzle-initiate');
+    if (matchMode === 'strict' && numEdges > 0) {
+      this._unlock('puzzle-strict');
+    }
+  }
+
+  recordDatabaseLoad() {
+    this._unlock('db-alchemist');
+  }
+
+  recordHypergraphOperation() {
+    this._unlock('algebra-combiner');
+  }
+
+  recordAcousticLoomTranspose() {
+    this._unlock('sonic-duality');
+  }
+
+  recordScaleChange(scaleType) {
+    if (scaleType && scaleType !== 'pentatonic') {
+      this._unlock('scale-explorer');
+    }
+  }
+
+  recordBookmarkAdded() {
+    this._unlock('quasicrystal-keeper');
+  }
+
+  recordSpacetimeTimeBend() {
+    if (!this.store.spacetimeFlags.timeBent) {
+      this.store.spacetimeFlags.timeBent = true;
+      saveStore(this.store);
+      this._checkSpacetimePilot();
+      this._notifyAll();
+    }
+  }
+
+  recordSpacetimeModeSwitch(mode) {
+    if (mode !== 'orbit' && !this.store.spacetimeFlags.modeSwitched) {
+      this.store.spacetimeFlags.modeSwitched = true;
+      saveStore(this.store);
+      this._checkSpacetimePilot();
+      this._notifyAll();
+    }
+  }
+
+  _checkSpacetimePilot() {
+    if (this.store.spacetimeFlags.timeBent && this.store.spacetimeFlags.modeSwitched) {
+      this._unlock('spacetime-pilot');
+    }
+  }
+
+  recordAestheticUsed(aestheticId) {
+    if (!aestheticId) return;
+    if (!this.store.visitedAesthetics.includes(aestheticId)) {
+      this.store.visitedAesthetics.push(aestheticId);
+      saveStore(this.store);
+      if (this.store.visitedAesthetics.length >= 5) {
+        this._unlock('chameleon');
+      }
+      this._notifyAll();
+    }
+  }
+
+  resetAll() {
+    this.store = defaultStore();
+    saveStore(this.store);
+    this._notifyAll();
+  }
+}
+
+export const achievements = new AchievementsService();

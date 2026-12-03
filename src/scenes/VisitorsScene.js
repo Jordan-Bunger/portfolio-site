@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { visitorStream } from '../services/visitorStream.js';
-import { VisitorsHUD } from '../ui/VisitorsHUD.js';
-import { BackButton } from '../ui/BackButton.js';
+import { VisitorsHUD, VISITORS_ARCH_STAGES } from '../ui/VisitorsHUD.js';
+import { fitPCAEllipsoid } from '../math/hypergraphLayout3D.js';
+import { audioEngine } from '../services/audioEngine.js';
+import { achievements } from '../services/achievements.js';
 
 const MAX_ACTIVE_ARCS = 32;
 const ARC_SEGMENTS = 32;
@@ -44,18 +46,50 @@ const GUIDE_LINKS = [
   ['Home', 'Visitors'],
 ];
 
-function createLabelSprite(text) {
+// Embedded 3D Hypergraphical Architecture topology (6 stage vertices, 4 translucent 3D hyperedge envelopes)
+const ARCH_STAGE_POSITIONS = {
+  frontend: [-2.45, 0.85, 0.25],
+  fastapi: [-0.85, 1.32, 0.1],
+  kafka: [0.85, 1.15, 0.2],
+  consumer: [1.45, -0.22, 0.15],
+  firestore: [-0.72, -0.88, 0.35],
+  bigquery: [2.25, -1.18, -0.18],
+};
+
+const ARCH_HYPEREDGES = [
+  {
+    name: 'Edge Ingest',
+    members: ['frontend', 'fastapi', 'kafka'],
+    colorHex: 0x38bdf8,
+  },
+  {
+    name: 'Stream Broker Core',
+    members: ['kafka', 'consumer'],
+    colorHex: 0xfbbf24,
+  },
+  {
+    name: 'Hot Path Loop',
+    members: ['consumer', 'firestore', 'frontend'],
+    colorHex: 0x22d3ee,
+  },
+  {
+    name: 'Cold Path Archive',
+    members: ['consumer', 'bigquery'],
+    colorHex: 0xf97316,
+  },
+];
+
+function createLabelSprite(text, color = '#b4cde0') {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 64;
   const ctx = canvas.getContext('2d');
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.font = '600 28px "JetBrains Mono", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.font = '600 26px "JetBrains Mono", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  // Keep luminance safely below UnrealBloomPass threshold (0.85) so labels stay crisp
-  ctx.fillStyle = '#b4cde0';
+  ctx.fillStyle = color;
   ctx.fillText(text, canvas.width / 2, canvas.height / 2);
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -76,7 +110,7 @@ export class VisitorsScene {
   constructor(width, height, stream = visitorStream) {
     this.sceneName = 'Visitors';
     this.stream = stream;
-    this.parentScene = null; // Set via main.js
+    this.parentScene = null;
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x060913);
@@ -85,23 +119,33 @@ export class VisitorsScene {
     this.camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 100);
     this.camera.position.set(0, 0, this.defaultCameraZ);
 
-    // Lighting
-    const ambientLight = new THREE.AmbientLight(0x9ec5e8, 0.7);
+    const ambientLight = new THREE.AmbientLight(0x9ec5e8, 0.72);
     this.scene.add(ambientLight);
 
-    const keyLight = new THREE.PointLight(0x88d8ff, 1.4, 30);
+    const keyLight = new THREE.PointLight(0x88d8ff, 1.45, 30);
     keyLight.position.set(4, 5, 6);
     this.scene.add(keyLight);
 
-    // Root constellation group (gently sways for 3D depth)
     this.constellationGroup = new THREE.Group();
     this.scene.add(this.constellationGroup);
+
+    // Embedded 3D Hypergraphical Architecture group (materializes in-place when toggled)
+    this.archGroup = new THREE.Group();
+    this.archGroup.visible = false;
+    this.archGroup.scale.setScalar(0.01);
+    this.scene.add(this.archGroup);
 
     this.nodes = new Map();
     this.activeArcs = [];
     this.arrivalHalos = [];
 
-    // Shared geometries/materials for particles to prevent GC churn
+    this.archStageNodes = new Map();
+    this.archHitTargets = [];
+    this.archHyperedgeMeshes = [];
+    this.archPulseParticles = [];
+    this._archHoveredStage = null;
+    this._archSelectedStage = null;
+
     this._sharedAssets = {
       cyanHeadGeo: new THREE.SphereGeometry(0.075, 12, 12),
       cyanTrailGeo: new THREE.SphereGeometry(0.04, 8, 8),
@@ -133,13 +177,16 @@ export class VisitorsScene {
     this._buildAmbientStars();
     this._buildConstellationNodes();
     this._buildGuideArcs();
-    this._buildBackButton();
+    this._buildEmbedded3DHypergraphArchitecture();
 
-    // HUD & Lifecycle state
     this.viewportWidth = width;
     this.viewportHeight = height;
     this.hud = new VisitorsHUD(this.stream, {
       onLayoutChange: (animate) => this.updateResponsiveFraming(animate),
+      onArchitectureToggle: (open) => this._setArchitectureMode(open),
+      onSelectStage: (stageId) => {
+        this._archSelectedStage = stageId;
+      },
     });
     this.isSceneActive = false;
     this.isPreviewMode = false;
@@ -173,6 +220,207 @@ export class VisitorsScene {
     this.scene.add(this.stars);
   }
 
+  _buildEmbedded3DHypergraphArchitecture() {
+    const unitSphereGeo = new THREE.SphereGeometry(1, 28, 20);
+    const rimPts = [];
+    for (let i = 0; i < 56; i += 1) {
+      const a0 = (i / 56) * Math.PI * 2;
+      const a1 = ((i + 1) / 56) * Math.PI * 2;
+      rimPts.push(new THREE.Vector3(Math.cos(a0), Math.sin(a0), 0));
+      rimPts.push(new THREE.Vector3(Math.cos(a1), Math.sin(a1), 0));
+    }
+    const unitRimGeo = new THREE.BufferGeometry().setFromPoints(rimPts);
+
+    // 1. Translucent 3D Hyperedge Envelopes wrapping multi-node pipeline subsystems
+    ARCH_HYPEREDGES.forEach((he, idx) => {
+      const pts = he.members.map((id) => ARCH_STAGE_POSITIONS[id]);
+      const shape = fitPCAEllipsoid(pts, idx, 0.52);
+
+      const holder = new THREE.Group();
+      holder.position.set(shape.center[0], shape.center[1], shape.center[2]);
+      if (shape.basis) {
+        const b = shape.basis;
+        const m4 = new THREE.Matrix4().set(
+          b[0][0], b[1][0], b[2][0], 0,
+          b[0][1], b[1][1], b[2][1], 0,
+          b[0][2], b[1][2], b[2][2], 0,
+          0, 0, 0, 1
+        );
+        holder.quaternion.setFromRotationMatrix(m4);
+      }
+
+      const color = new THREE.Color(he.colorHex);
+      const shellMat = new THREE.MeshPhysicalMaterial({
+        color: color.clone(),
+        emissive: color.clone(),
+        emissiveIntensity: 0.22,
+        roughness: 0.2,
+        clearcoat: 0.6,
+        transparent: true,
+        opacity: 0.14,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      const shell = new THREE.Mesh(unitSphereGeo, shellMat);
+      shell.scale.set(shape.radii[0], shape.radii[1], shape.radii[2]);
+      shell.raycast = () => {};
+      holder.add(shell);
+
+      const rimMat = new THREE.LineBasicMaterial({
+        color: color.clone(),
+        transparent: true,
+        opacity: 0.45,
+        depthWrite: false,
+      });
+      const rim = new THREE.LineSegments(unitRimGeo, rimMat);
+      rim.scale.set(shape.radii[0] * 1.008, shape.radii[1] * 1.008, shape.radii[2] * 1.008);
+      rim.raycast = () => {};
+      holder.add(rim);
+
+      this.archGroup.add(holder);
+      this.archHyperedgeMeshes.push({
+        name: he.name,
+        members: he.members,
+        shellMat,
+        rimMat,
+        baseOpacity: 0.14,
+      });
+    });
+
+    // 2. 6 Interactive 3D Stage Vertex Nodes
+    VISITORS_ARCH_STAGES.forEach((stage, idx) => {
+      const p = ARCH_STAGE_POSITIONS[stage.id];
+      const nodeGrp = new THREE.Group();
+      nodeGrp.position.set(p[0], p[1], p[2]);
+
+      const color = new THREE.Color(stage.accent);
+      const geo = idx === 2 ? new THREE.DodecahedronGeometry(0.28, 0) : new THREE.OctahedronGeometry(0.24, 0);
+      const mat = new THREE.MeshStandardMaterial({
+        color: color.clone(),
+        emissive: color.clone(),
+        emissiveIntensity: 0.85,
+        roughness: 0.25,
+        metalness: 0.28,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      nodeGrp.add(mesh);
+
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(geo),
+        new THREE.LineBasicMaterial({ color: 0xe2f6ff, transparent: true, opacity: 0.72 })
+      );
+      edges.scale.setScalar(1.03);
+      edges.raycast = () => {};
+      mesh.add(edges);
+
+      const sprite = createLabelSprite(stage.name.split(' ')[0], '#d8eefc');
+      sprite.position.set(0, -0.45, 0);
+      sprite.scale.set(1.25, 0.32, 1);
+      nodeGrp.add(sprite);
+
+      const hit = new THREE.Mesh(
+        new THREE.SphereGeometry(0.46, 10, 10),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+      );
+      hit.userData.archStageId = stage.id;
+      nodeGrp.add(hit);
+      this.archHitTargets.push(hit);
+
+      this.archGroup.add(nodeGrp);
+      this.archStageNodes.set(stage.id, { stage, group: nodeGrp, mesh, mat, hoverBlend: 0 });
+    });
+
+    // 3. Flowing 3D Data Pulse Splines (Hot Path Cyan + Cold Path Gold)
+    const pt = (id) => new THREE.Vector3(...ARCH_STAGE_POSITIONS[id]);
+    const hotCurve = new THREE.CatmullRomCurve3(
+      [pt('frontend'), pt('fastapi'), pt('kafka'), pt('consumer'), pt('firestore'), pt('frontend')],
+      true
+    );
+    const coldCurve = new THREE.CatmullRomCurve3([
+      pt('kafka'),
+      pt('consumer'),
+      pt('bigquery'),
+    ]);
+
+    this.archGroup.add(
+      new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(hotCurve.getPoints(72)),
+        new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.55 })
+      )
+    );
+    this.archGroup.add(
+      new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(coldCurve.getPoints(36)),
+        new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.55 })
+      )
+    );
+
+    const pulseSpecs = [
+      { curve: hotCurve, offset: 0, speed: 0.18, isCold: false },
+      { curve: hotCurve, offset: 0.5, speed: 0.18, isCold: false },
+      { curve: coldCurve, offset: 0.15, speed: 0.32, isCold: true },
+      { curve: coldCurve, offset: 0.65, speed: 0.32, isCold: true },
+    ];
+    for (const s of pulseSpecs) {
+      const dot = new THREE.Mesh(
+        s.isCold ? this._sharedAssets.goldHeadGeo : this._sharedAssets.cyanHeadGeo,
+        s.isCold ? this._sharedAssets.goldHeadMat : this._sharedAssets.cyanHeadMat
+      );
+      this.archGroup.add(dot);
+      this.archPulseParticles.push({ ...s, mesh: dot });
+    }
+  }
+
+  _setArchitectureMode(open) {
+    gsap.killTweensOf(this.constellationGroup.scale);
+    gsap.killTweensOf(this.archGroup.scale);
+
+    if (open) {
+      achievements.recordVisitors3DArchitecture();
+      this.archGroup.visible = true;
+      gsap.to(this.constellationGroup.scale, {
+        x: 0.01,
+        y: 0.01,
+        z: 0.01,
+        duration: 0.42,
+        ease: 'power2.in',
+        onComplete: () => {
+          if (this.hud.isArchitectureOpen()) this.constellationGroup.visible = false;
+        },
+      });
+      gsap.to(this.archGroup.scale, {
+        x: 1,
+        y: 1,
+        z: 1,
+        duration: 0.62,
+        delay: 0.15,
+        ease: 'back.out(1.25)',
+      });
+    } else {
+      this._archHoveredStage = null;
+      this._archSelectedStage = null;
+      this.constellationGroup.visible = true;
+      gsap.to(this.archGroup.scale, {
+        x: 0.01,
+        y: 0.01,
+        z: 0.01,
+        duration: 0.38,
+        ease: 'power2.in',
+        onComplete: () => {
+          if (!this.hud.isArchitectureOpen()) this.archGroup.visible = false;
+        },
+      });
+      gsap.to(this.constellationGroup.scale, {
+        x: 1,
+        y: 1,
+        z: 1,
+        duration: 0.55,
+        delay: 0.1,
+        ease: 'power3.out',
+      });
+    }
+  }
+
   _createShellGeometry(shape) {
     switch (shape) {
       case 'box':
@@ -192,7 +440,6 @@ export class VisitorsScene {
       const group = new THREE.Group();
       group.position.copy(cfg.position);
 
-      // Outer wireframe geometric shell
       const shellGeo = this._createShellGeometry(cfg.shape);
       const shellMat = new THREE.MeshBasicMaterial({
         color: cfg.color,
@@ -203,7 +450,6 @@ export class VisitorsScene {
       const shell = new THREE.Mesh(shellGeo, shellMat);
       group.add(shell);
 
-      // Glowing inner core tuned for UnrealBloomPass (threshold 0.85)
       const coreGeo = new THREE.SphereGeometry(0.24, 20, 20);
       const coreMat = new THREE.MeshStandardMaterial({
         color: cfg.color,
@@ -215,7 +461,6 @@ export class VisitorsScene {
       const core = new THREE.Mesh(coreGeo, coreMat);
       group.add(core);
 
-      // Subtle orbital ring that flashes when traffic arrives/departs
       const ringGeo = new THREE.RingGeometry(0.6, 0.64, 36);
       const ringMat = new THREE.MeshBasicMaterial({
         color: cfg.color,
@@ -228,7 +473,6 @@ export class VisitorsScene {
       ring.rotation.x = Math.PI * 0.38;
       group.add(ring);
 
-      // Floating crisp label sprite
       const label = createLabelSprite(cfg.name);
       label.position.set(0, -0.84, 0);
       group.add(label);
@@ -269,19 +513,11 @@ export class VisitorsScene {
     }
   }
 
-  _buildBackButton() {
-    this.backButton = new BackButton(this.scene, {
-      position: new THREE.Vector3(0, -3.2, 0),
-      labelOffsetY: -0.54,
-    });
-  }
-
   _createArcCurve(startPos, endPos, jitterIndex = 1) {
     const mid = startPos.clone().add(endPos).multiplyScalar(0.5);
     const dir = endPos.clone().sub(startPos);
     const len = Math.max(dir.length(), 0.5);
 
-    // Bend gracefully in 3D space; spread concurrent arcs slightly so ribbons don't overlap
     const liftY = len * 0.24 + jitterIndex * 0.12;
     const liftZ = 0.45 + jitterIndex * 0.22;
     const perpX = Math.abs(dir.x) < 0.25 ? (jitterIndex >= 0 ? 0.55 : -0.55) : 0;
@@ -292,22 +528,16 @@ export class VisitorsScene {
 
   _handleStreamEvent(event) {
     if (!event) return;
-
-    // Refresh HUD immediately on incoming events while active
     if (this.isSceneActive) {
       this.hud.refresh();
     }
-
-    // Avoid queuing visual animations while tab is hidden or scene is unmounted
     if (typeof document !== 'undefined' && document.hidden) return;
     if (!this.isSceneActive && !this.isPreviewMode) return;
 
     const fromNode = event.from_scene ? this.nodes.get(event.from_scene) : null;
     const toNode = event.to_scene ? this.nodes.get(event.to_scene) : null;
-
     if (!toNode) return;
 
-    // Initial session_enter without a source node pulses the destination node
     if (!fromNode || fromNode === toNode) {
       this._triggerNodePulse(toNode, event.is_self);
       if (event.is_self) {
@@ -350,7 +580,6 @@ export class VisitorsScene {
   }
 
   _spawnParticleArc(fromNode, toNode, isSelf) {
-    // Enforce strict cap on active arcs to keep memory flat
     if (this.activeArcs.length >= MAX_ACTIVE_ARCS) {
       const evictIdx = this.activeArcs.findIndex((a) => !a.isSelf);
       const removed = this.activeArcs.splice(evictIdx >= 0 ? evictIdx : 0, 1)[0];
@@ -446,11 +675,6 @@ export class VisitorsScene {
     this._syncSubscription();
   }
 
-  /**
-   * Adjusts camera distance and subtle constellation X-offset so the 4-node
-   * constellation stays centered inside the unobstructed viewport area when the
-   * telemetry HUD is expanded, and glides back to dead-center when minimized.
-   */
   updateResponsiveFraming(animate = false) {
     if (!this.isSceneActive || this._isTransitioning) return;
 
@@ -464,14 +688,13 @@ export class VisitorsScene {
       reservedRightPx > 0 ? Math.min(reservedRightPx, width * 0.42) : 0;
     const freeFraction = Math.max((width - effectiveReservedPx) / width, 0.52);
 
-    // Constellation spans ~3.15 world units on each side of center (About/Contact + rings)
-    const constellationHalfWidth = 3.15;
+    const constellationHalfWidth = 3.2;
     const requiredZ =
-      constellationHalfWidth / (0.86 * freeFraction * aspect * tanHalfFov);
+      constellationHalfWidth / (0.85 * freeFraction * aspect * tanHalfFov);
     const targetZ = THREE.MathUtils.clamp(
       Math.max(this.defaultCameraZ, requiredZ),
       this.defaultCameraZ,
-      9.2
+      9.4
     );
 
     const worldHalfWidth = targetZ * tanHalfFov * aspect;
@@ -481,21 +704,16 @@ export class VisitorsScene {
     const targetOffsetX = Math.max(rawShiftX, -maxLeftShift);
 
     gsap.killTweensOf(this.constellationGroup.position);
+    gsap.killTweensOf(this.archGroup.position);
     gsap.killTweensOf(this.camera.position);
 
     if (animate) {
-      gsap.to(this.constellationGroup.position, {
-        x: targetOffsetX,
-        duration: 0.45,
-        ease: 'power2.out',
-      });
-      gsap.to(this.camera.position, {
-        z: targetZ,
-        duration: 0.45,
-        ease: 'power2.out',
-      });
+      gsap.to(this.constellationGroup.position, { x: targetOffsetX, duration: 0.45, ease: 'power2.out' });
+      gsap.to(this.archGroup.position, { x: targetOffsetX, y: 0.62, duration: 0.45, ease: 'power2.out' });
+      gsap.to(this.camera.position, { z: targetZ, duration: 0.45, ease: 'power2.out' });
     } else {
       this.constellationGroup.position.x = targetOffsetX;
+      this.archGroup.position.set(targetOffsetX, 0.62, 0);
       this.camera.position.z = targetZ;
     }
   }
@@ -506,10 +724,14 @@ export class VisitorsScene {
     this.viewportWidth = window.innerWidth;
     this.viewportHeight = window.innerHeight;
     this.camera.position.set(0, 0, this.defaultCameraZ);
+    this.constellationGroup.visible = true;
+    this.constellationGroup.scale.setScalar(1);
+    this.archGroup.visible = false;
+    this.archGroup.scale.setScalar(0.01);
+
     this._syncSubscription();
     this.hud.show();
     this.updateResponsiveFraming(false);
-    this.backButton.show(this.camera);
   }
 
   onExit() {
@@ -517,11 +739,18 @@ export class VisitorsScene {
     this._isTransitioning = false;
     document.body.style.cursor = 'default';
     gsap.killTweensOf(this.constellationGroup.position);
+    gsap.killTweensOf(this.constellationGroup.scale);
+    gsap.killTweensOf(this.archGroup.position);
+    gsap.killTweensOf(this.archGroup.scale);
     gsap.killTweensOf(this.camera.position);
-    // Keep constellation dead-center when rendered into HomeCube's off-screen portal
+
+    this.constellationGroup.visible = true;
+    this.constellationGroup.scale.setScalar(1);
     this.constellationGroup.position.x = 0;
+    this.archGroup.visible = false;
+    this.archGroup.scale.setScalar(0.01);
     this.camera.position.set(0, 0, this.defaultCameraZ);
-    this.backButton.hide();
+
     this.hud.hide();
     this._syncSubscription();
   }
@@ -535,7 +764,6 @@ export class VisitorsScene {
     if (this.isSceneActive) {
       this.hud.syncViewport(width);
       this.updateResponsiveFraming(false);
-      this.backButton.updateLabelPosition(this.camera);
     }
   }
 
@@ -547,30 +775,22 @@ export class VisitorsScene {
     return false;
   }
 
-  returnHome(navigate) {
-    if (this._isTransitioning || !this.parentScene) return;
-    this._isTransitioning = true;
-    this.backButton.hide();
-    document.body.style.cursor = 'default';
-    gsap.killTweensOf(this.camera.position);
+  onClick(raycaster) {
+    if (!raycaster || this._isTransitioning) return;
 
-    gsap.to(this.camera.position, {
-      z: 10,
-      duration: 0.75,
-      ease: 'power2.inOut',
-      onComplete: () => {
-        navigate(this.parentScene);
-        this.camera.position.z = this.defaultCameraZ;
-        this._isTransitioning = false;
-      },
-    });
-  }
-
-  onClick(raycaster, navigate) {
-    if (!raycaster || this._isTransitioning || this.hud.isArchitectureOpen()) return;
-
-    if (this.backButton.isHit(raycaster)) {
-      this.returnHome(navigate);
+    if (this.hud.isArchitectureOpen() && this.archGroup.visible) {
+      const hits = raycaster.intersectObjects(this.archHitTargets, false);
+      if (hits.length > 0) {
+        const id = hits[0].object.userData?.archStageId;
+        if (id) {
+          this._archSelectedStage = this._archSelectedStage === id ? null : id;
+          this.hud.inspectStage(this._archSelectedStage);
+          audioEngine.playNote(440, { fromGesture: true });
+        }
+      } else {
+        this._archSelectedStage = null;
+        this.hud.inspectStage(null);
+      }
     }
   }
 
@@ -587,12 +807,7 @@ export class VisitorsScene {
         node.core.material.emissiveIntensity = 1.35 + p * boost;
         node.ring.material.opacity = 0.22 + p * (node.pulseIsSelf ? 0.7 : 0.4);
         node.ring.scale.setScalar(1 + p * (node.pulseIsSelf ? 0.35 : 0.16));
-
-        if (node.pulseIsSelf) {
-          node.ring.material.color.setHex(0xffcc33);
-        } else {
-          node.ring.material.color.setHex(0x00d8ff);
-        }
+        node.ring.material.color.setHex(node.pulseIsSelf ? 0xffcc33 : 0x00d8ff);
       } else {
         node.core.material.emissiveIntensity = 1.35;
         node.ring.material.opacity = 0.22;
@@ -605,28 +820,21 @@ export class VisitorsScene {
   _updateArcs(dt) {
     for (let i = this.activeArcs.length - 1; i >= 0; i -= 1) {
       const arc = this.activeArcs[i];
-
       if (!arc.arrived) {
-        arc.progress += dt / arc.duration;
-
+        arc.progress = Math.max(0, arc.progress + dt / arc.duration);
         if (arc.progress >= 1) {
           arc.progress = 1;
           arc.arrived = true;
           arc.head.visible = false;
-          for (const trail of arc.trails) {
-            trail.mesh.visible = false;
-          }
+          for (const trail of arc.trails) trail.mesh.visible = false;
           this._triggerNodePulse(arc.toNode, arc.isSelf);
           this._spawnArrivalHalo(arc.toNode.position, arc.isSelf);
         } else {
-          // Smooth ease-in-out movement along the 3D quadratic Bézier arc
           const eased =
             arc.progress < 0.5
               ? 2 * arc.progress * arc.progress
               : 1 - Math.pow(-2 * arc.progress + 2, 2) / 2;
-
           arc.head.position.copy(arc.curve.getPoint(eased));
-
           for (const trail of arc.trails) {
             const trailT = Math.max(0, eased - trail.lag);
             trail.mesh.position.copy(arc.curve.getPoint(trailT));
@@ -637,7 +845,6 @@ export class VisitorsScene {
         arc.fadeTime += dt;
         const remaining = Math.max(0, 1 - arc.fadeTime / arc.fadeDuration);
         arc.lineMat.opacity = (arc.isSelf ? 0.85 : 0.38) * remaining;
-
         if (arc.fadeTime >= arc.fadeDuration) {
           this.activeArcs.splice(i, 1);
           this._disposeArc(arc);
@@ -645,16 +852,13 @@ export class VisitorsScene {
       }
     }
 
-    // Update expanding arrival halo rings
     for (let i = this.arrivalHalos.length - 1; i >= 0; i -= 1) {
       const halo = this.arrivalHalos[i];
       halo.elapsed += dt;
       const t = Math.min(1, halo.elapsed / halo.duration);
-      const scale = 1 + t * (halo.maxScale - 1);
-      halo.mesh.scale.setScalar(scale);
+      halo.mesh.scale.setScalar(1 + t * (halo.maxScale - 1));
       halo.mesh.lookAt(this.camera.position);
       halo.material.opacity = (1 - t) * 0.75;
-
       if (t >= 1) {
         this.arrivalHalos.splice(i, 1);
         this.constellationGroup.remove(halo.mesh);
@@ -663,10 +867,61 @@ export class VisitorsScene {
     }
   }
 
-  update(elapsedTime, deltaTime, renderer, raycaster, isActive = true) {
-    const dt = Math.min(Math.max(deltaTime || 0.016, 0), 0.1);
+  _updateEmbeddedArchitecture(elapsedTime, dt, raycaster, isActive) {
+    if (!this.archGroup.visible) return;
 
-    // Subtle 3D parallax sway on the constellation
+    this.archGroup.rotation.y = Math.sin(elapsedTime * 0.25) * 0.22;
+    this.archGroup.rotation.x = Math.cos(elapsedTime * 0.18) * 0.08;
+
+    let hoveredId = null;
+    if (isActive && raycaster && this.hud.isArchitectureOpen()) {
+      const hits = raycaster.intersectObjects(this.archHitTargets, false);
+      if (hits.length > 0) {
+        hoveredId = hits[0].object.userData?.archStageId || null;
+      }
+    }
+
+    if (hoveredId !== this._archHoveredStage) {
+      this._archHoveredStage = hoveredId;
+      if (hoveredId) {
+        this.hud.inspectStage(hoveredId);
+      } else {
+        this.hud.inspectStage(this._archSelectedStage);
+      }
+    }
+
+    if (isActive && raycaster && this.hud.isArchitectureOpen()) {
+      document.body.style.cursor = hoveredId ? 'pointer' : 'default';
+    }
+
+    const activeId = this._archHoveredStage || this._archSelectedStage;
+
+    for (const [id, node] of this.archStageNodes.entries()) {
+      node.mesh.rotation.y = elapsedTime * 0.65;
+      node.mesh.rotation.x = elapsedTime * 0.35;
+      const isFocus = activeId === id;
+      node.hoverBlend += ((isFocus ? 1 : 0) - node.hoverBlend) * Math.min(1, dt * 10);
+      node.mesh.scale.setScalar(1 + node.hoverBlend * 0.35);
+      node.mat.emissiveIntensity = 0.8 + node.hoverBlend * 1.4;
+    }
+
+    for (const he of this.archHyperedgeMeshes) {
+      const hasFocus = Boolean(activeId);
+      const contains = hasFocus && he.members.includes(activeId);
+      const targetOp = hasFocus ? (contains ? 0.28 : 0.04) : he.baseOpacity;
+      he.shellMat.opacity += (targetOp - he.shellMat.opacity) * Math.min(1, dt * 8);
+      he.rimMat.opacity = hasFocus ? (contains ? 0.92 : 0.12) : 0.45;
+    }
+
+    for (const p of this.archPulseParticles) {
+      const u = (elapsedTime * p.speed + p.offset) % 1;
+      p.mesh.position.copy(p.curve.getPoint(u));
+    }
+  }
+
+  update(elapsedTime, deltaTime, renderer, raycaster, isActive = true) {
+    const dt = Number.isFinite(deltaTime) ? THREE.MathUtils.clamp(deltaTime, -0.1, 0.1) : 0.016;
+
     this.constellationGroup.rotation.y = Math.sin(elapsedTime * 0.22) * 0.24;
     this.constellationGroup.rotation.x = Math.cos(elapsedTime * 0.16) * 0.07;
 
@@ -676,16 +931,8 @@ export class VisitorsScene {
 
     this._updateNodes(elapsedTime, dt);
     this._updateArcs(dt);
+    this._updateEmbeddedArchitecture(elapsedTime, dt, raycaster, isActive);
 
-    // Shared 3D back button interaction & screen-projected label
-    const canInteractBack = isActive && !this.hud.isArchitectureOpen() && !this._isTransitioning;
-    if (isActive) {
-      this.backButton.setLabelVisible(!this.hud.isArchitectureOpen() && !this._isTransitioning, this.camera);
-    }
-    this.backButton.update(dt, this.camera, raycaster, isActive, canInteractBack);
-
-    // Only render directly when drawing into HomeCube's off-screen WebGLRenderTarget.
-    // When active, SceneManager renders through EffectComposer (UnrealBloomPass).
     if (!isActive) {
       renderer.render(this.scene, this.camera);
     }
@@ -695,7 +942,6 @@ export class VisitorsScene {
     this.onExit();
     this.setPreviewMode(false);
     this.clearActiveArcs();
-    this.backButton.dispose();
     this.hud.dispose();
   }
 }

@@ -1,0 +1,585 @@
+/**
+ * Deterministic, Interactively Parameterized Canonical Hypergraph Web Audio Synthesizer
+ *
+ * Driven strictly by an incidence matrix M (canonical default M_canon):
+ * - Columns (vertices) map to pitch frequencies via selectable Scale / Tuning Modes.
+ * - Rows (hyperedges) map to looping rhythmic steps.
+ * - Shared vertices across consecutive rows sustain smoothly (legato tie) without clicks.
+ * - Exposes `onStep(rowIndex, activeVertexIndices, meta)` and continuous 60fps
+ *   `getStepProgress()` so 3D scenes animate in exact lockstep with the audio.
+ * - Shares `audioEngine`'s gesture-unlocked AudioContext and respects the global Mute toggle.
+ */
+
+import { audioEngine } from '../services/audioEngine.js';
+import { achievements } from '../services/achievements.js';
+import { normalizeBinaryMatrix } from '../math/hypergraphs.js';
+
+export const SCALE_MODES = {
+  pentatonic: {
+    id: 'pentatonic',
+    label: 'Pentatonic (Canonical)',
+    description: 'Consonant major pentatonic (C D E G A) — warm ambient intervals.',
+    type: 'semitones',
+    steps: [0, 2, 4, 7, 9, 12, 14, 16, 19, 21],
+  },
+  lydian: {
+    id: 'lydian',
+    label: 'Lydian',
+    description: 'Bright raised-4th mode (C D E F♯ G A B) — luminous glass resonance.',
+    type: 'semitones',
+    steps: [0, 2, 4, 6, 7, 9, 11, 12, 14, 16],
+  },
+  dorian: {
+    id: 'dorian',
+    label: 'Dorian',
+    description: 'Reflective minor mode (C D E♭ F G A B♭) — atmospheric depth.',
+    type: 'semitones',
+    steps: [0, 2, 3, 5, 7, 9, 10, 12, 14, 15],
+  },
+  harmonic: {
+    id: 'harmonic',
+    label: 'Harmonic Series (Just)',
+    description: 'Pure integer-ratio overtones (1, 9/8, 5/4, 3/2, 7/4, 2, 9/4).',
+    type: 'ratios',
+    steps: [1, 9 / 8, 5 / 4, 3 / 2, 7 / 4, 2, 9 / 4, 5 / 2, 3, 7 / 2],
+  },
+  dissonant: {
+    id: 'dissonant',
+    label: 'Dissonant / Chromatic',
+    description: 'Minor-second & tritone cluster intervals — exposes raw tension vs. consonance.',
+    type: 'semitones',
+    steps: [0, 1, 6, 7, 8, 11, 13, 18, 19, 23],
+  },
+};
+
+export const TIMBRE_PRESETS = {
+  glass: { id: 'glass', label: 'Harmonic Glass' },
+  sine: { id: 'sine', label: 'Pure Sine' },
+  bell: { id: 'bell', label: 'Crystal Bell (FM)' },
+  warmSaw: { id: 'warmSaw', label: 'Warm Analog Saw' },
+};
+
+export const ROOT_PITCHES = [
+  { freq: 220.0, label: 'A3 (220 Hz)' },
+  { freq: 261.63, label: 'C4 (261.6 Hz)' },
+  { freq: 293.66, label: 'D4 (293.7 Hz)' },
+  { freq: 349.23, label: 'F4 (349.2 Hz)' },
+];
+
+export const CANONICAL_AUDIO_DEFAULTS = Object.freeze({
+  scaleType: 'pentatonic',
+  rootFreq: 261.63,
+  bpm: 78,
+  timbre: 'glass',
+  legatoSustain: true,
+});
+
+const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+
+export function frequencyToNoteName(freq) {
+  if (!Number.isFinite(freq) || freq <= 0) return '—';
+  const midi = Math.round(69 + 12 * Math.log2(freq / 440));
+  const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+  const octave = Math.floor(midi / 12) - 1;
+  return `${name}${octave}`;
+}
+
+export function getFrequencyForColumn(colIndex, params = CANONICAL_AUDIO_DEFAULTS) {
+  const mode = SCALE_MODES[params.scaleType] || SCALE_MODES.pentatonic;
+  const root = Number(params.rootFreq) || CANONICAL_AUDIO_DEFAULTS.rootFreq;
+
+  if (mode.type === 'ratios') {
+    const idx = colIndex % mode.steps.length;
+    const octShift = Math.floor(colIndex / mode.steps.length);
+    return root * mode.steps[idx] * Math.pow(2, octShift % 2);
+  }
+
+  // Fold large DB column indices smoothly across 2 octaves so pitches stay musical
+  const baseLen = mode.steps.length;
+  const stepIdx = colIndex % baseLen;
+  const extraOctaves = Math.floor(colIndex / baseLen) % 2;
+  const semitones = mode.steps[stepIdx] + extraOctaves * 12;
+  return root * Math.pow(2, semitones / 12);
+}
+
+class HypergraphAudioSynthesizer {
+  constructor() {
+    this.params = { ...CANONICAL_AUDIO_DEFAULTS };
+    this.matrix = [];
+    this.isPlaying = false;
+    this.currentRowIndex = -1;
+    this.activeVertices = [];
+    this.stepStartPerfMs = 0;
+    this.stepDurationMs = Math.round(60000 / this.params.bpm);
+
+    this._timerId = null;
+    this._masterGain = null;
+    this._activeVoices = new Map(); // colIndex -> { osc, overtoneOsc, gain, filter, ... }
+    this._stepListeners = new Set();
+    this._stateListeners = new Set();
+    this._paramListeners = new Set();
+
+    // Audition H vs H* sequencing state
+    this._auditionState = null;
+
+    audioEngine.subscribe((muted) => {
+      this._syncMuteGain(muted);
+    });
+  }
+
+  getParams() {
+    return { ...this.params };
+  }
+
+  setParams(patch = {}) {
+    let changed = false;
+    const next = { ...this.params };
+
+    if (patch.scaleType && SCALE_MODES[patch.scaleType] && patch.scaleType !== next.scaleType) {
+      next.scaleType = patch.scaleType;
+      achievements.recordScaleChange(patch.scaleType);
+      changed = true;
+    }
+    if (Number.isFinite(Number(patch.rootFreq))) {
+      const f = Math.max(110, Math.min(880, Number(patch.rootFreq)));
+      if (Math.abs(f - next.rootFreq) > 0.05) {
+        next.rootFreq = f;
+        changed = true;
+      }
+    }
+    if (Number.isFinite(Number(patch.bpm))) {
+      const b = Math.round(Math.max(45, Math.min(160, Number(patch.bpm))));
+      if (b !== next.bpm) {
+        next.bpm = b;
+        changed = true;
+      }
+    }
+    if (patch.timbre && TIMBRE_PRESETS[patch.timbre] && patch.timbre !== next.timbre) {
+      next.timbre = patch.timbre;
+      changed = true;
+    }
+    if (typeof patch.legatoSustain === 'boolean' && patch.legatoSustain !== next.legatoSustain) {
+      next.legatoSustain = patch.legatoSustain;
+      changed = true;
+    }
+
+    if (!changed) return this.getParams();
+
+    const timbreChanged = next.timbre !== this.params.timbre;
+    this.params = next;
+    this.stepDurationMs = Math.round(60000 / this.params.bpm);
+
+    // Smoothly retune any currently sustaining voices
+    if (this.isPlaying) {
+      if (timbreChanged) {
+        this._releaseAllVoices(0.06);
+      } else {
+        const ctx = audioEngine.ensureContext({ fromGesture: false });
+        if (ctx) {
+          const now = ctx.currentTime;
+          for (const [colIdx, voice] of this._activeVoices.entries()) {
+            const newFreq = getFrequencyForColumn(colIdx, this.params);
+            voice.osc.frequency.setTargetAtTime(newFreq, now, 0.03);
+            if (voice.overtoneOsc) {
+              const mult = this.params.timbre === 'bell' ? 2.756 : 2;
+              voice.overtoneOsc.frequency.setTargetAtTime(newFreq * mult, now, 0.03);
+            }
+          }
+        }
+      }
+    }
+
+    this._emitParamChange();
+    return this.getParams();
+  }
+
+  resetDefaults() {
+    return this.setParams({ ...CANONICAL_AUDIO_DEFAULTS });
+  }
+
+  subscribeStep(fn) {
+    if (typeof fn !== 'function') return () => {};
+    this._stepListeners.add(fn);
+    return () => this._stepListeners.delete(fn);
+  }
+
+  subscribeState(fn) {
+    if (typeof fn !== 'function') return () => {};
+    this._stateListeners.add(fn);
+    return () => this._stateListeners.delete(fn);
+  }
+
+  subscribeParams(fn) {
+    if (typeof fn !== 'function') return () => {};
+    this._paramListeners.add(fn);
+    return () => this._paramListeners.delete(fn);
+  }
+
+  _emitState() {
+    const snap = {
+      isPlaying: this.isPlaying,
+      auditionPhase: this._auditionState ? this._auditionState.phase : null,
+    };
+    for (const fn of this._stateListeners) {
+      try {
+        fn(snap);
+      } catch {
+        // Ignore listener errors
+      }
+    }
+  }
+
+  _emitParamChange() {
+    const snap = this.getParams();
+    for (const fn of this._paramListeners) {
+      try {
+        fn(snap);
+      } catch {
+        // Ignore listener errors
+      }
+    }
+  }
+
+  _ensureMasterGain(ctx) {
+    if (!ctx) return null;
+    if (!this._masterGain || this._masterGain.context !== ctx) {
+      this._masterGain = ctx.createGain();
+      this._masterGain.gain.setValueAtTime(audioEngine.isMuted() ? 0 : 0.85, ctx.currentTime);
+      this._masterGain.connect(ctx.destination);
+    }
+    return this._masterGain;
+  }
+
+  _syncMuteGain(muted) {
+    if (!this._masterGain) return;
+    const ctx = this._masterGain.context;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this._masterGain.gain.cancelScheduledValues(now);
+    this._masterGain.gain.setTargetAtTime(muted ? 0 : 0.85, now, 0.025);
+  }
+
+  setMatrix(rawMatrix, { preservePlayback = true } = {}) {
+    this.matrix = normalizeBinaryMatrix(rawMatrix);
+    if (!this.isPlaying || !preservePlayback) {
+      this.currentRowIndex = -1;
+      this.activeVertices = [];
+      return;
+    }
+    // Keep playing seamlessly on the new matrix
+    this._releaseAllVoices(0.08);
+    this.currentRowIndex = -1;
+    if (this._timerId !== null) {
+      clearTimeout(this._timerId);
+      this._timerId = null;
+    }
+    this._tickStep();
+  }
+
+  start(rawMatrix = null, { fromGesture = true } = {}) {
+    if (rawMatrix !== null) {
+      this.matrix = normalizeBinaryMatrix(rawMatrix);
+    }
+    if (fromGesture) {
+      audioEngine.unlock();
+    }
+    this._auditionState = null;
+
+    if (this._timerId !== null) {
+      clearTimeout(this._timerId);
+      this._timerId = null;
+    }
+    this._releaseAllVoices(0.05);
+
+    this.isPlaying = true;
+    this.currentRowIndex = -1;
+    this.activeVertices = [];
+    this._emitState();
+    this._tickStep();
+  }
+
+  stop() {
+    if (this._timerId !== null) {
+      clearTimeout(this._timerId);
+      this._timerId = null;
+    }
+    const wasPlaying = this.isPlaying || this._auditionState !== null;
+    this.isPlaying = false;
+    this._auditionState = null;
+    this.currentRowIndex = -1;
+    this.activeVertices = [];
+    this._releaseAllVoices(0.12);
+
+    if (wasPlaying) {
+      this._emitState();
+    }
+  }
+
+  toggle(rawMatrix = null) {
+    if (this.isPlaying) {
+      this.stop();
+      return false;
+    }
+    this.start(rawMatrix, { fromGesture: true });
+    return true;
+  }
+
+  /**
+   * Auditions H for `cyclesPerMatrix` loops, then transitions smoothly into H*
+   * for `cyclesPerMatrix` loops so visitors hear time-pitch duality directly.
+   */
+  auditionPair(matrixH, matrixDual, { cyclesPerMatrix = 2, onPhaseChange = null, onComplete = null } = {}) {
+    audioEngine.unlock();
+    const mH = normalizeBinaryMatrix(matrixH);
+    const mD = normalizeBinaryMatrix(matrixDual);
+
+    if (this._timerId !== null) {
+      clearTimeout(this._timerId);
+      this._timerId = null;
+    }
+    this._releaseAllVoices(0.06);
+
+    const stepsH = Math.max(1, mH.length) * cyclesPerMatrix;
+    const stepsD = Math.max(1, mD.length) * cyclesPerMatrix;
+
+    this._auditionState = {
+      phase: 'H',
+      matrixH: mH,
+      matrixDual: mD,
+      remainingSteps: stepsH,
+      stepsDual: stepsD,
+      onPhaseChange,
+      onComplete,
+    };
+
+    this.matrix = mH;
+    this.isPlaying = true;
+    this.currentRowIndex = -1;
+    this.activeVertices = [];
+    onPhaseChange?.('H');
+    this._emitState();
+    this._tickStep();
+  }
+
+  _createVoice(ctx, masterGain, colIndex, targetGain) {
+    const now = ctx.currentTime;
+    const freq = getFrequencyForColumn(colIndex, this.params);
+    const timbre = this.params.timbre;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(
+      timbre === 'warmSaw' ? 1150 : timbre === 'bell' ? 2800 : 1850,
+      now
+    );
+    filter.Q.setValueAtTime(timbre === 'warmSaw' ? 1.4 : 0.7, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(targetGain, now + 0.045);
+
+    const osc = ctx.createOscillator();
+    osc.type = timbre === 'warmSaw' ? 'sawtooth' : 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.connect(filter);
+
+    let overtoneOsc = null;
+    let overtoneGain = null;
+
+    if (timbre === 'glass' || timbre === 'bell') {
+      overtoneOsc = ctx.createOscillator();
+      overtoneGain = ctx.createGain();
+      overtoneOsc.type = timbre === 'bell' ? 'sine' : 'triangle';
+      overtoneOsc.frequency.setValueAtTime(freq * (timbre === 'bell' ? 2.756 : 2), now);
+      overtoneGain.gain.setValueAtTime(timbre === 'bell' ? 0.22 : 0.14, now);
+      overtoneOsc.connect(overtoneGain);
+      overtoneGain.connect(filter);
+      overtoneOsc.start(now);
+    }
+
+    filter.connect(gain);
+    gain.connect(masterGain);
+    osc.start(now);
+
+    return { osc, overtoneOsc, overtoneGain, filter, gain, colIndex, targetGain };
+  }
+
+  _releaseVoice(voice, fadeSec = 0.14) {
+    if (!voice) return;
+    try {
+      const ctx = voice.gain.context;
+      const now = ctx.currentTime;
+      voice.gain.gain.cancelScheduledValues(now);
+      voice.gain.gain.setValueAtTime(Math.max(voice.gain.gain.value, 0.0001), now);
+      voice.gain.gain.exponentialRampToValueAtTime(0.0001, now + fadeSec);
+      const stopAt = now + fadeSec + 0.03;
+      voice.osc.stop(stopAt);
+      if (voice.overtoneOsc) voice.overtoneOsc.stop(stopAt);
+      voice.osc.onended = () => {
+        try {
+          voice.osc.disconnect();
+          voice.overtoneOsc?.disconnect();
+          voice.overtoneGain?.disconnect();
+          voice.filter.disconnect();
+          voice.gain.disconnect();
+        } catch {
+          // Ignore teardown errors
+        }
+      };
+    } catch {
+      // Ignore audio cleanup errors
+    }
+  }
+
+  _releaseAllVoices(fadeSec = 0.1) {
+    for (const voice of this._activeVoices.values()) {
+      this._releaseVoice(voice, fadeSec);
+    }
+    this._activeVoices.clear();
+  }
+
+  _tickStep() {
+    if (!this.isPlaying) return;
+
+    // Handle Audition H -> H* transition
+    if (this._auditionState) {
+      if (this._auditionState.remainingSteps <= 0) {
+        if (this._auditionState.phase === 'H') {
+          this._auditionState.phase = 'H*';
+          this._auditionState.remainingSteps = this._auditionState.stepsDual;
+          this.matrix = this._auditionState.matrixDual;
+          this.currentRowIndex = -1;
+          this._releaseAllVoices(0.08);
+          this._auditionState.onPhaseChange?.('H*');
+          this._emitState();
+        } else {
+          const doneCb = this._auditionState.onComplete;
+          this.stop();
+          doneCb?.();
+          return;
+        }
+      }
+      this._auditionState.remainingSteps -= 1;
+    }
+
+    const numRows = this.matrix.length;
+    this.stepDurationMs = Math.round(60000 / this.params.bpm);
+    this.stepStartPerfMs = performance.now();
+
+    if (numRows === 0) {
+      // Empty hypergraph: serene silent pulse so UI stays responsive
+      this.currentRowIndex = 0;
+      this.activeVertices = [];
+      this._releaseAllVoices(0.1);
+      this._notifyStep(0, [], { isEmpty: true });
+      this._timerId = setTimeout(() => this._tickStep(), this.stepDurationMs);
+      return;
+    }
+
+    const nextRow = (this.currentRowIndex + 1) % numRows;
+    this.currentRowIndex = nextRow;
+    const row = this.matrix[nextRow];
+
+    const activeSet = new Set();
+    const activeList = [];
+    // Cap simultaneous polyphony cleanly for huge uploaded DBs (up to 8 strongest spread voices)
+    for (let j = 0; j < row.length; j += 1) {
+      if (row[j]) activeList.push(j);
+    }
+    const soundingList =
+      activeList.length <= 8
+        ? activeList
+        : activeList.filter((_, idx) => idx % Math.ceil(activeList.length / 8) === 0).slice(0, 8);
+    soundingList.forEach((j) => activeSet.add(j));
+
+    this.activeVertices = activeList;
+
+    const ctx = audioEngine.ensureContext({ fromGesture: false });
+    if (ctx && ctx.state === 'running') {
+      const master = this._ensureMasterGain(ctx);
+      this._syncMuteGain(audioEngine.isMuted());
+
+      const voiceCount = Math.max(1, soundingList.length);
+      const perVoiceGain = Math.min(0.095, 0.24 / Math.sqrt(voiceCount));
+      const now = ctx.currentTime;
+
+      if (!this.params.legatoSustain) {
+        // Percussive re-articulation mode: release all & re-trigger
+        this._releaseAllVoices(0.045);
+      } else {
+        // Legato sustain mode: release only vertices no longer in this hyperedge
+        for (const [colIdx, voice] of this._activeVoices.entries()) {
+          if (!activeSet.has(colIdx)) {
+            this._releaseVoice(voice, 0.14);
+            this._activeVoices.delete(colIdx);
+          }
+        }
+      }
+
+      for (const colIdx of soundingList) {
+        const existing = this._activeVoices.get(colIdx);
+        if (existing && this.params.legatoSustain) {
+          // Shared vertex! Sustain smoothly with a gentle rhythmic breath accent
+          existing.gain.gain.cancelScheduledValues(now);
+          existing.gain.gain.setTargetAtTime(perVoiceGain * 1.18, now, 0.03);
+          existing.gain.gain.setTargetAtTime(perVoiceGain * 0.92, now + 0.14, 0.12);
+        } else {
+          const voice = this._createVoice(ctx, master, colIdx, perVoiceGain);
+          this._activeVoices.set(colIdx, voice);
+        }
+      }
+    }
+
+    this._notifyStep(nextRow, activeList, {
+      isEmpty: false,
+      auditionPhase: this._auditionState ? this._auditionState.phase : null,
+      totalRows: numRows,
+    });
+
+    this._timerId = setTimeout(() => this._tickStep(), this.stepDurationMs);
+  }
+
+  _notifyStep(rowIndex, activeVertexIndices, meta) {
+    for (const fn of this._stepListeners) {
+      try {
+        fn(rowIndex, activeVertexIndices, meta);
+      } catch {
+        // Ignore visual subscriber errors
+      }
+    }
+  }
+
+  /**
+   * Returns continuous 60fps progress in exact lockstep with the audio step clock.
+   */
+  getStepProgress() {
+    const totalRows = Math.max(1, this.matrix.length);
+    if (!this.isPlaying || this.currentRowIndex < 0) {
+      return {
+        isPlaying: false,
+        rowIndex: -1,
+        stepFraction: 0,
+        loopProgress: 0,
+        totalRows: this.matrix.length,
+        activeVertices: [],
+        auditionPhase: null,
+      };
+    }
+
+    const elapsed = Math.max(0, performance.now() - this.stepStartPerfMs);
+    const stepFraction = Math.min(0.999, elapsed / Math.max(this.stepDurationMs, 1));
+    const loopProgress = (this.currentRowIndex + stepFraction) / totalRows;
+
+    return {
+      isPlaying: true,
+      rowIndex: this.currentRowIndex,
+      stepFraction,
+      loopProgress,
+      totalRows: this.matrix.length,
+      activeVertices: this.activeVertices,
+      auditionPhase: this._auditionState ? this._auditionState.phase : null,
+    };
+  }
+}
+
+export const hypergraphAudio = new HypergraphAudioSynthesizer();

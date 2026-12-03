@@ -1,0 +1,195 @@
+/* VisualProofsHUD — Animated 3D Proofs & Formal Definitions Atlas (All 8 Aesthetics) */
+.visual-proofs-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 22;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 5.15rem 1.75rem 5.4rem;
+  box-sizing: border-box;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+}
+
+.visual-proofs-panel {
+  pointer-events: auto;
+  width: min(410px, 37vw);
+  max-height: calc(100vh - 10.6rem);
+  overflow-y: auto;
+  border-radius: 14px;
+  border: 1px solid rgba(192, 132, 252, 0.36);
+  background: rgba(8, 12, 26, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.56),
+    0 0 28px rgba(192, 132, 252, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 0.92rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.62rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(192, 132, 252, 0.35) transparent;
+}
+
+.vp-proof-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.32rem;
+}
+
+.vp-tab-btn {
+  padding: 0.36rem 0.48rem;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.vp-tab-btn:hover {
+  border-color: rgba(192, 132, 252, 0.72);
+  color: #ffffff;
+}
+
+.vp-tab-btn.is-active {
+  border-color: rgba(192, 132, 252, 0.95);
+  background: rgba(192, 132, 252, 0.22);
+  color: #f3e8ff;
+}
+
+.vp-theorem-box {
+  padding: 0.55rem 0.68rem;
+  border-radius: 9px;
+  background: rgba(192, 132, 252, 0.09);
+  border: 1px solid rgba(192, 132, 252, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.vp-theorem-formula {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: #f8fafc;
+}
+
+.vp-step-card {
+  padding: 0.68rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+}
+
+.vp-step-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  color: #f8fafc;
+}
+
+.vp-algebra-readout {
+  padding: 0.42rem 0.54rem;
+  border-radius: 7px;
+  background: rgba(2, 6, 23, 0.65);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: #7dd3fc;
+  line-height: 1.4;
+}
+
+.vp-step-narration {
+  margin: 0;
+  font-size: 0.71rem;
+  color: #cbd5e1;
+  line-height: 1.44;
+}
+
+.vp-step-dots {
+  display: flex;
+  gap: 0.3rem;
+  justify-content: center;
+}
+
+.vp-step-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vp-step-dot.is-active {
+  border-color: #c084fc;
+  background: rgba(192, 132, 252, 0.3);
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(192, 132, 252, 0.45);
+}
+
+.vp-glossary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.46rem;
+}
+
+.vp-glossary-item {
+  padding: 0.56rem 0.64rem;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.58);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.vp-glossary-term {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  color: #f8fafc;
+}
+
+.vp-glossary-def {
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  color: #7dd3fc;
+  line-height: 1.38;
+}
+
+.vp-glossary-int {
+  margin: 0;
+  font-size: 0.66rem;
+  color: #94a3b8;
+  line-height: 1.36;
+}
+
+.vp-glossary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+  margin-top: 0.14rem;
+}
+
+@media (max-width: 960px) {
+  .visual-proofs-hud {
+    padding: 4.8rem 1rem 5.5rem;
+  }
+  .visual-proofs-panel {
+    width: min(360px, 92vw);
+  }
+}

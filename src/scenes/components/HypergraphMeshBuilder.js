@@ -185,6 +185,7 @@ export function buildHypergraphModel(
       edgeItems.push({
         edgeIndex: edgeIdx,
         holder: hub,
+        filaments: lines,
         meshMat: hubMat,
         rimMat: lineMat,
         baseColor,
@@ -314,6 +315,12 @@ export function buildHypergraphModel(
   });
 
   const activeSet = new Set();
+  const witnessVertSet = new Set();
+  const witnessEdgeSet = new Set();
+  const hiddenVertSet = new Set();
+  const hiddenEdgeSet = new Set();
+  const scratchColor = new THREE.Color();
+  const scratchHighlight = new THREE.Color(0xfbbf24);
 
   return {
     group,
@@ -335,17 +342,72 @@ export function buildHypergraphModel(
       hoveredCol = -1,
       pulseEnergy = 0,
       camera = null,
+      witness = null,
     } = {}) {
       activeSet.clear();
       for (let i = 0; i < activeVertices.length; i += 1) activeSet.add(activeVertices[i]);
 
-      const decay = Math.min(1, dt * 8.5);
+      witnessVertSet.clear();
+      witnessEdgeSet.clear();
+      hiddenVertSet.clear();
+      hiddenEdgeSet.clear();
+
+      const hasWitness = Boolean(witness);
+      const witnessVertexColors = witness?.vertexColors || null;
+      const witnessEdgeColors = witness?.edgeColors || null;
+      const witnessEdgeWeights = witness?.edgeWeights || null;
+      const dimOthers = Boolean(witness?.dimOthers);
+
+      if (hasWitness) {
+        scratchHighlight.setHex(witness.highlightColorHex ?? 0xfbbf24);
+        if (Array.isArray(witness.vertexIndices)) {
+          for (let i = 0; i < witness.vertexIndices.length; i += 1) {
+            witnessVertSet.add(witness.vertexIndices[i]);
+          }
+        }
+        if (Array.isArray(witness.edgeIndices)) {
+          for (let i = 0; i < witness.edgeIndices.length; i += 1) {
+            witnessEdgeSet.add(witness.edgeIndices[i]);
+          }
+        }
+        if (witness.hiddenVertices) {
+          for (const vIdx of witness.hiddenVertices) hiddenVertSet.add(vIdx);
+        }
+        if (witness.hiddenEdges) {
+          for (const eIdx of witness.hiddenEdges) hiddenEdgeSet.add(eIdx);
+        }
+      }
+
+      const absDt = Math.max(Math.abs(dt), 0.008);
+      const decay = Math.min(1, absDt * 8.5);
       const hasRowFocus = hoveredRow >= 0;
+      const hasWitnessEdgeFocus = hasWitness && dimOthers && witnessEdgeSet.size > 0;
 
       for (const item of edgeItems) {
+        const isHidden = hiddenEdgeSet.has(item.edgeIndex);
+        item.holder.visible = !isHidden;
+        if (item.filaments) item.filaments.visible = !isHidden;
+        if (isHidden) continue;
+
         const isStepActive = item.edgeIndex === activeRow;
         const isHovered = item.edgeIndex === hoveredRow;
-        const targetEnergy = isHovered ? 1.15 : isStepActive ? 0.95 : 0;
+        const isWitnessEdge = witnessEdgeSet.has(item.edgeIndex);
+        const lpWeight = witnessEdgeWeights ? witnessEdgeWeights.get(item.edgeIndex) || 0 : 0;
+
+        // Apply custom witness edge color (e.g. sunflower petals or Aut orbits) or restore canonical color
+        if (witnessEdgeColors && witnessEdgeColors.has(item.edgeIndex)) {
+          scratchColor.setHex(witnessEdgeColors.get(item.edgeIndex));
+          item.meshMat.color.copy(scratchColor);
+          if (item.meshMat.emissive) item.meshMat.emissive.copy(scratchColor);
+          item.rimMat.color.copy(scratchColor);
+        } else {
+          item.meshMat.color.copy(item.baseColor);
+          if (item.meshMat.emissive) item.meshMat.emissive.copy(item.baseColor);
+          item.rimMat.color.copy(item.baseColor);
+        }
+
+        const witnessBoost = isWitnessEdge ? 0.92 : lpWeight > 0 ? Math.min(0.95, lpWeight * 1.1) : 0;
+        const targetEnergy = isHovered ? 1.15 : Math.max(isStepActive ? 0.95 : 0, witnessBoost);
         item.energy += (targetEnergy - item.energy) * decay;
 
         const breath = Math.sin(elapsedTime * 1.45 + item.edgeIndex * 1.1) * 0.018;
@@ -354,12 +416,14 @@ export function buildHypergraphModel(
         if (item.isLevi) {
           item.holder.rotation.y = elapsedTime * 0.6 + item.edgeIndex;
           item.holder.scale.setScalar(boost);
-          item.meshMat.emissiveIntensity = 0.55 + item.energy * 1.2 + pulseEnergy * 0.8;
+          const dimFactor = hasWitnessEdgeFocus && !isWitnessEdge ? 0.16 : 1.0;
+          item.meshMat.emissiveIntensity = (0.55 + item.energy * 1.2 + pulseEnergy * 0.8) * dimFactor;
+          item.meshMat.opacity = 0.9 * dimFactor;
           item.rimMat.opacity = hasRowFocus
             ? isHovered
               ? 0.92
               : 0.1
-            : 0.28 + item.energy * 0.58;
+            : (0.28 + item.energy * 0.58) * dimFactor;
         } else {
           item.shell.scale.set(
             item.baseRadii[0] * boost,
@@ -372,31 +436,62 @@ export function buildHypergraphModel(
             item.baseRadii[2] * boost * 1.007
           );
 
-          const dimFactor = hasRowFocus && !isHovered ? 0.35 : 1.0;
-          item.meshMat.opacity = (item.baseOpacity + item.energy * 0.18) * dimFactor;
-          item.meshMat.emissiveIntensity = (0.24 + item.energy * 0.72 + pulseEnergy * 0.65) * dimFactor;
-          item.rimMat.opacity = (0.58 + item.energy * 0.4) * dimFactor;
+          let dimFactor = 1.0;
+          if (hasRowFocus && !isHovered) dimFactor *= 0.35;
+          if (hasWitnessEdgeFocus && !isWitnessEdge) dimFactor *= 0.18;
+
+          const extraOp = isWitnessEdge ? 0.16 : lpWeight > 0 ? lpWeight * 0.18 : 0;
+          item.meshMat.opacity = Math.min(0.68, (item.baseOpacity + item.energy * 0.16 + extraOp) * dimFactor);
+          item.meshMat.emissiveIntensity =
+            (0.24 + item.energy * 0.72 + pulseEnergy * 0.65) * dimFactor;
+          item.rimMat.opacity = Math.min(1.0, (0.58 + item.energy * 0.42) * dimFactor);
         }
       }
 
+      const hasWitnessVertFocus = hasWitness && dimOthers && witnessVertSet.size > 0;
+
       for (const v of vertexItems) {
+        const isHidden = hiddenVertSet.has(v.vertexIndex);
+        v.group.visible = !isHidden;
+        if (isHidden) continue;
+
         const isActive = activeSet.has(v.vertexIndex);
         const isHovered = v.vertexIndex === hoveredCol;
-        const targetE = isHovered ? 1.2 : isActive ? 1.0 : 0;
-        v.energy += (targetE - v.energy) * Math.min(1, dt * 11);
+        const isWitnessV = witnessVertSet.has(v.vertexIndex);
+        const hasPaintedColor = Boolean(witnessVertexColors && witnessVertexColors.has(v.vertexIndex));
 
-        const s = v.baseScale * (1 + v.energy * 0.34 + pulseEnergy * 0.22);
+        const targetE = isHovered ? 1.2 : isWitnessV ? 1.08 : isActive ? 1.0 : hasPaintedColor ? 0.32 : 0;
+        v.energy += (targetE - v.energy) * Math.min(1, absDt * 11);
+
+        const dimScale = hasWitnessVertFocus && !isWitnessV && !isHovered ? 0.78 : 1.0;
+        const s = v.baseScale * dimScale * (1 + v.energy * 0.34 + pulseEnergy * 0.22);
         v.sphere.scale.setScalar(s);
 
         if (isHovered) {
+          v.mat.color.copy(BASE_VERTEX_COLOR);
           v.mat.emissive.copy(HOVER_VERTEX_EMISSIVE);
+          v.haloMat.color.setRGB(1.4, 1.1, 0.3);
+        } else if (hasPaintedColor) {
+          scratchColor.setHex(witnessVertexColors.get(v.vertexIndex));
+          v.mat.color.copy(scratchColor);
+          v.mat.emissive.copy(scratchColor);
+          v.haloMat.color.copy(scratchColor);
+        } else if (isWitnessV) {
+          v.mat.color.copy(scratchHighlight);
+          v.mat.emissive.copy(scratchHighlight);
+          v.haloMat.color.copy(scratchHighlight);
         } else {
+          v.mat.color.copy(BASE_VERTEX_COLOR);
           v.mat.emissive.copy(ACTIVE_VERTEX_EMISSIVE);
+          v.haloMat.color.setRGB(0.55, 1.35, 1.85);
         }
-        v.mat.emissiveIntensity = 0.12 + v.energy * 1.55 + pulseEnergy * 0.9;
 
-        v.haloMat.opacity = Math.min(0.9, v.energy * 0.75);
-        v.halo.scale.setScalar(v.baseScale * (1 + v.energy * 0.65));
+        const baseEmissive = hasPaintedColor ? 0.45 : isWitnessV ? 0.65 : 0.12;
+        v.mat.emissiveIntensity = baseEmissive + v.energy * 1.15 + pulseEnergy * 0.85;
+
+        const haloPulse = isWitnessV ? 0.55 + Math.sin(elapsedTime * 3.8 + v.vertexIndex) * 0.22 : 0;
+        v.haloMat.opacity = Math.min(0.95, Math.max(v.energy * 0.72, haloPulse));
+        v.halo.scale.setScalar(v.baseScale * (1 + Math.max(v.energy, isWitnessV ? 0.75 : 0) * 0.68));
         if (camera) {
           v.halo.lookAt(camera.position);
         }

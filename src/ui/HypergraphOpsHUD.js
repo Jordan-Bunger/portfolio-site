@@ -1,10 +1,14 @@
 import '../styles/hypergraph-ops-hud.css';
 import { HYPERGRAPH_CATALOG } from '../math/hypergraphs.js';
-import { HYPERGRAPH_OPERATIONS } from '../math/hypergraphOps.js';
+import {
+  HYPERGRAPH_OPERATIONS,
+  UNARY_HYPERGRAPH_OPERATIONS,
+} from '../math/hypergraphOps.js';
 import { hypergraphAudio } from '../audio/hypergraphAudio.js';
 
 export class HypergraphOpsHUD {
   constructor({
+    onModeChange,
     onOperationChange,
     onOperandChange,
     onAddOperand,
@@ -14,8 +18,10 @@ export class HypergraphOpsHUD {
     onOpenInEncyclopedia,
     onOpenInDBEngine,
     onOpenInLoom,
+    onOpenInConjectures,
   } = {}) {
     this.callbacks = {
+      onModeChange,
       onOperationChange,
       onOperandChange,
       onAddOperand,
@@ -25,6 +31,7 @@ export class HypergraphOpsHUD {
       onOpenInEncyclopedia,
       onOpenInDBEngine,
       onOpenInLoom,
+      onOpenInConjectures,
     };
 
     this.root = null;
@@ -56,28 +63,41 @@ export class HypergraphOpsHUD {
 
   render() {
     if (!this._mounted || !this.root || !this.state) return;
-    const { opId, operands, reduceT0, combined } = this.state;
+    const { opMode = 'binary', opId, operands, reduceT0, combined } = this.state;
+    const isUnary = opMode === 'unary';
     const op = combined.operation;
     const res = combined.result;
 
-    const opOptions = HYPERGRAPH_OPERATIONS.map(
-      (o) => `<option value="${o.id}" ${o.id === opId ? 'selected' : ''}>${o.symbol}  ${o.name}</option>`
-    ).join('');
+    const opList = isUnary ? UNARY_HYPERGRAPH_OPERATIONS : HYPERGRAPH_OPERATIONS;
+    const opOptions = opList
+      .map(
+        (o) => `<option value="${o.id}" ${o.id === opId ? 'selected' : ''}>${o.symbol}  ${o.name}</option>`
+      )
+      .join('');
 
-    const catalogOpts = (selectedId) =>
-      HYPERGRAPH_CATALOG.map(
-        (h) =>
-          `<option value="${h.id}" ${h.id === selectedId ? 'selected' : ''}>${h.name} (${h.numEdges}E·${h.numVertices}V)</option>`
-      ).join('');
+    const catalogOpts = (selectedId, currentObj) => {
+      const hasInCat = HYPERGRAPH_CATALOG.some((h) => h.id === selectedId);
+      const customOpt =
+        !hasInCat && currentObj
+          ? `<option value="${currentObj.id}" selected>${currentObj.name} (${currentObj.numEdges}E·${currentObj.numVertices}V)</option>`
+          : '';
+      return (
+        customOpt +
+        HYPERGRAPH_CATALOG.map(
+          (h) =>
+            `<option value="${h.id}" ${h.id === selectedId ? 'selected' : ''}>${h.name} (${h.numEdges}E·${h.numVertices}V)</option>`
+        ).join('')
+      );
+    };
 
     const operandRows = operands
       .map(
         (h, idx) => `
           <div class="ops-operand-row">
             <span class="ops-operand-tag">H${idx + 1}</span>
-            <select class="hg-select" data-operand-idx="${idx}">${catalogOpts(h.id)}</select>
+            <select class="hg-select" data-operand-idx="${idx}">${catalogOpts(h.id, h)}</select>
             ${
-              operands.length > 2
+              !isUnary && operands.length > 2
                 ? `<button type="button" class="hypergraph-mini-btn" data-remove-op="${idx}" title="Remove Operand">&times;</button>`
                 : ''
             }
@@ -91,7 +111,7 @@ export class HypergraphOpsHUD {
         <div class="ops-placeholder-banner">
           <strong>High-Order Result (${res.numEdges}E × ${res.numVertices}V)</strong><br/>
           Beyond the 0–3 edge exact Euler catalog scope — displaying 3D holographic placeholder.
-          ${combined.truncatedForSafety ? '<br/><em>Matrix capped at 84×84 for responsiveness.</em>' : ''}
+          ${combined.truncatedForSafety ? '<br/><em>Matrix capped for responsiveness.</em>' : ''}
         </div>
       `
       : `
@@ -111,8 +131,13 @@ export class HypergraphOpsHUD {
           <span class="hg-word-chip">${op.symbol}</span>
         </div>
 
+        <div class="hg-actions-grid">
+          <button type="button" class="hg-btn ${!isUnary ? 'hg-btn--cyan is-active' : ''}" data-op-mode="binary">Binary (2–4 H)</button>
+          <button type="button" class="hg-btn ${isUnary ? 'hg-btn--gold is-active' : ''}" data-op-mode="unary">Unary (Tr · min · Cl∪)</button>
+        </div>
+
         <div class="hg-field">
-          <label for="ops-select">Combinatorial Operation</label>
+          <label for="ops-select">${isUnary ? 'Unary Operator' : 'Combinatorial Operation'}</label>
           <select id="ops-select" class="hg-select" data-op-select>${opOptions}</select>
         </div>
 
@@ -123,9 +148,9 @@ export class HypergraphOpsHUD {
 
         <div class="hg-section">
           <div class="hg-row-between">
-            <span class="hg-eyebrow" style="color:#94a3b8;">Operands (${operands.length} combined left-to-right)</span>
+            <span class="hg-eyebrow" style="color:#94a3b8;">${isUnary ? 'Input Hypergraph H' : `Operands (${operands.length} combined left-to-right)`}</span>
             ${
-              operands.length < 4
+              !isUnary && operands.length < 4
                 ? `<button type="button" class="hg-pill is-active" data-action="add-operand">+ Add H${operands.length + 1}</button>`
                 : ''
             }
@@ -149,13 +174,22 @@ export class HypergraphOpsHUD {
               ? `<button type="button" class="hg-btn hg-btn--cyan" data-action="open-db">Preview in R³ DB &rarr;</button>`
               : `<button type="button" class="hg-btn hg-btn--cyan" data-action="open-enc">Inspect in Encyclopedia &rarr;</button>`
           }
-          <button type="button" class="hg-btn hg-btn--full" data-action="open-loom">
-            Send Result to Acoustic Loom &rarr;
+          <button type="button" class="hg-btn hg-btn--gold" data-action="open-conjectures">
+            Test in Conjectures &rarr;
+          </button>
+          <button type="button" class="hg-btn" data-action="open-loom">
+            Acoustic Loom &rarr;
           </button>
         </div>
       </aside>
     `;
 
+    this.root.querySelectorAll('[data-op-mode]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.callbacks.onModeChange?.(btn.dataset.opMode);
+      });
+    });
     this.root.querySelector('[data-op-select]')?.addEventListener('change', (e) => {
       e.stopPropagation();
       this.callbacks.onOperationChange?.(e.target.value);
@@ -195,6 +229,10 @@ export class HypergraphOpsHUD {
     this.root.querySelector('[data-action="open-loom"]')?.addEventListener('click', (e) => {
       e.stopPropagation();
       this.callbacks.onOpenInLoom?.(res);
+    });
+    this.root.querySelector('[data-action="open-conjectures"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.callbacks.onOpenInConjectures?.(res);
     });
   }
 

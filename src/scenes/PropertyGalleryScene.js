@@ -17,10 +17,19 @@ import {
   computeGrid3DLayout,
   getPropertyGalleryById,
 } from '../math/propertyGalleries.js';
+import { HYPERGRAPH_CATALOG } from '../math/hypergraphs.js';
 import {
   buildGalleryRelationGraph,
   compareHypergraphs,
 } from '../math/hypergraphRelations.js';
+import { filterHypergraphsByQuery } from '../math/hypergraphQuery.js';
+import { getN4SliceGallery } from '../math/hypergraphSlices4.js';
+import {
+  copyTextToClipboard,
+  downloadTextFile,
+  exportToJSON,
+} from '../math/hypergraphExport.js';
+import { achievements } from '../services/achievements.js';
 import { buildHypergraphModel } from './components/HypergraphMeshBuilder.js';
 import { PropertyGalleryHUD } from '../ui/PropertyGalleryHUD.js';
 import { audioEngine, NOTE_FREQUENCIES } from '../services/audioEngine.js';
@@ -143,6 +152,9 @@ export class PropertyGalleryScene {
     this.gridGroup.add(this.overlayGroup);
 
     this.currentGallery = getPropertyGalleryById('cube-010');
+    this.activeQuery = '';
+    this.queryError = null;
+    this.activeSlice4Id = null;
     this.gridDims = [0, 0, 0];
     this.cellPositions = [];
     this.cells = [];
@@ -186,6 +198,38 @@ export class PropertyGalleryScene {
           this.getHistorySnapshot(),
           `Property · ${this.currentGallery.shortLabel}`
         );
+      },
+      onSelectSlice4: (sliceId) => {
+        this.setN4Slice(sliceId);
+        this.onStateSnapshot?.(
+          this.getHistorySnapshot(),
+          `n=4 · ${this.currentGallery.shortLabel}`
+        );
+      },
+      onRunBooleanQuery: (expr) => {
+        this.setBooleanQuery(expr);
+      },
+      onClearBooleanQuery: () => {
+        this.activeQuery = '';
+        this.queryError = null;
+        this.setGallery('all-catalog');
+        this.onStateSnapshot?.(
+          this.getHistorySnapshot(),
+          `Property · ${this.currentGallery.shortLabel}`
+        );
+      },
+      onExportGalleryJSON: async () => {
+        const json = exportToJSON(this.currentGallery?.members || [], {
+          includeInvariants: true,
+          query: this.activeQuery || this.currentGallery?.id,
+        });
+        await copyTextToClipboard(json);
+        downloadTextFile(
+          `${this.currentGallery?.id || 'query-results'}.json`,
+          json,
+          'application/json'
+        );
+        achievements.recordResearchExport?.();
       },
       onSelectHypergraph: (hg) => this._openHypergraph(hg),
       onOpenRelationCube: () => {
@@ -769,6 +813,8 @@ export class PropertyGalleryScene {
       hoveredIndex: this._hoveredIndex,
       hoveredHg: this._hoveredIndex >= 0 ? this.cells[this._hoveredIndex]?.hg : null,
       diff: this._activeDiff,
+      activeQuery: this.activeQuery,
+      queryError: this.queryError,
     });
   }
 
@@ -778,6 +824,12 @@ export class PropertyGalleryScene {
     this.focusedGroupKey = null;
     this._rebuildOverlayGeometry();
     this._syncHUD();
+    if (this.isSceneActive) {
+      this.onStateSnapshot?.(
+        this.getHistorySnapshot(),
+        `Property · ${this.currentGallery.shortLabel}`
+      );
+    }
   }
 
   toggleTwoStep() {
@@ -831,13 +883,76 @@ export class PropertyGalleryScene {
   }
 
   setGallery(galleryId) {
+    this.activeQuery = '';
+    this.queryError = null;
+    this.activeSlice4Id = null;
     this.currentGallery = getPropertyGalleryById(galleryId);
     this._rebuildGrid();
   }
 
+  setN4Slice(sliceId) {
+    const slice = getN4SliceGallery(sliceId);
+    if (!slice) return;
+    this.activeQuery = '';
+    this.queryError = null;
+    this.activeSlice4Id = sliceId;
+    this.currentGallery = slice;
+    this._rebuildGrid();
+  }
+
+  setBooleanQuery(expr) {
+    const trimmed = String(expr || '').trim();
+    this.activeQuery = trimmed;
+    if (!trimmed) {
+      this.queryError = null;
+      this.setGallery('all-catalog');
+      return;
+    }
+
+    // If currently exploring an n=4 slice, sieve within that slice; otherwise sieve the complete T_0 catalog!
+    const pool =
+      this.activeSlice4Id && getN4SliceGallery(this.activeSlice4Id)
+        ? getN4SliceGallery(this.activeSlice4Id).members
+        : HYPERGRAPH_CATALOG;
+    const poolLabel = this.activeSlice4Id ? `n=4 Slice` : `T₀ Catalog`;
+
+    const res = filterHypergraphsByQuery(pool, trimmed);
+    if (!res.ok) {
+      this.queryError = res.error;
+      this._syncHUD();
+      return;
+    }
+
+    this.queryError = null;
+    this.currentGallery = {
+      id: 'boolean-query',
+      group: `Boolean Query Sieve (${poolLabel})`,
+      title: `Query: ${trimmed}`,
+      shortLabel: `Query (${res.matches.length})`,
+      accent: '#34d399',
+      algorithm: 'Pure-JS Recursive-Descent AST + Cached Invariants Sieve',
+      description: `Matched ${res.matches.length} of ${pool.length} hypergraphs in ${poolLabel} with full 3D Relation Overlays & Pin-and-Diff.`,
+      members: res.matches.slice(0, 36),
+    };
+    this._rebuildGrid();
+    achievements.recordBooleanSieve?.();
+    if (this.isSceneActive) {
+      this.onStateSnapshot?.(this.getHistorySnapshot(), `Sieve · ${res.matches.length} H`);
+    }
+  }
+
+  focusQueryInput() {
+    setTimeout(() => {
+      const inp = document.querySelector('#pg-boolean-query-input');
+      if (inp) inp.focus();
+    }, 60);
+  }
+
   getHistorySnapshot() {
     return {
-      galleryId: this.currentGallery?.id,
+      galleryId: this.activeQuery ? null : this.activeSlice4Id ? null : this.currentGallery?.id,
+      slice4Id: this.activeSlice4Id,
+      query: this.activeQuery || null,
       name: this.currentGallery?.shortLabel,
       overlayMode: this.overlayMode,
     };
@@ -847,7 +962,12 @@ export class PropertyGalleryScene {
     if (snap?.overlayMode) {
       this.overlayMode = snap.overlayMode;
     }
-    if (snap?.galleryId) {
+    if (snap?.slice4Id && !snap?.query) {
+      this.setN4Slice(snap.slice4Id);
+    } else if (snap?.query) {
+      this.activeSlice4Id = snap.slice4Id || null;
+      this.setBooleanQuery(snap.query);
+    } else if (snap?.galleryId) {
       this.setGallery(snap.galleryId);
     }
   }

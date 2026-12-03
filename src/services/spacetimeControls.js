@@ -673,6 +673,64 @@ export class SpacetimeController {
   }
 
   /**
+   * Smoothly guides the camera to a choreography pose (e.g., Visual Proof step)
+   * while keeping Orbit / Free Fly spherical coordinates cleanly synchronized.
+   */
+  focusCamera(posArr, lookArr = [0, 0, 0], duration = 0.55) {
+    if (!this.camera || !Array.isArray(posArr)) return;
+    const targetPos = new THREE.Vector3(posArr[0], posArr[1], posArr[2]);
+    const targetLook = new THREE.Vector3(lookArr[0] || 0, lookArr[1] || 0, lookArr[2] || 0);
+    this.defaultPose.position.copy(targetPos);
+    this.defaultPose.target.copy(targetLook);
+    this._userModifiedCamera = false;
+
+    if (!duration || duration <= 0) {
+      this.camera.position.copy(targetPos);
+      this.camera.lookAt(targetLook);
+      this._syncInternalFromCamera(targetLook);
+      this._notify();
+      return;
+    }
+
+    const startSph = this.spherical.clone();
+    const endSph = new THREE.Spherical().setFromVector3(targetPos.clone().sub(targetLook));
+    const proxy = {
+      tx: this.target.x,
+      ty: this.target.y,
+      tz: this.target.z,
+      r: startSph.radius,
+      phi: startSph.phi,
+      theta: startSph.theta,
+    };
+
+    gsap.to(proxy, {
+      tx: targetLook.x,
+      ty: targetLook.y,
+      tz: targetLook.z,
+      r: endSph.radius,
+      phi: endSph.phi,
+      theta: endSph.theta,
+      duration,
+      ease: 'power2.out',
+      onUpdate: () => {
+        if (this._userModifiedCamera) return;
+        this.target.set(proxy.tx, proxy.ty, proxy.tz);
+        this.desiredTarget.copy(this.target);
+        this.spherical.set(proxy.r, proxy.phi, proxy.theta);
+        this.desiredSpherical.copy(this.spherical);
+        this._offset.setFromSpherical(this.spherical);
+        this.camera.position.copy(this.target).add(this._offset);
+        this.camera.lookAt(this.target);
+        this.flyPos.copy(this.camera.position);
+        this.desiredFlyPos.copy(this.camera.position);
+        this.flyEuler.setFromQuaternion(this.camera.quaternion, 'YXZ');
+        this.desiredFlyEuler.copy(this.flyEuler);
+      },
+      onComplete: () => this._notify(),
+    });
+  }
+
+  /**
    * Resets all Spacetime parameters (Time, Mode, Camera, Bloom, Wireframe, Scale) to defaults.
    */
   resetAll() {

@@ -1,0 +1,239 @@
+/* ConjecturesHUD — Open Problems & Conjectures Lab Panel (All 8 Aesthetics) */
+.conjectures-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 22;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 5.15rem 1.75rem 5.4rem;
+  box-sizing: border-box;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+}
+
+.conjectures-panel {
+  pointer-events: auto;
+  width: min(410px, 37vw);
+  max-height: calc(100vh - 10.6rem);
+  overflow-y: auto;
+  border-radius: 14px;
+  border: 1px solid rgba(251, 191, 36, 0.36);
+  background: rgba(8, 12, 26, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.56),
+    0 0 28px rgba(251, 191, 36, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 0.92rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.62rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(251, 191, 36, 0.35) transparent;
+}
+
+.conjectures-panel .hg-title {
+  white-space: normal;
+  line-height: 1.2;
+  font-size: 1rem;
+}
+
+.conj-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+}
+
+.conj-tab-btn {
+  flex: 1 1 auto;
+  padding: 0.34rem 0.48rem;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.conj-tab-btn:hover {
+  border-color: rgba(251, 191, 36, 0.72);
+  color: #ffffff;
+}
+
+.conj-tab-btn.is-active {
+  border-color: rgba(251, 191, 36, 0.95);
+  background: rgba(251, 191, 36, 0.22);
+  color: #fef3c7;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.22);
+}
+
+.conj-statement {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+
+.conj-bench-grid,
+.conj-freq-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.conj-card {
+  padding: 0.65rem 0.72rem;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.58);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.52rem;
+}
+
+.conj-verdict-badge {
+  padding: 0.36rem 0.55rem;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 700;
+  text-align: center;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.conj-verdict-badge.is-pass {
+  background: rgba(52, 211, 153, 0.16);
+  border-color: rgba(52, 211, 153, 0.65);
+  color: #6ee7b7;
+}
+
+.conj-verdict-badge.is-gold {
+  background: rgba(251, 191, 36, 0.18);
+  border-color: rgba(251, 191, 36, 0.75);
+  color: #fde68a;
+}
+
+.conj-verdict-badge.is-warn {
+  background: rgba(255, 42, 95, 0.18);
+  border-color: rgba(255, 42, 95, 0.72);
+  color: #fda4af;
+}
+
+.conj-note {
+  margin: 0;
+  font-size: 0.66rem;
+  line-height: 1.4;
+  color: #94a3b8;
+}
+
+/* Frankl Visual Frequency Gauge */
+.frankl-gauge {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.frankl-gauge__track {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  overflow: visible;
+}
+
+.frankl-gauge__fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.frankl-gauge__fill.is-pass {
+  background: linear-gradient(90deg, #38bdf8, #34d399, #fbbf24);
+}
+
+.frankl-gauge__fill.is-counter {
+  background: linear-gradient(90deg, #ff2a5f, #fb7185);
+}
+
+.frankl-marker {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #94a3b8;
+}
+
+.frankl-marker--mid {
+  background: #38bdf8;
+}
+
+.frankl-marker--target {
+  background: #fbbf24;
+  width: 2.5px;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
+}
+
+.frankl-gauge__labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  color: #94a3b8;
+}
+
+.conj-freq-chip {
+  padding: 0.18rem 0.42rem;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.61rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+
+.conj-freq-chip.is-max {
+  background: rgba(251, 191, 36, 0.22);
+  border-color: rgba(251, 191, 36, 0.85);
+  color: #fde68a;
+  font-weight: 700;
+}
+
+.conj-frontier-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+}
+
+.conj-frontier-table th,
+.conj-frontier-table td {
+  padding: 0.24rem 0.3rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.conj-frontier-table th {
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.conj-frontier-table tr.is-current-k {
+  background: rgba(255, 42, 95, 0.16);
+  color: #fde68a;
+}
+
+@media (max-width: 960px) {
+  .conjectures-hud {
+    padding: 4.8rem 1rem 5.5rem;
+  }
+  .conjectures-panel {
+    width: min(360px, 92vw);
+  }
+}

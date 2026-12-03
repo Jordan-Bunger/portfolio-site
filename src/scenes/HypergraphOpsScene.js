@@ -10,7 +10,11 @@
 
 import * as THREE from 'three';
 import { getHypergraphById } from '../math/hypergraphs.js';
-import { combineHypergraphs } from '../math/hypergraphOps.js';
+import {
+  UNARY_HYPERGRAPH_OPERATIONS,
+  applyUnaryOperation,
+  combineHypergraphs,
+} from '../math/hypergraphOps.js';
 import {
   buildHolographicPlaceholder,
   buildHypergraphModel,
@@ -28,7 +32,9 @@ export class HypergraphOpsScene {
     this.parentScene = null;
     this.hypergraphScene = null;
     this.soundProofScene = null;
+    this.conjecturesScene = null;
     this.onNavigate = null;
+    this.onStateSnapshot = null;
 
     this.viewportWidth = Math.max(width || window.innerWidth, 1);
     this.viewportHeight = Math.max(height || window.innerHeight, 1);
@@ -87,7 +93,9 @@ export class HypergraphOpsScene {
     this.favoriteCrystal.hide();
 
     // Default: Direct Sum of Singleton ⊕ Overlapping = 3-edge exact Euler result!
+    this.opMode = 'binary'; // 'binary' | 'unary'
     this.opId = 'direct-sum';
+    this.unaryOpId = 'transversal';
     this.reduceT0 = true;
     this.operands = [
       getHypergraphById('e1-singleton'),
@@ -101,8 +109,13 @@ export class HypergraphOpsScene {
     this.isSceneActive = false;
 
     this.hud = new HypergraphOpsHUD({
+      onModeChange: (mode) => {
+        this.opMode = mode === 'unary' ? 'unary' : 'binary';
+        this._recomputeAndBuild();
+      },
       onOperationChange: (id) => {
-        this.opId = id;
+        if (this.opMode === 'unary') this.unaryOpId = id;
+        else this.opId = id;
         this._recomputeAndBuild();
         achievements.recordHypergraphOperation();
       },
@@ -152,6 +165,12 @@ export class HypergraphOpsScene {
           this.onNavigate(this.soundProofScene);
         }
       },
+      onOpenInConjectures: (res) => {
+        if (this.conjecturesScene && this.onNavigate) {
+          this.conjecturesScene.setHypergraph?.(res);
+          this.onNavigate(this.conjecturesScene);
+        }
+      },
     });
 
     this._unsubStep = null;
@@ -161,6 +180,40 @@ export class HypergraphOpsScene {
   setPrimaryOperand(hg) {
     if (!hg) return;
     this.operands[0] = hg;
+    this._recomputeAndBuild();
+  }
+
+  setUnaryOperation(unaryOpId, operandHg = null) {
+    this.opMode = 'unary';
+    if (UNARY_HYPERGRAPH_OPERATIONS.some((o) => o.id === unaryOpId)) {
+      this.unaryOpId = unaryOpId;
+    }
+    if (operandHg) {
+      this.operands[0] = operandHg;
+    }
+    this._recomputeAndBuild();
+  }
+
+  getHistorySnapshot() {
+    return {
+      opMode: this.opMode,
+      opId: this.opMode === 'unary' ? this.unaryOpId : this.opId,
+      operandIds: this.operands.map((o) => o.id),
+      reduceT0: this.reduceT0,
+      name: this.combined?.operation?.symbol || 'Ops',
+    };
+  }
+
+  restoreHistorySnapshot(snap) {
+    if (!snap) return;
+    this.opMode = snap.opMode === 'unary' ? 'unary' : 'binary';
+    if (this.opMode === 'unary' && snap.opId) this.unaryOpId = snap.opId;
+    else if (snap.opId) this.opId = snap.opId;
+    if (Array.isArray(snap.operandIds) && snap.operandIds.length >= 1) {
+      this.operands = snap.operandIds.map((id) => getHypergraphById(id));
+      if (this.operands.length < 2) this.operands.push(getHypergraphById('e2-overlapping'));
+    }
+    if (snap.reduceT0 !== undefined) this.reduceT0 = Boolean(snap.reduceT0);
     this._recomputeAndBuild();
   }
 
@@ -184,17 +237,21 @@ export class HypergraphOpsScene {
 
   _recomputeAndBuild() {
     this._clearMeshes();
-    this.combined = combineHypergraphs(this.operands, this.opId, { reduceT0: this.reduceT0 });
+    const activeOperands = this.opMode === 'unary' ? [this.operands[0]] : this.operands;
+    this.combined =
+      this.opMode === 'unary'
+        ? applyUnaryOperation(this.operands[0], this.unaryOpId, { reduceT0: this.reduceT0 })
+        : combineHypergraphs(this.operands, this.opId, { reduceT0: this.reduceT0 });
 
-    const count = this.operands.length;
+    const count = activeOperands.length;
     const spacingY = count <= 2 ? 2.15 : 1.55;
     const startY = ((count - 1) * spacingY) * 0.5 + 0.1;
 
-    this.operands.forEach((hg, idx) => {
+    activeOperands.forEach((hg, idx) => {
       const y = startY - idx * spacingY;
       const model = buildHypergraphModel(hg, {
         layoutMode: 'auto',
-        scale: count <= 2 ? 0.44 : 0.34,
+        scale: count === 1 ? 0.62 : count <= 2 ? 0.44 : 0.34,
         interactive: false,
       });
       model.group.position.set(-2.55, y, 0);
@@ -245,11 +302,15 @@ export class HypergraphOpsScene {
     }
 
     this.hud.setState({
-      opId: this.opId,
-      operands: this.operands,
+      opMode: this.opMode,
+      opId: this.opMode === 'unary' ? this.unaryOpId : this.opId,
+      operands: activeOperands,
       reduceT0: this.reduceT0,
       combined: this.combined,
     });
+    if (this.isSceneActive) {
+      this.onStateSnapshot?.(this.getHistorySnapshot(), `Ops · ${this.combined.operation.symbol}`);
+    }
   }
 
   _toggleFavoriteResult() {

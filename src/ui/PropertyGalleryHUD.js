@@ -1,10 +1,17 @@
 import '../styles/gallery-hud.css';
 import { PROPERTY_GALLERIES } from '../math/propertyGalleries.js';
 import { OVERLAY_MODES } from '../math/hypergraphRelations.js';
+import { PRESET_BOOLEAN_QUERIES } from '../math/hypergraphQuery.js';
+import { N4_SLICE_DEFS } from '../math/hypergraphSlices4.js';
+import { copyTextToClipboard } from '../math/hypergraphExport.js';
 
 export class PropertyGalleryHUD {
   constructor({
     onSelectGallery,
+    onSelectSlice4,
+    onRunBooleanQuery,
+    onClearBooleanQuery,
+    onExportGalleryJSON,
     onSelectHypergraph,
     onOpenRelationCube,
     onBackEncyclopedia,
@@ -17,6 +24,10 @@ export class PropertyGalleryHUD {
   } = {}) {
     this.callbacks = {
       onSelectGallery,
+      onSelectSlice4,
+      onRunBooleanQuery,
+      onClearBooleanQuery,
+      onExportGalleryJSON,
       onSelectHypergraph,
       onOpenRelationCube,
       onBackEncyclopedia,
@@ -43,6 +54,9 @@ export class PropertyGalleryHUD {
     this.hoveredHg = null;
     this.lastHoveredIndex = -1;
     this.diff = null;
+    this.activeQuery = '';
+    this.queryError = null;
+    this._exportNotice = '';
   }
 
   mount() {
@@ -70,6 +84,8 @@ export class PropertyGalleryHUD {
     }
     if (overlayState.hoveredHg !== undefined) this.hoveredHg = overlayState.hoveredHg;
     if (overlayState.diff !== undefined) this.diff = overlayState.diff;
+    if (overlayState.activeQuery !== undefined) this.activeQuery = overlayState.activeQuery;
+    if (overlayState.queryError !== undefined) this.queryError = overlayState.queryError;
     if (this._mounted) this.render();
   }
 
@@ -287,6 +303,20 @@ export class PropertyGalleryHUD {
       })
       .join('');
 
+    const n4Chips = N4_SLICE_DEFS.map(
+      (s) => `
+        <button type="button" class="hg-pill ${s.id === g.id ? 'is-active' : ''}" data-pg-slice4="${s.id}" title="${s.description}">
+          ${s.shortLabel}
+        </button>`
+    ).join('');
+
+    const presetQueryChips = PRESET_BOOLEAN_QUERIES.map(
+      (pq) => `
+        <button type="button" class="hg-pill ${this.activeQuery === pq.query ? 'is-active' : ''}" data-pg-preset-q="${pq.query.replace(/"/g, '&quot;')}" title="${pq.query}">
+          ${pq.label}
+        </button>`
+    ).join('');
+
     this.root.innerHTML = `
       <aside class="gallery-panel" aria-label="3D Property Grid Gallery">
         <div class="hg-row-between">
@@ -295,6 +325,27 @@ export class PropertyGalleryHUD {
             <h2 class="hg-title">${g.title}</h2>
           </div>
           <span class="hg-word-chip">${g.members.length} H</span>
+        </div>
+
+        <div class="pg-sieve-box">
+          <div class="pg-overlay-box__header">
+            <span class="gallery-group-title" style="margin:0;">Compound Boolean Query Sieve</span>
+            ${this.activeQuery ? `<button type="button" class="pg-mini-btn" data-action="clear-query">Reset</button>` : ''}
+          </div>
+          <form class="pg-sieve-form" data-sieve-form>
+            <input
+              id="pg-boolean-query-input"
+              class="pg-sieve-input"
+              type="text"
+              placeholder="e.g. Helly AND NOT Linear AND (tau > nu)"
+              value="${(this.activeQuery || '').replace(/"/g, '&quot;')}"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="submit" class="pg-mini-btn is-active">Run</button>
+          </form>
+          ${this.queryError ? `<div class="pg-sieve-error">${this.queryError}</div>` : ''}
+          <div class="gallery-prop-chips">${presetQueryChips}</div>
         </div>
 
         <div class="pg-overlay-box">
@@ -311,16 +362,74 @@ export class PropertyGalleryHUD {
         <div class="hg-actions-grid">
           <button type="button" class="hg-btn hg-btn--cyan" data-action="open-cube">&larr; 3D (D/O/S) Cube</button>
           <button type="button" class="hg-btn" data-action="back-enc">&larr; Encyclopedia</button>
+          <button type="button" class="hg-btn" data-action="export-grid-json">Export Set (JSON)</button>
+          <button type="button" class="hg-btn" data-action="copy-grid-link">${this._exportNotice || 'Copy Deep-Link'}</button>
         </div>
 
         <div class="hg-algo-meta"><strong>Algorithm:</strong> ${g.algorithm}</div>
         <p style="margin:0;font-size:0.71rem;color:#94a3b8;line-height:1.38;">${g.description}</p>
+
+        <div class="hg-section">
+          <span class="gallery-group-title">Bounded n = 4 Slices (On-Demand)</span>
+          <div class="gallery-prop-chips">${n4Chips}</div>
+        </div>
 
         ${sectionsHtml}
       </aside>
     `;
 
     this._renderHoverCard();
+
+    // Boolean Query Sieve form & preset chips
+    this.root.querySelector('[data-sieve-form]')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const val = this.root.querySelector('#pg-boolean-query-input')?.value || '';
+      this.callbacks.onRunBooleanQuery?.(val);
+    });
+
+    this.root.querySelector('[data-action="clear-query"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.callbacks.onClearBooleanQuery?.();
+    });
+
+    this.root.querySelectorAll('[data-pg-preset-q]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.callbacks.onRunBooleanQuery?.(btn.dataset.pgPresetQ);
+      });
+    });
+
+    // Bounded n = 4 Slices
+    this.root.querySelectorAll('[data-pg-slice4]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.callbacks.onSelectSlice4?.(btn.dataset.pgSlice4);
+      });
+    });
+
+    // Export JSON & Copy Deep-Link
+    this.root.querySelector('[data-action="export-grid-json"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.callbacks.onExportGalleryJSON?.();
+      this._exportNotice = '✓ Exported JSON';
+      this.render();
+      setTimeout(() => {
+        this._exportNotice = '';
+        if (this._mounted) this.render();
+      }, 2000);
+    });
+
+    this.root.querySelector('[data-action="copy-grid-link"]')?.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await copyTextToClipboard(window.location.href);
+      this._exportNotice = '✓ Link Copied!';
+      this.render();
+      setTimeout(() => {
+        this._exportNotice = '';
+        if (this._mounted) this.render();
+      }, 2000);
+    });
 
     // Overlay mode buttons
     this.root.querySelectorAll('[data-pg-overlay]').forEach((btn) => {

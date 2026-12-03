@@ -346,6 +346,34 @@ export function computeTertiaryNerveProfile(hg) {
     };
   }
 
+  // m >= 4 higher-order Nerve Complex N(H) classification (e.g. bounded n = 4 slices)
+  if (m >= 4) {
+    let tripleCount = 0;
+    for (let i = 0; i < m; i += 1) {
+      for (let j = i + 1; j < m; j += 1) {
+        for (let k = j + 1; k < m; k += 1) {
+          for (let c = 0; c < numV; c += 1) {
+            if (mat[i][c] && mat[j][c] && mat[k][c]) {
+              tripleCount += 1;
+              break;
+            }
+          }
+        }
+      }
+    }
+    const isHelly = hg.properties?.isHelly !== false;
+    return {
+      key: `nerve:${m}:${meetingPairs}:${tripleCount}:${isHelly ? 'H' : 'NH'}`,
+      shortLabel: `${m}E · ${isHelly ? 'Helly' : 'Non-Helly'} (${tripleCount} Δ²)`,
+      label: `${m}-Edge Nerve (${meetingPairs} pairs · ${tripleCount} filled 3-cores)`,
+      description: isHelly
+        ? 'Pairwise-intersecting subfamilies have non-empty common cores.'
+        : 'Contains a pairwise-intersecting subfamily with empty total intersection.',
+      hasTripleCore: tripleCount > 0,
+      meetingPairs,
+    };
+  }
+
   // m === 3 exact Nerve Complex N(H) classification
   if (meetingPairs === 3 && hasTripleCore) {
     return {
@@ -650,37 +678,134 @@ export function getCatalogRelationMeta(hgId) {
 }
 
 /**
+ * Returns pre-indexed relation metadata for catalog hypergraphs, OR computes
+ * exact on-the-fly relation metadata for custom / n = 4 slice hypergraphs so
+ * 3D Relation Overlays & Pin-and-Diff work uniformly across any gallery!
+ */
+function getOrComputeRelationMeta(hg) {
+  const cached = CATALOG_RELATIONS.byId.get(hg.id);
+  if (cached) return cached;
+
+  const binary = computeBinaryRelationProfile(hg);
+  const binHash = [...binary.key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0);
+  const binCol = GROUP_PALETTE[binHash % GROUP_PALETTE.length];
+  binary.color = binCol.css;
+  binary.colorHex = binCol.hex;
+
+  const tertiary = computeTertiaryNerveProfile(hg);
+  const tertHash = [...tertiary.key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0);
+  const tertCol = GROUP_PALETTE[tertHash % GROUP_PALETTE.length];
+  tertiary.color = tertCol.css;
+  tertiary.colorHex = tertCol.hex;
+
+  const overlapCoreSig = computeOverlapCoreSignature(hg);
+  let privateCount = 0;
+  let pairwiseCount = 0;
+  let tripleCount = 0;
+  for (let c = 0; c < hg.numVertices; c += 1) {
+    let deg = 0;
+    for (let r = 0; r < hg.numEdges; r += 1) {
+      if (hg.matrix[r]?.[c]) deg += 1;
+    }
+    if (deg === 1) privateCount += 1;
+    else if (deg === 2) pairwiseCount += 1;
+    else if (deg >= 3) tripleCount += 1;
+  }
+
+  return {
+    id: hg.id,
+    hg,
+    binary,
+    tertiary,
+    overlapCoreSig,
+    privateCount,
+    pairwiseCount,
+    tripleCount,
+    parents1: [],
+    children1: [],
+    parents2: [],
+    children2: [],
+    dualCatalogId: hg.dual?.catalogId || null,
+    dualSignature: hg.dual?.signature || null,
+    isSelfDual: Boolean(hg.properties?.isSelfDual),
+  };
+}
+
+/**
  * Projects exact kinship, 2-ary equivalence bundles, 3-ary nerve bundles, and H↔H* dual
- * pairs onto the subset `members` currently displayed in a 3D PropertyGallery grid.
+ * pairs onto ANY subset `members` (catalog, Boolean Query Sieve, or bounded n=4 slices).
  */
 export function buildGalleryRelationGraph(members) {
   const idxById = new Map();
-  members.forEach((hg, idx) => idxById.set(hg.id, idx));
+  const idxBySig = new Map();
+  const metaByIdx = new Array(members.length);
+  let hasNonCatalog = false;
+
+  members.forEach((hg, idx) => {
+    idxById.set(hg.id, idx);
+    if (hg.signature) idxBySig.set(hg.signature, idx);
+    const meta = getOrComputeRelationMeta(hg);
+    metaByIdx[idx] = meta;
+    if (!CATALOG_RELATIONS.byId.has(hg.id)) hasNonCatalog = true;
+  });
 
   const kinship1 = [];
-  for (const e of CATALOG_RELATIONS.kinshipEdges1) {
-    const childIdx = idxById.get(e.childId);
-    const parentIdx = idxById.get(e.parentId);
-    if (childIdx !== undefined && parentIdx !== undefined) {
-      kinship1.push({ ...e, childIdx, parentIdx });
-    }
-  }
-
   const kinship2 = [];
-  for (const e of CATALOG_RELATIONS.kinshipEdges2) {
-    const childIdx = idxById.get(e.childId);
-    const parentIdx = idxById.get(e.parentId);
-    if (childIdx !== undefined && parentIdx !== undefined) {
-      kinship2.push({ ...e, childIdx, parentIdx });
+
+  if (!hasNonCatalog) {
+    for (const e of CATALOG_RELATIONS.kinshipEdges1) {
+      const childIdx = idxById.get(e.childId);
+      const parentIdx = idxById.get(e.parentId);
+      if (childIdx !== undefined && parentIdx !== undefined) {
+        kinship1.push({ ...e, childIdx, parentIdx });
+      }
     }
+    for (const e of CATALOG_RELATIONS.kinshipEdges2) {
+      const childIdx = idxById.get(e.childId);
+      const parentIdx = idxById.get(e.parentId);
+      if (childIdx !== undefined && parentIdx !== undefined) {
+        kinship2.push({ ...e, childIdx, parentIdx });
+      }
+    }
+  } else {
+    // Dynamic ±1 vertex deletion kinship within custom / n=4 slice members
+    const seenEdge = new Set();
+    members.forEach((parent, parentIdx) => {
+      const m = parent.numEdges;
+      const v = parent.numVertices;
+      if (m === 0 || v <= 1 || m > 6) return;
+      for (let c = 0; c < v; c += 1) {
+        const sub = deleteColumnsEdgePreserving(parent.matrix, new Set([c]));
+        if (!sub) continue;
+        const sig = canonicalSignature(sub).signature;
+        const childIdx = idxBySig.get(sig);
+        if (childIdx === undefined || childIdx === parentIdx) continue;
+        const key = `${childIdx}->${parentIdx}`;
+        if (seenEdge.has(key)) continue;
+        seenEdge.add(key);
+        const region = classifyColumnRegion(parent.matrix, c);
+        kinship1.push({
+          childId: members[childIdx].id,
+          parentId: parent.id,
+          childIdx,
+          parentIdx,
+          step: 1,
+          parentDiffCols: [c],
+          regions: [region],
+          primaryRegion: region,
+          sameBinary: metaByIdx[childIdx].binary.key === metaByIdx[parentIdx].binary.key,
+          sameTertiary: metaByIdx[childIdx].tertiary.key === metaByIdx[parentIdx].tertiary.key,
+        });
+      }
+    });
   }
 
-  // Group cells by exact 2-ary binary profile
+  // Group cells by exact 2-ary binary profile & 3-ary nerve profile
   const binMap = new Map();
   const tertMap = new Map();
 
   members.forEach((hg, idx) => {
-    const meta = CATALOG_RELATIONS.byId.get(hg.id);
+    const meta = metaByIdx[idx];
     if (!meta) return;
 
     if (!binMap.has(meta.binary.key)) {
@@ -713,32 +838,38 @@ export function buildGalleryRelationGraph(members) {
   const seenDualPair = new Set();
 
   members.forEach((hg, idx) => {
-    const meta = CATALOG_RELATIONS.byId.get(hg.id);
+    const meta = metaByIdx[idx];
     if (!meta) return;
     if (meta.isSelfDual) {
       selfDualIndices.push(idx);
       return;
     }
-    if (meta.dualCatalogId) {
-      const otherIdx = idxById.get(meta.dualCatalogId);
-      if (otherIdx !== undefined && otherIdx !== idx) {
-        const pairKey = idx < otherIdx ? `${idx}-${otherIdx}` : `${otherIdx}-${idx}`;
-        if (!seenDualPair.has(pairKey)) {
-          seenDualPair.add(pairKey);
-          dualPairs.push({
-            aIdx: Math.min(idx, otherIdx),
-            bIdx: Math.max(idx, otherIdx),
-          });
-        }
+    const otherIdx = meta.dualCatalogId
+      ? idxById.get(meta.dualCatalogId)
+      : meta.dualSignature
+      ? idxBySig.get(meta.dualSignature)
+      : undefined;
+    if (otherIdx !== undefined && otherIdx !== idx) {
+      const pairKey = idx < otherIdx ? `${idx}-${otherIdx}` : `${otherIdx}-${idx}`;
+      if (!seenDualPair.has(pairKey)) {
+        seenDualPair.add(pairKey);
+        dualPairs.push({
+          aIdx: Math.min(idx, otherIdx),
+          bIdx: Math.max(idx, otherIdx),
+        });
       }
     }
   });
 
   const cellMeta = members.map((hg, idx) => {
-    const meta = CATALOG_RELATIONS.byId.get(hg.id);
+    const meta = metaByIdx[idx];
     const dualIdx =
-      meta?.dualCatalogId && !meta.isSelfDual
-        ? (idxById.get(meta.dualCatalogId) ?? -1)
+      !meta?.isSelfDual
+        ? meta?.dualCatalogId
+          ? (idxById.get(meta.dualCatalogId) ?? -1)
+          : meta?.dualSignature
+          ? (idxBySig.get(meta.dualSignature) ?? -1)
+          : -1
         : -1;
     return {
       index: idx,
@@ -769,13 +900,13 @@ export function buildGalleryRelationGraph(members) {
 
 /**
  * Exact Pin-and-Diff comparison between pinned reference hypergraph A and target B.
- * Returns human-readable confirmation plus exact vertex indices to pulse on 3D models.
+ * Works on both catalog entries and arbitrary n=4 / custom hypergraphs.
  */
 export function compareHypergraphs(hgA, hgB) {
   if (!hgA || !hgB) return null;
 
-  const metaA = CATALOG_RELATIONS.byId.get(hgA.id);
-  const metaB = CATALOG_RELATIONS.byId.get(hgB.id);
+  const metaA = getOrComputeRelationMeta(hgA);
+  const metaB = getOrComputeRelationMeta(hgB);
   if (!metaA || !metaB) return null;
 
   const sameSpecimen = hgA.id === hgB.id;

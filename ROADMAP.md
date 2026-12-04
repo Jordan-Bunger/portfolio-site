@@ -74,13 +74,14 @@ Target: **1 hr/day deliverables** to finalize Week 1 launch polish across copy, 
   - Added `scheduler` (`03b · TRIGGER`, `Cloud Scheduler`, `Cron → Cloud Run Job`) as the 7th interactive 3D node in [`src/ui/VisitorsHUD.js`](src/ui/VisitorsHUD.js) and [`src/scenes/VisitorsScene.js`](src/scenes/VisitorsScene.js), wrapped in a 5th `Scheduled Trigger` emerald hyperedge with an animated trigger pulse spline into `consumer` (`7V · 5E`).
 - [x] **P0.3 — Public Living `ROADMAP.md` & Interactive Doc Index** *(completed locally)*
   - Published this living [`ROADMAP.md`](ROADMAP.md), created [`public/docs/index.html`](public/docs/index.html) (`/docs/`), and linked both from [`README.md`](README.md).
-- [ ] **P0.4 — Mobile & Touch QA Pass** *(1 hr deliverable)*
-  - Verify tap/drag raycasting vs. camera orbit on touch viewports (`390×844`, `768×1024`).
-  - Audit bottom-sheet HUD clearance against `GlobalNavDock` and `SpatialNavPrompts` across Home, About, Contact, Visitors, and Hypergraphs.
-  - Ensure ⌘K navigator trigger is touch-accessible without requiring a physical keyboard shortcut.
-- [ ] **P0.5 — UI Progressive-Disclosure Pass** *(1 hr deliverable)*
-  - Audit initial chrome density on first landing (keep secondary drawers collapsed by default on Hypergraph Workbench scenes while preserving one-click discovery).
-  - Verify clear visual hierarchy between 3D focal geometry, top-right controls, and contextual signposts across all 8 aesthetics.
+- [x] **P0.4 — Mobile & Touch QA Pass** *(completed locally)*
+  - Fixed touch-tap raycasting in [`src/SceneManager.js`](src/SceneManager.js), added touch drag thresholds + two-finger pinch-to-zoom + `pointercancel` cleanup in [`src/services/spacetimeControls.js`](src/services/spacetimeControls.js), and isolated glassmorphic HUD card touch scrolling (`touch-action: pan-y; overscroll-behavior: contain`) from canvas Orbit drags.
+  - Made Home 3D portal labels, `FavoriteQuasicrystal`, and scene portal pills tappable and viewport-clamped across narrow screens (`390×844`), tightened `GlobalNavDock` mobile spacing, and standardized bottom-sheet clearance across all 13 scenes.
+  - Added a dedicated touch-accessible `⌘K` Command Navigator button and responsive mobile `⋯` overflow menu to the top-right header strip.
+- [x] **P0.5 — UI Progressive-Disclosure Pass** *(completed locally)*
+  - Defaulted `SpatialNavPrompts` ("Next Trails") to collapsed across all viewports (symmetric bottom-right pill on desktop, floating popover on mobile/tablet) and collapsed `SpacetimeHUD`'s bottom-left quick bar to a 1-click desktop pill (hidden on mobile in favor of the top-right `[T]` drawer).
+  - Defaulted `HypergraphHUD`'s Researcher Workbench, Sound/Curves, Random Mode, Extremal Invariants, and Combinatorial Properties drawers to 1-click disclosure rows with inline summary chips, and added consistent 1-tap collapse toggles (auto-collapsed on mobile `<=860px`) across all Workbench & Scene HUDs.
+  - Hardened high-contrast styling and 3D canvas sprite ink overrides across all 8 aesthetics—especially **Drafting Light** (`atelier-light`) and **Risograph / E-Ink** (`risograph`).
 
 ---
 

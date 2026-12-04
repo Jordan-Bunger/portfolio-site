@@ -17,6 +17,8 @@
 .soundproof-panel {
   pointer-events: auto;
   width: min(350px, 34vw);
+  max-height: calc(100vh - 10.6rem);
+  overflow-y: auto;
   border-radius: 14px;
   border: 1px solid rgba(0, 180, 255, 0.36);
   background: rgba(8, 12, 26, 0.82);
@@ -30,6 +32,13 @@
   display: flex;
   flex-direction: column;
   gap: 0.72rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 180, 255, 0.35) transparent;
+}
+
+.soundproof-panel.is-collapsed {
+  padding: 0.52rem 0.75rem;
+  border-radius: 999px;
 }
 
 .sp-header {
@@ -164,14 +173,19 @@
   gap: 0.45rem;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 860px) {
   .soundproof-hud {
     align-items: center;
     justify-content: flex-end;
-    padding: 0 1rem 6.2rem;
+    padding: 0 0.75rem var(--hud-bottom-dock-safe, 5.5rem);
   }
 
   .soundproof-panel {
     width: min(460px, 100%);
+    max-height: min(44vh, 360px);
+  }
+
+  .soundproof-panel.is-collapsed {
+    width: min(360px, 100%);
   }
 }

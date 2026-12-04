@@ -26,10 +26,15 @@ export class ConjecturesHUD {
     this._mounted = false;
     this.state = null;
     this._copyNotice = '';
+    this.collapsed = window.innerWidth <= 860;
+    this._userToggledCollapse = false;
   }
 
   mount() {
     if (this._mounted) return;
+    if (!this._userToggledCollapse) {
+      this.collapsed = window.innerWidth <= 860;
+    }
     this.root = document.createElement('div');
     this.root.id = 'conjectures-hud';
     this.root.className = 'conjectures-hud';
@@ -79,7 +84,7 @@ export class ConjecturesHUD {
       return `
         <div class="conj-card">
           <div class="hg-row-between">
-            <span class="hg-eyebrow" style="color:#fbbf24;">Max Vertex Frequency</span>
+            <span class="hg-eyebrow hg-eyebrow--gold">Max Vertex Frequency</span>
             <span class="hg-word-chip">${evaluation.maxFrequencyRatioLabel} (${pct.toFixed(1)}%)</span>
           </div>
 
@@ -93,7 +98,7 @@ export class ConjecturesHUD {
             <div class="frankl-gauge__labels">
               <span>0.01 Gilmer</span>
               <span>0.38234 Bound</span>
-              <strong style="color:#fbbf24;">0.50 Target</strong>
+              <strong class="frankl-target-label">0.50 Target</strong>
             </div>
           </div>
 
@@ -286,19 +291,24 @@ export class ConjecturesHUD {
     ).join('');
 
     this.root.innerHTML = `
-      <aside class="conjectures-panel" aria-label="Open Problems and Conjectures Lab">
+      <aside class="conjectures-panel ${this.collapsed ? 'is-collapsed' : ''}" aria-label="Open Problems and Conjectures Lab">
         <div class="hg-row-between">
-          <div>
-            <span class="hg-eyebrow" style="color:${activeTab.accent};">COUNTEREXAMPLE SIEVE</span>
+          <div class="hg-title-group">
+            <span class="hg-eyebrow hg-eyebrow--gold">COUNTEREXAMPLE SIEVE</span>
             <h2 class="hg-title">${activeTab.title}</h2>
           </div>
+          <button type="button" class="hypergraph-mini-btn" data-action="toggle-collapse" aria-expanded="${String(!this.collapsed)}" title="${this.collapsed ? 'Expand Lab' : 'Collapse Lab'}">${this.collapsed ? '+' : '−'}</button>
         </div>
 
+        ${
+          this.collapsed
+            ? ''
+            : `
         <div class="conj-tabs">${tabBtns}</div>
         <p class="conj-statement">${activeTab.statement}</p>
 
         <div class="hg-section">
-          <span class="hg-eyebrow" style="color:#94a3b8;">Extremal Benchmarks (Click to Load)</span>
+          <span class="hg-eyebrow hg-eyebrow--muted">Extremal Benchmarks (Click to Load)</span>
           <div class="conj-bench-grid">${benchBtns}</div>
         </div>
 
@@ -333,9 +343,17 @@ export class ConjecturesHUD {
           <button type="button" class="hg-btn hg-btn--cyan" data-action="open-enc">Inspect in Encyclopedia &rarr;</button>
           <button type="button" class="hg-btn hg-btn--violet" data-action="open-proofs">Visual Proofs &rarr;</button>
           <button type="button" class="hg-btn hg-btn--full" data-action="copy-link">${this._copyNotice || 'Copy Canonical Deep-Link'}</button>
-        </div>
+        </div>`
+        }
       </aside>
     `;
+
+    this.root.querySelector('[data-action="toggle-collapse"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._userToggledCollapse = true;
+      this.collapsed = !this.collapsed;
+      this.render();
+    });
 
     this.root.querySelectorAll('[data-conj-tab]').forEach((btn) => {
       btn.addEventListener('click', (e) => {

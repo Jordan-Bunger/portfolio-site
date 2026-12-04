@@ -32,6 +32,16 @@
   display: none !important;
 }
 
+@media (max-width: 720px) {
+  .aesthetic-popover {
+    top: 4.15rem;
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-height: calc(100vh - 9.8rem);
+  }
+}
+
 .aesthetic-popover__head {
   display: flex;
   align-items: center;
@@ -1360,4 +1370,385 @@
 :root[data-aesthetic='risograph'] .cmd-nav-plan-sub,
 :root[data-aesthetic='risograph'] .cmd-nav-mode-btn {
   color: #334e68;
+}
+
+/* ==========================================================================
+   P0.4 / P0.5 Comprehensive Contrast & Mobile Popover Overrides (All 8 Aesthetics)
+   ========================================================================== */
+
+:root[data-aesthetic='neon-mesh'] .hud-controls__secondary.is-open,
+:root[data-aesthetic='neon-mesh'] .spatial-nav-layer.is-popover-mode .spatial-nav-prompts {
+  background: rgba(2, 6, 14, 0.94);
+  border-color: rgba(0, 245, 255, 0.48);
+}
+
+:root[data-aesthetic='synthwave'] .hud-controls__secondary.is-open,
+:root[data-aesthetic='synthwave'] .spatial-nav-layer.is-popover-mode .spatial-nav-prompts {
+  background: rgba(16, 7, 38, 0.94);
+  border-color: rgba(255, 46, 151, 0.48);
+}
+
+:root[data-aesthetic='blueprint'] .hud-controls__secondary.is-open,
+:root[data-aesthetic='blueprint'] .spatial-nav-layer.is-popover-mode .spatial-nav-prompts {
+  background: rgba(8, 31, 56, 0.94);
+  border-color: rgba(234, 246, 255, 0.45);
+}
+
+:root[data-aesthetic='bioluminescent'] .hud-controls__secondary.is-open,
+:root[data-aesthetic='bioluminescent'] .spatial-nav-layer.is-popover-mode .spatial-nav-prompts {
+  background: rgba(3, 18, 24, 0.94);
+  border-color: rgba(0, 245, 160, 0.42);
+}
+
+:root[data-aesthetic='monochrome-noir'] .aesthetic-popover,
+:root[data-aesthetic='monochrome-noir'] .hud-controls__secondary.is-open {
+  filter: grayscale(1) contrast(1.06);
+}
+
+/* --- Drafting Light (atelier-light) High-Contrast Completeness --- */
+:root[data-aesthetic='atelier-light'] .hud-eyebrow {
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .hud-icon-btn--cmd {
+  color: #0369a1;
+  border-color: rgba(2, 132, 199, 0.42);
+}
+
+:root[data-aesthetic='atelier-light'] .hud-controls__secondary.is-open,
+:root[data-aesthetic='atelier-light'] .spatial-nav-layer.is-popover-mode .spatial-nav-prompts {
+  background: rgba(252, 250, 245, 0.96);
+  border-color: rgba(15, 23, 42, 0.2);
+  color: #0f172a;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
+}
+
+:root[data-aesthetic='atelier-light'] .spatial-nav-layer.is-popover-mode .spatial-nav-prompt {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+:root[data-aesthetic='atelier-light'] .hg-eyebrow { color: #be123c; }
+:root[data-aesthetic='atelier-light'] .hg-eyebrow--cyan { color: #0369a1; }
+:root[data-aesthetic='atelier-light'] .hg-eyebrow--gold { color: #b45309; }
+:root[data-aesthetic='atelier-light'] .hg-eyebrow--emerald { color: #047857; }
+:root[data-aesthetic='atelier-light'] .hg-eyebrow--violet { color: #6d28d9; }
+:root[data-aesthetic='atelier-light'] .hg-eyebrow--muted,
+:root[data-aesthetic='atelier-light'] .hg-muted-note,
+:root[data-aesthetic='atelier-light'] .hg-workbench-tag,
+:root[data-aesthetic='atelier-light'] .hg-export-label,
+:root[data-aesthetic='atelier-light'] .sp-caption,
+:root[data-aesthetic='atelier-light'] .st-hint,
+:root[data-aesthetic='atelier-light'] .st-slider-head,
+:root[data-aesthetic='atelier-light'] .gallery-vertex-btn__sub,
+:root[data-aesthetic='atelier-light'] .gallery-group-title,
+:root[data-aesthetic='atelier-light'] .history-panel__hint,
+:root[data-aesthetic='atelier-light'] .history-item__sub,
+:root[data-aesthetic='atelier-light'] .visitors-telemetry__label,
+:root[data-aesthetic='atelier-light'] .visitors-legend,
+:root[data-aesthetic='atelier-light'] .frankl-gauge__labels,
+:root[data-aesthetic='atelier-light'] .conj-frontier-table th {
+  color: #475569;
+}
+
+:root[data-aesthetic='atelier-light'] .hg-inline-code,
+:root[data-aesthetic='atelier-light'] .hg-prop-val,
+:root[data-aesthetic='atelier-light'] .st-telemetry strong,
+:root[data-aesthetic='atelier-light'] .ach-card__mini-bar,
+:root[data-aesthetic='atelier-light'] .cmd-nav-plan-tool {
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .hg-prop-val--true,
+:root[data-aesthetic='atelier-light'] .ops-operand-tag,
+:root[data-aesthetic='atelier-light'] .pg-sieve-toggle,
+:root[data-aesthetic='atelier-light'] .pg-hint-badge,
+:root[data-aesthetic='atelier-light'] .pg-grid-lock-tag,
+:root[data-aesthetic='atelier-light'] .pg-check.is-yes {
+  color: #047857;
+}
+
+:root[data-aesthetic='atelier-light'] .hg-prop-val--false,
+:root[data-aesthetic='atelier-light'] .pg-sieve-error {
+  color: #be123c;
+}
+
+:root[data-aesthetic='atelier-light'] .pg-check.is-core { color: #0369a1; }
+:root[data-aesthetic='atelier-light'] .pg-check.is-dual { color: #6d28d9; }
+:root[data-aesthetic='atelier-light'] .pg-check { color: #475569; border-color: rgba(15, 23, 42, 0.22); }
+
+:root[data-aesthetic='atelier-light'] .hg-disclosure-strip,
+:root[data-aesthetic='atelier-light'] .hg-random-drawer,
+:root[data-aesthetic='atelier-light'] .hg-checkbox-row--card,
+:root[data-aesthetic='atelier-light'] .favorite-card,
+:root[data-aesthetic='atelier-light'] .history-item__btn,
+:root[data-aesthetic='atelier-light'] .visitors-partition-card,
+:root[data-aesthetic='atelier-light'] .visitors-metrics-row,
+:root[data-aesthetic='atelier-light'] .visitors-scene-pill {
+  background: rgba(241, 237, 229, 0.88);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .favorite-card__name,
+:root[data-aesthetic='atelier-light'] .hypergraph-collapsed-summary,
+:root[data-aesthetic='atelier-light'] .hg-workbench-toggle--muted {
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .hg-dropzone {
+  background: rgba(2, 132, 199, 0.08);
+  border-color: rgba(2, 132, 199, 0.45);
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .hg-feedback--success,
+:root[data-aesthetic='atelier-light'] .hg-export-feedback,
+:root[data-aesthetic='atelier-light'] .cmd-nav-status.is-ok {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(4, 120, 87, 0.45);
+  color: #065f46;
+}
+
+:root[data-aesthetic='atelier-light'] .hg-feedback--hint,
+:root[data-aesthetic='atelier-light'] .ops-placeholder-banner,
+:root[data-aesthetic='atelier-light'] .cmd-nav-trace-pill {
+  background: rgba(217, 119, 6, 0.14);
+  border-color: rgba(180, 83, 9, 0.45);
+  color: #92400e;
+}
+
+:root[data-aesthetic='atelier-light'] .cmd-nav-status.is-err {
+  background: rgba(225, 29, 72, 0.12);
+  border-color: rgba(190, 18, 60, 0.45);
+  color: #9f1239;
+}
+
+:root[data-aesthetic='atelier-light'] .sp-badge {
+  background: rgba(225, 29, 72, 0.12);
+  border-color: rgba(190, 18, 60, 0.45);
+  color: #9f1239;
+}
+
+:root[data-aesthetic='atelier-light'] .sp-badge.is-dual {
+  background: rgba(2, 132, 199, 0.14);
+  border-color: rgba(3, 105, 161, 0.5);
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .sp-sym--one.is-row-active {
+  background: #e11d48;
+  color: #ffffff;
+}
+
+:root[data-aesthetic='atelier-light'] .history-panel__eyebrow { color: #6d28d9; }
+:root[data-aesthetic='atelier-light'] .history-panel__badge,
+:root[data-aesthetic='atelier-light'] .history-item__tag {
+  background: rgba(109, 40, 217, 0.1);
+  border-color: rgba(109, 40, 217, 0.32);
+  color: #5b21b6;
+}
+
+:root[data-aesthetic='atelier-light'] .visitors-telemetry__collapse-btn,
+:root[data-aesthetic='atelier-light'] .st-close-btn,
+:root[data-aesthetic='atelier-light'] .cmd-nav-close {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.2);
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .visitors-telemetry__pill-eps,
+:root[data-aesthetic='atelier-light'] .visitors-telemetry__phase,
+:root[data-aesthetic='atelier-light'] .visitors-partition-card__id {
+  color: #334155;
+}
+
+:root[data-aesthetic='atelier-light'] .frankl-gauge__track {
+  background: rgba(15, 23, 42, 0.12);
+  border-color: rgba(15, 23, 42, 0.24);
+}
+
+:root[data-aesthetic='atelier-light'] .frankl-target-label,
+:root[data-aesthetic='atelier-light'] .conj-frontier-table tr.is-current-k {
+  color: #92400e;
+}
+
+:root[data-aesthetic='atelier-light'] .ach-card__tier,
+:root[data-aesthetic='atelier-light'] .cmd-nav-kbd {
+  background: rgba(15, 23, 42, 0.07);
+  border-color: rgba(15, 23, 42, 0.2);
+  color: #334155;
+}
+
+:root[data-aesthetic='atelier-light'] .ach-card.is-unlocked .ach-card__icon {
+  color: #b45309;
+}
+
+:root[data-aesthetic='atelier-light'] .cmd-nav-byok-btn {
+  background: rgba(109, 40, 217, 0.12);
+  border-color: rgba(109, 40, 217, 0.45);
+  color: #5b21b6;
+}
+
+/* --- Risograph / E-Ink (risograph) High-Contrast Completeness --- */
+:root[data-aesthetic='risograph'] .hud-eyebrow {
+  color: #c1121f;
+}
+
+:root[data-aesthetic='risograph'] .hud-icon-btn--cmd {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .hud-controls__secondary.is-open,
+:root[data-aesthetic='risograph'] .spatial-nav-layer.is-popover-mode .spatial-nav-prompts {
+  background: #faf7ef;
+  border: 1.5px solid #1d3557;
+  color: #1d3557;
+  backdrop-filter: none;
+  box-shadow: 4px 4px 0 rgba(29, 53, 87, 0.24);
+}
+
+:root[data-aesthetic='risograph'] .spatial-nav-layer.is-popover-mode .spatial-nav-prompt {
+  background: #f5f1e6;
+}
+
+:root[data-aesthetic='risograph'] .hg-eyebrow--cyan,
+:root[data-aesthetic='risograph'] .hg-eyebrow--violet,
+:root[data-aesthetic='risograph'] .hg-eyebrow--emerald,
+:root[data-aesthetic='risograph'] .hg-eyebrow--gold {
+  color: #c1121f;
+}
+
+:root[data-aesthetic='risograph'] .hg-eyebrow--muted,
+:root[data-aesthetic='risograph'] .hg-muted-note,
+:root[data-aesthetic='risograph'] .hg-workbench-tag,
+:root[data-aesthetic='risograph'] .hg-export-label,
+:root[data-aesthetic='risograph'] .sp-caption,
+:root[data-aesthetic='risograph'] .st-hint,
+:root[data-aesthetic='risograph'] .st-slider-head,
+:root[data-aesthetic='risograph'] .gallery-vertex-btn__sub,
+:root[data-aesthetic='risograph'] .gallery-group-title,
+:root[data-aesthetic='risograph'] .history-panel__hint,
+:root[data-aesthetic='risograph'] .history-item__sub,
+:root[data-aesthetic='risograph'] .visitors-telemetry__label,
+:root[data-aesthetic='risograph'] .visitors-legend,
+:root[data-aesthetic='risograph'] .frankl-gauge__labels,
+:root[data-aesthetic='risograph'] .conj-frontier-table th {
+  color: #334e68;
+}
+
+:root[data-aesthetic='risograph'] .hg-inline-code,
+:root[data-aesthetic='risograph'] .hg-prop-val,
+:root[data-aesthetic='risograph'] .st-telemetry strong,
+:root[data-aesthetic='risograph'] .ach-card__mini-bar,
+:root[data-aesthetic='risograph'] .cmd-nav-plan-tool,
+:root[data-aesthetic='risograph'] .ops-operand-tag,
+:root[data-aesthetic='risograph'] .pg-sieve-toggle,
+:root[data-aesthetic='risograph'] .pg-hint-badge,
+:root[data-aesthetic='risograph'] .pg-grid-lock-tag {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .hg-prop-val--true,
+:root[data-aesthetic='risograph'] .pg-check.is-yes { color: #1b4332; }
+
+:root[data-aesthetic='risograph'] .hg-prop-val--false,
+:root[data-aesthetic='risograph'] .pg-sieve-error,
+:root[data-aesthetic='risograph'] .frankl-target-label,
+:root[data-aesthetic='risograph'] .conj-frontier-table tr.is-current-k {
+  color: #c1121f;
+}
+
+:root[data-aesthetic='risograph'] .pg-check { color: #1d3557; border-color: rgba(29, 53, 87, 0.45); }
+
+:root[data-aesthetic='risograph'] .hg-disclosure-strip,
+:root[data-aesthetic='risograph'] .hg-random-drawer,
+:root[data-aesthetic='risograph'] .hg-checkbox-row--card,
+:root[data-aesthetic='risograph'] .favorite-card,
+:root[data-aesthetic='risograph'] .history-item__btn,
+:root[data-aesthetic='risograph'] .visitors-partition-card,
+:root[data-aesthetic='risograph'] .visitors-metrics-row,
+:root[data-aesthetic='risograph'] .visitors-scene-pill {
+  background: #efeadd;
+  border: 1px solid rgba(29, 53, 87, 0.42);
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .favorite-card__name,
+:root[data-aesthetic='risograph'] .hypergraph-collapsed-summary,
+:root[data-aesthetic='risograph'] .hg-workbench-toggle--muted {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .hg-dropzone {
+  background: #efeadd;
+  border: 1.5px dashed #1d3557;
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .hg-feedback--success,
+:root[data-aesthetic='risograph'] .hg-export-feedback,
+:root[data-aesthetic='risograph'] .cmd-nav-status.is-ok,
+:root[data-aesthetic='risograph'] .hg-feedback--hint,
+:root[data-aesthetic='risograph'] .ops-placeholder-banner,
+:root[data-aesthetic='risograph'] .cmd-nav-trace-pill,
+:root[data-aesthetic='risograph'] .cmd-nav-status.is-err {
+  background: #faf7ef;
+  border: 1.5px solid #1d3557;
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .sp-badge,
+:root[data-aesthetic='risograph'] .sp-badge.is-dual {
+  background: #efeadd;
+  border: 1.5px solid #1d3557;
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .sp-sym--one.is-row-active {
+  background: #e63946;
+  color: #faf7ef;
+}
+
+:root[data-aesthetic='risograph'] .history-panel__eyebrow { color: #c1121f; }
+:root[data-aesthetic='risograph'] .history-panel__badge,
+:root[data-aesthetic='risograph'] .history-item__tag {
+  background: #efeadd;
+  border: 1px solid #1d3557;
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .visitors-telemetry__collapse-btn,
+:root[data-aesthetic='risograph'] .st-close-btn,
+:root[data-aesthetic='risograph'] .cmd-nav-close {
+  background: #f5f1e6;
+  border: 1.5px solid #1d3557;
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .visitors-telemetry__pill-eps,
+:root[data-aesthetic='risograph'] .visitors-telemetry__phase,
+:root[data-aesthetic='risograph'] .visitors-partition-card__id {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .frankl-gauge__track {
+  background: #efeadd;
+  border: 1px solid #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .ach-card__tier,
+:root[data-aesthetic='risograph'] .cmd-nav-kbd {
+  background: #efeadd;
+  border: 1px solid rgba(29, 53, 87, 0.45);
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .ach-card.is-unlocked .ach-card__icon {
+  color: #c1121f;
+}
+
+:root[data-aesthetic='risograph'] .cmd-nav-byok-btn {
+  background: #e63946;
+  border-color: #1d3557;
+  color: #faf7ef;
 }

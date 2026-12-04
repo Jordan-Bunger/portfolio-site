@@ -39,10 +39,15 @@ export class HypergraphOpsHUD {
     this.state = null;
     this.isPlaying = false;
     this._unsubAudio = null;
+    this.collapsed = window.innerWidth <= 860;
+    this._userToggledCollapse = false;
   }
 
   mount() {
     if (this._mounted) return;
+    if (!this._userToggledCollapse) {
+      this.collapsed = window.innerWidth <= 860;
+    }
     this.root = document.createElement('div');
     this.root.id = 'ops-hud';
     this.root.className = 'ops-hud';
@@ -122,15 +127,22 @@ export class HypergraphOpsHUD {
       `;
 
     this.root.innerHTML = `
-      <aside class="ops-panel" aria-label="Hypergraph Operations Engine">
+      <aside class="ops-panel ${this.collapsed ? 'is-collapsed' : ''}" aria-label="Hypergraph Operations Engine">
         <div class="hg-row-between">
-          <div>
-            <span class="hg-eyebrow" style="color:#34d399;">COMBINATORIAL ALGEBRA</span>
+          <div class="hg-title-group">
+            <span class="hg-eyebrow hg-eyebrow--emerald">COMBINATORIAL ALGEBRA</span>
             <h2 class="hg-title">Hypergraph Operations</h2>
           </div>
-          <span class="hg-word-chip">${op.symbol}</span>
+          <div class="hg-stepper">
+            <span class="hg-word-chip">${op.symbol}</span>
+            <button type="button" class="hypergraph-mini-btn" data-action="toggle-collapse" aria-expanded="${String(!this.collapsed)}" title="${this.collapsed ? 'Expand Panel' : 'Collapse Panel'}">${this.collapsed ? '+' : '−'}</button>
+          </div>
         </div>
 
+        ${
+          this.collapsed
+            ? ''
+            : `
         <div class="hg-actions-grid">
           <button type="button" class="hg-btn ${!isUnary ? 'hg-btn--cyan is-active' : ''}" data-op-mode="binary">Binary (2–4 H)</button>
           <button type="button" class="hg-btn ${isUnary ? 'hg-btn--gold is-active' : ''}" data-op-mode="unary">Unary (Tr · min · Cl∪)</button>
@@ -143,12 +155,12 @@ export class HypergraphOpsHUD {
 
         <div class="ops-formula-box">
           <strong>${op.formula}</strong><br/>
-          <span style="color:#94a3b8;">${op.description}</span>
+          <span class="hg-muted-note">${op.description}</span>
         </div>
 
         <div class="hg-section">
           <div class="hg-row-between">
-            <span class="hg-eyebrow" style="color:#94a3b8;">${isUnary ? 'Input Hypergraph H' : `Operands (${operands.length} combined left-to-right)`}</span>
+            <span class="hg-eyebrow hg-eyebrow--muted">${isUnary ? 'Input Hypergraph H' : `Operands (${operands.length} combined left-to-right)`}</span>
             ${
               !isUnary && operands.length < 4
                 ? `<button type="button" class="hg-pill is-active" data-action="add-operand">+ Add H${operands.length + 1}</button>`
@@ -180,9 +192,17 @@ export class HypergraphOpsHUD {
           <button type="button" class="hg-btn" data-action="open-loom">
             Acoustic Loom &rarr;
           </button>
-        </div>
+        </div>`
+        }
       </aside>
     `;
+
+    this.root.querySelector('[data-action="toggle-collapse"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._userToggledCollapse = true;
+      this.collapsed = !this.collapsed;
+      this.render();
+    });
 
     this.root.querySelectorAll('[data-op-mode]').forEach((btn) => {
       btn.addEventListener('click', (e) => {

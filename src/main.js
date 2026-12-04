@@ -149,6 +149,7 @@ favoritesScene.onNavigate = navigate;
 
 sceneManager.setHomeScene(homeScene);
 sceneManager.setHistoryScene(historyScene);
+homeScene.onNavigate = navigate;
 
 // Infinite Droste fractal self-portal completion hook (honors 'preserve' vs 'reset' loop origin mode!)
 homeScene.onRecursiveDiveComplete = ({ resetCamera = false } = {}) => {

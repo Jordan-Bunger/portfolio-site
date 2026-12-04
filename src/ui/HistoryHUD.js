@@ -7,34 +7,57 @@ export class HistoryHUD {
     this.listEl = null;
     this.countEl = null;
     this._mounted = false;
+    this.collapsed = window.innerWidth <= 860;
+    this._userToggledCollapse = false;
     this._cleanupFns = [];
   }
 
   mount() {
     if (this._mounted) return;
+    if (!this._userToggledCollapse) {
+      this.collapsed = window.innerWidth <= 860;
+    }
     this.root = document.createElement('div');
     this.root.id = 'history-hud';
     this.root.className = 'history-hud';
 
     this.root.innerHTML = `
-      <aside class="history-panel" aria-label="Navigation History Timeline">
+      <aside class="history-panel ${this.collapsed ? 'is-collapsed' : ''}" data-history-panel aria-label="Navigation History Timeline">
         <div class="history-panel__header">
           <div>
             <span class="history-panel__eyebrow">SESSION GRAPH</span>
             <h2 class="history-panel__title">Navigation History</h2>
           </div>
-          <span class="history-panel__badge" data-count>0 steps</span>
+          <div class="hg-stepper">
+            <span class="history-panel__badge" data-count>0 steps</span>
+            <button type="button" class="hypergraph-mini-btn" data-action="toggle-collapse" aria-expanded="${String(!this.collapsed)}" title="${this.collapsed ? 'Expand History' : 'Collapse History'}">${this.collapsed ? '+' : '−'}</button>
+          </div>
         </div>
-        <p class="history-panel__hint">
+        <p class="history-panel__hint" data-history-hint ${this.collapsed ? 'hidden' : ''}>
           Click any 3D breadcrumb node or timeline entry to jump directly to that exact scene &amp; hypergraph state.
         </p>
-        <ol class="history-panel__list" data-list></ol>
+        <ol class="history-panel__list" data-list ${this.collapsed ? 'hidden' : ''}></ol>
       </aside>
     `;
 
     document.body.appendChild(this.root);
+    this.panelEl = this.root.querySelector('[data-history-panel]');
+    this.hintEl = this.root.querySelector('[data-history-hint]');
     this.listEl = this.root.querySelector('[data-list]');
     this.countEl = this.root.querySelector('[data-count]');
+    this.collapseBtn = this.root.querySelector('[data-action="toggle-collapse"]');
+    this.collapseBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._userToggledCollapse = true;
+      this.collapsed = !this.collapsed;
+      this.panelEl?.classList.toggle('is-collapsed', this.collapsed);
+      if (this.hintEl) this.hintEl.hidden = this.collapsed;
+      if (this.listEl) this.listEl.hidden = this.collapsed;
+      if (this.collapseBtn) {
+        this.collapseBtn.textContent = this.collapsed ? '+' : '−';
+        this.collapseBtn.setAttribute('aria-expanded', String(!this.collapsed));
+      }
+    });
     this._mounted = true;
   }
 

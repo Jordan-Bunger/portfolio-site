@@ -123,8 +123,8 @@
 }
 
 .vp-step-dot {
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: 1px solid rgba(148, 163, 184, 0.32);
   background: rgba(255, 255, 255, 0.05);
@@ -185,11 +185,22 @@
   margin-top: 0.14rem;
 }
 
-@media (max-width: 960px) {
+.visual-proofs-panel.is-collapsed {
+  padding: 0.56rem 0.78rem;
+  border-radius: 14px;
+}
+
+@media (max-width: 860px) {
   .visual-proofs-hud {
-    padding: 4.8rem 1rem 5.5rem;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 0.75rem var(--hud-bottom-dock-safe, 5.5rem);
   }
   .visual-proofs-panel {
-    width: min(360px, 92vw);
+    width: min(500px, 100%);
+    max-height: min(45vh, 360px);
+  }
+  .visual-proofs-panel.is-collapsed {
+    width: min(360px, 100%);
   }
 }

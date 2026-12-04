@@ -57,16 +57,29 @@ export class PropertyGalleryHUD {
     this.activeQuery = '';
     this.queryError = null;
     this._exportNotice = '';
+    this.collapsed = window.innerWidth <= 860;
+    this._userToggledCollapse = false;
+    this.sieveOpen = false;
+    this.slicesOpen = false;
   }
 
   mount() {
     if (this._mounted) return;
+    if (!this._userToggledCollapse) {
+      this.collapsed = window.innerWidth <= 860;
+    }
     this.root = document.createElement('div');
     this.root.id = 'property-gallery-hud';
     this.root.className = 'gallery-hud';
     document.body.appendChild(this.root);
     this._mounted = true;
     this.render();
+  }
+
+  openSieve() {
+    this.collapsed = false;
+    this.sieveOpen = true;
+    if (this._mounted) this.render();
   }
 
   setGallery(gallery, gridDims, overlayState = {}) {
@@ -84,8 +97,17 @@ export class PropertyGalleryHUD {
     }
     if (overlayState.hoveredHg !== undefined) this.hoveredHg = overlayState.hoveredHg;
     if (overlayState.diff !== undefined) this.diff = overlayState.diff;
-    if (overlayState.activeQuery !== undefined) this.activeQuery = overlayState.activeQuery;
-    if (overlayState.queryError !== undefined) this.queryError = overlayState.queryError;
+    if (overlayState.activeQuery !== undefined) {
+      this.activeQuery = overlayState.activeQuery;
+      if (this.activeQuery) this.sieveOpen = true;
+    }
+    if (overlayState.queryError !== undefined) {
+      this.queryError = overlayState.queryError;
+      if (this.queryError) this.sieveOpen = true;
+    }
+    if (gallery?.id?.startsWith?.('n4-')) {
+      this.slicesOpen = true;
+    }
     if (this._mounted) this.render();
   }
 
@@ -318,34 +340,44 @@ export class PropertyGalleryHUD {
     ).join('');
 
     this.root.innerHTML = `
-      <aside class="gallery-panel" aria-label="3D Property Grid Gallery">
+      <aside class="gallery-panel ${this.collapsed ? 'is-collapsed' : ''}" aria-label="3D Property Grid Gallery">
         <div class="hg-row-between">
-          <div>
-            <span class="hg-eyebrow" style="color:${g.accent};">${g.group.toUpperCase()}</span>
+          <div class="hg-title-group">
+            <span class="hg-eyebrow hg-eyebrow--cyan">${g.group.toUpperCase()}</span>
             <h2 class="hg-title">${g.title}</h2>
           </div>
-          <span class="hg-word-chip">${g.members.length} H</span>
+          <div class="hg-stepper">
+            <span class="hg-word-chip">${g.members.length} H</span>
+            <button type="button" class="hypergraph-mini-btn" data-action="toggle-collapse" aria-expanded="${String(!this.collapsed)}" title="${this.collapsed ? 'Expand Panel' : 'Collapse Panel'}">${this.collapsed ? '+' : '−'}</button>
+          </div>
         </div>
 
+        ${
+          this.collapsed
+            ? ''
+            : `
         <div class="pg-sieve-box">
-          <div class="pg-overlay-box__header">
-            <span class="gallery-group-title" style="margin:0;">Compound Boolean Query Sieve</span>
-            ${this.activeQuery ? `<button type="button" class="pg-mini-btn" data-action="clear-query">Reset</button>` : ''}
+          <button type="button" class="hg-workbench-toggle pg-sieve-toggle" data-action="toggle-sieve" aria-expanded="${String(this.sieveOpen)}">
+            <span>${this.sieveOpen ? '▾' : '▸'} Boolean Query Sieve</span>
+            <span class="hg-workbench-tag">${this.activeQuery ? 'Active' : 'Filter 3D Lattice'}</span>
+          </button>
+          <div class="pg-sieve-body" ${this.sieveOpen ? '' : 'hidden'}>
+            <form class="pg-sieve-form" data-sieve-form>
+              <input
+                id="pg-boolean-query-input"
+                class="pg-sieve-input"
+                type="text"
+                placeholder="e.g. Helly AND NOT Linear AND (tau > nu)"
+                value="${(this.activeQuery || '').replace(/"/g, '&quot;')}"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="submit" class="pg-mini-btn is-active">Run</button>
+              ${this.activeQuery ? `<button type="button" class="pg-mini-btn" data-action="clear-query">Reset</button>` : ''}
+            </form>
+            ${this.queryError ? `<div class="pg-sieve-error">${this.queryError}</div>` : ''}
+            <div class="gallery-prop-chips">${presetQueryChips}</div>
           </div>
-          <form class="pg-sieve-form" data-sieve-form>
-            <input
-              id="pg-boolean-query-input"
-              class="pg-sieve-input"
-              type="text"
-              placeholder="e.g. Helly AND NOT Linear AND (tau > nu)"
-              value="${(this.activeQuery || '').replace(/"/g, '&quot;')}"
-              autocomplete="off"
-              spellcheck="false"
-            />
-            <button type="submit" class="pg-mini-btn is-active">Run</button>
-          </form>
-          ${this.queryError ? `<div class="pg-sieve-error">${this.queryError}</div>` : ''}
-          <div class="gallery-prop-chips">${presetQueryChips}</div>
         </div>
 
         <div class="pg-overlay-box">
@@ -367,16 +399,45 @@ export class PropertyGalleryHUD {
         </div>
 
         <div class="hg-algo-meta"><strong>Algorithm:</strong> ${g.algorithm}</div>
-        <p style="margin:0;font-size:0.71rem;color:#94a3b8;line-height:1.38;">${g.description}</p>
+        <p class="hg-muted-note">${g.description}</p>
 
-        <div class="hg-section">
-          <span class="gallery-group-title">Bounded n = 4 Slices (On-Demand)</span>
-          <div class="gallery-prop-chips">${n4Chips}</div>
-        </div>
-
-        ${sectionsHtml}
+        <div class="hg-disclosure-strip">
+          <button type="button" class="hg-workbench-toggle hg-workbench-toggle--muted" data-action="toggle-slices" aria-expanded="${String(this.slicesOpen)}">
+            <span>${this.slicesOpen ? '▾' : '▸'} Bounded n = 4 Slices &amp; Catalog Grids</span>
+            <span class="hg-workbench-tag">${N4_SLICE_DEFS.length} Slices</span>
+          </button>
+          <div class="hg-workbench-body" ${this.slicesOpen ? '' : 'hidden'}>
+            <div class="hg-section">
+              <span class="gallery-group-title">Bounded n = 4 Slices (On-Demand)</span>
+              <div class="gallery-prop-chips">${n4Chips}</div>
+            </div>
+            ${sectionsHtml}
+          </div>
+        </div>`
+        }
       </aside>
     `;
+
+    this.root.querySelector('[data-action="toggle-collapse"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._userToggledCollapse = true;
+      this.collapsed = !this.collapsed;
+      this.render();
+    });
+
+    this.root.querySelector('[data-action="toggle-sieve"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.sieveOpen = !this.sieveOpen;
+      this.render();
+    });
+
+    this.root.querySelector('[data-action="toggle-slices"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.slicesOpen = !this.slicesOpen;
+      this.render();
+    });
+
+    if (this.collapsed) return;
 
     this._renderHoverCard();
 

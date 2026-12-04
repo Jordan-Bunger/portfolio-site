@@ -183,10 +183,18 @@ export class SoundProofScene {
     this.portalGroup.visible = false;
     this.scene.add(this.portalGroup);
 
-    this.portalLabelEl = document.createElement('div');
+    this.portalLabelEl = document.createElement('button');
+    this.portalLabelEl.type = 'button';
     this.portalLabelEl.className = 'scene-portal-label scene-portal-label--hg';
     this.portalLabelEl.textContent = '← HYPERGRAPH';
     this.portalLabelEl.hidden = true;
+    this.portalLabelEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.portalLabelEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      audioEngine.unlock();
+      audioEngine.playNote(NOTE_FREQUENCIES.PORTAL, { fromGesture: true });
+      this._flyToHypergraph(this.onNavigate);
+    });
     document.body.appendChild(this.portalLabelEl);
 
     this._portalHovered = false;
@@ -775,8 +783,14 @@ export class SoundProofScene {
       this.portalLabelEl.style.opacity = '0';
       return;
     }
-    const x = (this._projVec.x * 0.5 + 0.5) * window.innerWidth;
-    const y = (-this._projVec.y * 0.5 + 0.5) * window.innerHeight;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const margin = 10;
+    const halfW = Math.min(this.portalLabelEl.offsetWidth || 88, w * 0.44) * 0.5;
+    const rawX = (this._projVec.x * 0.5 + 0.5) * w;
+    const rawY = (-this._projVec.y * 0.5 + 0.5) * h;
+    const x = THREE.MathUtils.clamp(rawX, halfW + margin, w - halfW - margin);
+    const y = THREE.MathUtils.clamp(rawY, w <= 860 ? 114 : 92, h - (w <= 860 ? 164 : 96));
     this.portalLabelEl.style.opacity = '1';
     this.portalLabelEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, 0)`;
   }

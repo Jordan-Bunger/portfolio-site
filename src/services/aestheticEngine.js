@@ -465,6 +465,24 @@ export class AestheticEngine {
         return;
       }
 
+      // 3D Canvas Label Sprites (ensure pale labels read as crisp dark ink on Light / Risograph)
+      if (obj.isSprite && obj.material) {
+        const mat = obj.material;
+        if (!this._matBackup.has(mat)) {
+          this._matBackup.set(mat, {
+            color: mat.color ? mat.color.clone() : null,
+            opacity: mat.opacity,
+          });
+        }
+        const orig = this._matBackup.get(mat);
+        if (sh.darkenPaleLines && mat.color) {
+          mat.color.setHex(preset.id === 'risograph' ? 0x1d3557 : 0x0f172a);
+        } else if (orig.color && mat.color) {
+          mat.color.copy(orig.color);
+        }
+        return;
+      }
+
       // Meshes & Lines
       if ((obj.isMesh || obj.isLine || obj.isLineSegments) && obj.material) {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
@@ -546,6 +564,19 @@ export class AestheticEngine {
 
     threeScene.traverse((obj) => {
       if (obj.userData?.isAestheticDecor) return;
+      if (obj.isSprite && obj.material) {
+        const mat = obj.material;
+        if (!this._matBackup.has(mat)) {
+          this._matBackup.set(mat, {
+            color: mat.color ? mat.color.clone() : null,
+            opacity: mat.opacity,
+          });
+          if (sh.darkenPaleLines && mat.color) {
+            mat.color.setHex(preset.id === 'risograph' ? 0x1d3557 : 0x0f172a);
+          }
+        }
+        return;
+      }
       if (!obj.isMesh && !obj.isLine && !obj.isLineSegments) return;
       if (!obj.material) return;
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];

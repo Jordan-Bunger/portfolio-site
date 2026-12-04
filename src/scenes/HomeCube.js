@@ -147,6 +147,7 @@ export class HomeCube {
     this.recursionDepth = 0;
     this.recursiveLoopMode = 'preserve'; // 'preserve' (loop from current viewpoint) | 'reset' (canonical front reset)
     this.onRecursiveDiveComplete = null;
+    this.onNavigate = null;
     this._fractalAnimLayers = [];
     this._diveFade = 0; // 0 = idle, 0..1 during Droste fly-in
     this.recursiveHomePortal = this._buildRecursiveSelfPortal();
@@ -528,6 +529,7 @@ export class HomeCube {
     const makeHyperedgeCluster = ({
       id,
       label,
+      compactLabel = label,
       memberPortals,
       colorHex,
       emissiveHex,
@@ -583,6 +585,7 @@ export class HomeCube {
       this.clusterHyperedges.push({
         id,
         label,
+        compactLabel,
         memberPortals,
         group,
         shell,
@@ -601,6 +604,7 @@ export class HomeCube {
     makeHyperedgeCluster({
       id: 'projects',
       label: 'PROJECTS · { HYPERGRAPHS, VISITORS, THIS SITE ∞ }',
+      compactLabel: 'PROJECTS',
       memberPortals: [this.hypergraphsPortal, this.visitorsPortal, this.recursiveHomePortal],
       colorHex: 0x22d3ee,
       emissiveHex: 0x064e63,
@@ -613,12 +617,13 @@ export class HomeCube {
     makeHyperedgeCluster({
       id: 'profile',
       label: 'PROFILE · { ABOUT, CONTACT }',
+      compactLabel: 'PROFILE',
       memberPortals: [this.cube, this.icosa],
       colorHex: 0xc084fc,
       emissiveHex: 0x3b0764,
       baseOpacity: 0.065,
       radii: [2.52, 1.46, 1.38],
-      badgeWorldOffset: new THREE.Vector3(-1.35, -1.25, 0.2),
+      badgeWorldOffset: new THREE.Vector3(-1.35, 1.38, 0.15),
     });
   }
 
@@ -832,7 +837,10 @@ export class HomeCube {
 
     for (const portal of this.interactables) {
       const label = document.createElement('div');
-      label.className = `portal-label portal-label--${portal.userData.slug}`;
+      label.className = `portal-label portal-label--interactive portal-label--${portal.userData.slug}`;
+      label.setAttribute('role', 'button');
+      label.setAttribute('tabindex', '0');
+      label.setAttribute('aria-label', `Enter ${portal.userData.name}`);
 
       if (portal.userData.name === 'Visitors' && isLive) {
         label.innerHTML = `<span class="portal-label__live-dot" aria-hidden="true"></span><span>VISITORS &middot; LIVE</span>`;
@@ -842,6 +850,19 @@ export class HomeCube {
         label.textContent = portal.userData.name.toUpperCase();
       }
 
+      label.addEventListener('pointerdown', (e) => e.stopPropagation());
+      label.addEventListener('click', (e) => {
+        if (e.target.closest('[data-loop-mode-toggle]')) return;
+        e.stopPropagation();
+        this._enterPortal(portal, this.onNavigate);
+      });
+      label.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          this._enterPortal(portal, this.onNavigate);
+        }
+      });
+
       this.labelsLayer.appendChild(label);
       portal.userData.labelEl = label;
     }
@@ -849,7 +870,7 @@ export class HomeCube {
     for (const cluster of this.clusterHyperedges) {
       const badge = document.createElement('div');
       badge.className = `portal-label home-hyperedge-badge home-hyperedge-badge--${cluster.id}`;
-      badge.textContent = cluster.label;
+      badge.textContent = window.innerWidth <= 640 ? cluster.compactLabel : cluster.label;
       this.labelsLayer.appendChild(badge);
       cluster.badgeEl = badge;
     }
@@ -857,13 +878,25 @@ export class HomeCube {
     document.body.appendChild(this.labelsLayer);
   }
 
+  _syncClusterBadges() {
+    const isCompact = (this.viewportWidth || window.innerWidth) <= 640;
+    for (const cluster of this.clusterHyperedges) {
+      if (cluster.badgeEl) {
+        cluster.badgeEl.textContent = isCompact ? cluster.compactLabel : cluster.label;
+      }
+    }
+  }
+
   _syncVisitorsLabelMode() {
     const isLive = visitorStream.getTelemetry().mode === 'live';
+    const isCompact = (this.viewportWidth || window.innerWidth) <= 640;
     const labelEl = this.visitorsPortal?.userData?.labelEl;
     if (!labelEl) return;
 
     if (isLive) {
-      labelEl.innerHTML = `<span class="portal-label__live-dot" aria-hidden="true"></span><span>VISITORS &middot; LIVE</span>`;
+      labelEl.innerHTML = isCompact
+        ? `<span class="portal-label__live-dot" aria-hidden="true"></span><span>VISITORS</span>`
+        : `<span class="portal-label__live-dot" aria-hidden="true"></span><span>VISITORS &middot; LIVE</span>`;
     } else {
       labelEl.textContent = 'VISITORS';
     }
@@ -875,6 +908,7 @@ export class HomeCube {
     this.camera.updateMatrixWorld();
     const width = window.innerWidth;
     const height = window.innerHeight;
+    const margin = 10;
 
     for (const portal of this.interactables) {
       const labelEl = portal.userData.labelEl;
@@ -893,8 +927,11 @@ export class HomeCube {
         continue;
       }
 
-      const x = (this._projVec.x * 0.5 + 0.5) * width;
-      const y = (-this._projVec.y * 0.5 + 0.5) * height;
+      const rawX = (this._projVec.x * 0.5 + 0.5) * width;
+      const halfW = Math.min(labelEl.offsetWidth || 84, width * 0.45) * 0.5;
+      const x = THREE.MathUtils.clamp(rawX, halfW + margin, width - halfW - margin);
+      const rawY = (-this._projVec.y * 0.5 + 0.5) * height;
+      const y = THREE.MathUtils.clamp(rawY, 68, height - 92);
       labelEl.style.opacity = '1';
       labelEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, 0)`;
     }
@@ -907,8 +944,11 @@ export class HomeCube {
         el.style.opacity = '0';
         continue;
       }
-      const x = (this._projVec.x * 0.5 + 0.5) * width;
-      const y = (-this._projVec.y * 0.5 + 0.5) * height;
+      const rawX = (this._projVec.x * 0.5 + 0.5) * width;
+      const halfW = Math.min(el.offsetWidth || 96, width * 0.48) * 0.5;
+      const x = THREE.MathUtils.clamp(rawX, halfW + margin, width - halfW - margin);
+      const rawY = (-this._projVec.y * 0.5 + 0.5) * height;
+      const y = THREE.MathUtils.clamp(rawY, 72, height - 96);
       el.style.opacity = String((0.72 + cluster.energy * 0.28).toFixed(2));
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
     }
@@ -984,6 +1024,7 @@ export class HomeCube {
 
     this._syncVisitorsLabelMode();
     this._syncRecursiveLabel();
+    this._syncClusterBadges();
     this.labelsLayer.hidden = false;
     this.updateResponsiveFraming();
     this.visitorsScene?.setPreviewMode?.(true);
@@ -1008,6 +1049,9 @@ export class HomeCube {
     this.viewportHeight = Math.max(height, 1);
     this.camera.aspect = this.viewportWidth / this.viewportHeight;
     this.camera.updateProjectionMatrix();
+    this._syncVisitorsLabelMode();
+    this._syncRecursiveLabel();
+    this._syncClusterBadges();
     this.updateResponsiveFraming();
   }
 
@@ -1027,16 +1071,24 @@ export class HomeCube {
     const labelEl = this.recursiveHomePortal?.userData?.labelEl;
     if (!labelEl) return;
     const isPreserve = this.recursiveLoopMode === 'preserve';
-    const depthSuffix = this.recursionDepth > 0 ? ` &middot; DEPTH ${this.recursionDepth}` : '';
-    const modeLabel = isPreserve ? '&#x21BB; FROM HERE' : '&#x2316; RESET CAM';
+    const isCompact = (this.viewportWidth || window.innerWidth) <= 640;
+    const depthSuffix = this.recursionDepth > 0 ? (isCompact ? ` · D${this.recursionDepth}` : ` &middot; DEPTH ${this.recursionDepth}`) : '';
+    const siteName = isCompact ? 'THIS SITE' : 'JORDANBUNGER.INFO';
+    const modeLabel = isCompact
+      ? isPreserve
+        ? '&#x21BB;'
+        : '&#x2316;'
+      : isPreserve
+        ? '&#x21BB; FROM HERE'
+        : '&#x2316; RESET CAM';
     const modeTitle = isPreserve
       ? 'Loop starts & lands at your current camera angle — orbit/fly anywhere to move the loop origin! Click to switch to Reset Cam.'
       : 'Loop flies in and resets camera to Home front view. Click to switch to From-Here Viewpoint Loop.';
 
     labelEl.innerHTML = `
       <span class="portal-label__inf" aria-hidden="true">&infin;</span>
-      <span>JORDANBUNGER.INFO${depthSuffix}</span>
-      <button type="button" class="portal-loop-mode-btn ${isPreserve ? 'is-preserve' : ''}" data-loop-mode-toggle title="${modeTitle}">${modeLabel}</button>
+      <span>${siteName}${depthSuffix}</span>
+      <button type="button" class="portal-loop-mode-btn ${isPreserve ? 'is-preserve' : ''}" data-loop-mode-toggle title="${modeTitle}" aria-label="${isPreserve ? 'Switch loop mode to Reset Camera' : 'Switch loop mode to From Here'}">${modeLabel}</button>
     `;
 
     const toggleBtn = labelEl.querySelector('[data-loop-mode-toggle]');
@@ -1175,82 +1227,87 @@ export class HomeCube {
     });
   }
 
+  _enterPortal(clickedObj, navigate) {
+    if (!clickedObj || !clickedObj.userData?.isInteractable || this._isTransitioning) {
+      return;
+    }
+
+    if (clickedObj.userData.isRecursiveSelf) {
+      this.triggerRecursiveDive();
+      return;
+    }
+
+    const navFn = typeof navigate === 'function' ? navigate : this.onNavigate;
+    if (!clickedObj.userData.targetScene || !navFn) {
+      return;
+    }
+
+    audioEngine.unlock();
+    audioEngine.playNote(clickedObj.userData.hoverFreq, { fromGesture: true });
+
+    this._isTransitioning = true;
+    document.body.style.cursor = 'default';
+    this.interactables.forEach((obj) => {
+      obj.userData.isInteractable = false;
+      obj.userData.labelEl?.classList.remove('is-hovered');
+      if (obj.userData.labelEl) {
+        obj.userData.labelEl.style.opacity = '0';
+      }
+    });
+
+    const targetPos = new THREE.Vector3();
+    clickedObj.getWorldPosition(targetPos);
+
+    const lookTarget = { x: 0, y: -0.05, z: 0 };
+    gsap.killTweensOf(this.camera.position);
+
+    const timeline = gsap.timeline({
+      onComplete: () => {
+        navFn(clickedObj.userData.targetScene);
+        this.camera.position.set(0, -0.05, this.baseCameraZ);
+        this.camera.lookAt(0, -0.05, 0);
+        this._isTransitioning = false;
+        this.interactables.forEach((obj) => {
+          obj.userData.isInteractable = true;
+        });
+      },
+    });
+
+    timeline.to(
+      this.camera.position,
+      {
+        x: targetPos.x,
+        y: targetPos.y,
+        z: targetPos.z + 1.45,
+        duration: 0.78,
+        ease: 'power2.inOut',
+      },
+      0
+    );
+
+    timeline.to(
+      lookTarget,
+      {
+        x: targetPos.x,
+        y: targetPos.y,
+        z: targetPos.z,
+        duration: 0.78,
+        ease: 'power2.inOut',
+        onUpdate: () => {
+          this.camera.lookAt(lookTarget.x, lookTarget.y, lookTarget.z);
+        },
+      },
+      0
+    );
+  }
+
   onClick(raycaster, navigate) {
     if (!raycaster || this._isTransitioning) return;
     const intersects = raycaster.intersectObjects(this.interactables, true);
 
     if (intersects.length > 0) {
       const clickedObj = this._resolvePortalRoot(intersects[0].object);
-      if (!clickedObj || !clickedObj.userData.isInteractable) {
-        return;
-      }
-
-      if (clickedObj.userData.isRecursiveSelf) {
-        this.triggerRecursiveDive();
-        return;
-      }
-
-      if (!clickedObj.userData.targetScene) {
-        return;
-      }
-
-      audioEngine.unlock();
-      audioEngine.playNote(clickedObj.userData.hoverFreq, { fromGesture: true });
-
-      this._isTransitioning = true;
-      document.body.style.cursor = 'default';
-      this.interactables.forEach((obj) => {
-        obj.userData.isInteractable = false;
-        obj.userData.labelEl?.classList.remove('is-hovered');
-        if (obj.userData.labelEl) {
-          obj.userData.labelEl.style.opacity = '0';
-        }
-      });
-
-      const targetPos = new THREE.Vector3();
-      clickedObj.getWorldPosition(targetPos);
-
-      const lookTarget = { x: 0, y: -0.05, z: 0 };
-      gsap.killTweensOf(this.camera.position);
-
-      const timeline = gsap.timeline({
-        onComplete: () => {
-          navigate(clickedObj.userData.targetScene);
-          this.camera.position.set(0, -0.05, this.baseCameraZ);
-          this.camera.lookAt(0, -0.05, 0);
-          this._isTransitioning = false;
-          this.interactables.forEach((obj) => {
-            obj.userData.isInteractable = true;
-          });
-        },
-      });
-
-      timeline.to(
-        this.camera.position,
-        {
-          x: targetPos.x,
-          y: targetPos.y,
-          z: targetPos.z + 1.45,
-          duration: 0.78,
-          ease: 'power2.inOut',
-        },
-        0
-      );
-
-      timeline.to(
-        lookTarget,
-        {
-          x: targetPos.x,
-          y: targetPos.y,
-          z: targetPos.z,
-          duration: 0.78,
-          ease: 'power2.inOut',
-          onUpdate: () => {
-            this.camera.lookAt(lookTarget.x, lookTarget.y, lookTarget.z);
-          },
-        },
-        0
-      );
+      this._enterPortal(clickedObj, navigate);
     }
   }
 

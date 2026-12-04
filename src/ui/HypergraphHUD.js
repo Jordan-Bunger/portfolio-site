@@ -62,14 +62,14 @@ const PUZZLE_LADDER_IDS = [
 function buildAlignedMatrixHTML(matrix, { activeRow = -1, activeVertices = [], edgeColors = true } = {}) {
   const { numCols, rows } = formatMatrixAlignedRows(matrix);
   if (numCols === 0 || rows.length === 0) {
-    return `<div class="hg-empty-notation" style="font-family:var(--font-mono);font-size:0.84rem;color:#94a3b8;padding:0.35rem 0;">∅ (Empty Hypergraph · 0 vertices · 0 hyperedges)</div>`;
+    return `<div class="hg-empty-notation hg-muted-note">∅ (Empty Hypergraph · 0 vertices · 0 hyperedges)</div>`;
   }
 
   if (numCols > 12 || rows.length > 10) {
     return `
-      <div style="font-family:var(--font-mono);font-size:0.68rem;color:#94a3b8;line-height:1.45;">
+      <div class="hg-muted-note">
         Large incidence matrix (${rows.length} hyperedges × ${numCols} vertices).<br/>
-        Canonical word preview: <code style="color:#7dd3fc;">${matrixToWord(matrix).slice(0, 64)}${matrixToWord(matrix).length > 64 ? '…' : ''}</code>
+        Canonical word preview: <code class="hg-inline-code">${matrixToWord(matrix).slice(0, 64)}${matrixToWord(matrix).length > 64 ? '…' : ''}</code>
       </div>
     `;
   }
@@ -180,11 +180,15 @@ export class HypergraphHUD {
     this.panelEl = null;
     this.bodyEl = null;
     this._mounted = false;
-    this.collapsed = false;
+    this.collapsed = window.innerWidth <= 860;
+    this._userToggledCollapse = false;
     this.activeTab = 'encyclopedia'; // 'encyclopedia' | 'puzzle' | 'database'
     this.soundDrawerOpen = false;
     this.randomDrawerOpen = false;
-    this.workbenchDrawerOpen = true;
+    // Calm progressive disclosure defaults: secondary Workbench / Invariants / Properties drawers collapsed on load
+    this.workbenchDrawerOpen = false;
+    this.invariantsDrawerOpen = false;
+    this.propertiesDrawerOpen = false;
     this.exportFeedback = '';
     this._exportFeedbackTimer = null;
     this.selectedPropertyKey = null;
@@ -239,22 +243,27 @@ export class HypergraphHUD {
     this.root = document.createElement('div');
     this.root.id = 'hypergraph-hud';
     this.root.className = 'hypergraph-hud';
+    if (!this._userToggledCollapse) {
+      this.collapsed = window.innerWidth <= 860;
+    }
     this.root.innerHTML = `
-      <aside class="hypergraph-panel" data-panel aria-label="Hypergraph Encyclopedia and Controls">
+      <aside class="hypergraph-panel ${this.collapsed ? 'is-collapsed' : ''}" data-panel aria-label="Hypergraph Encyclopedia and Controls">
         <div class="hypergraph-panel__topbar">
           <div class="hypergraph-mode-tabs" role="tablist">
             <button type="button" class="hypergraph-tab-btn is-active" data-tab="encyclopedia">Encyclopedia</button>
             <button type="button" class="hypergraph-tab-btn" data-tab="puzzle">Puzzle</button>
             <button type="button" class="hypergraph-tab-btn" data-tab="database">DB Engine</button>
           </div>
+          <span class="hypergraph-collapsed-summary" data-collapsed-summary ${this.collapsed ? '' : 'hidden'}></span>
           <div class="hypergraph-topbar-actions">
-            <button type="button" class="hypergraph-mini-btn" data-action="go-cube" title="Open 3D (D/O/S) Relation Cube Hypergraph">Cube</button>
-            <button type="button" class="hypergraph-mini-btn" data-action="go-ops" title="Open Combinatorial Operations Engine">Ops</button>
-            <button type="button" class="hypergraph-mini-btn" data-action="go-favs" data-fav-btn title="Open Favorites Gallery">★ 0</button>
-            <button type="button" class="hypergraph-mini-btn" data-action="toggle-collapse" title="Collapse Panel">&minus;</button>
+            <button type="button" class="hypergraph-mini-btn hypergraph-collapsed-play" data-action="collapsed-play" title="Play / Stop Sound" ${this.collapsed ? '' : 'hidden'}>▶</button>
+            <button type="button" class="hypergraph-mini-btn hypergraph-topbar-nav" data-action="go-cube" title="Open 3D (D/O/S) Relation Cube Hypergraph">Cube</button>
+            <button type="button" class="hypergraph-mini-btn hypergraph-topbar-nav" data-action="go-ops" title="Open Combinatorial Operations Engine">Ops</button>
+            <button type="button" class="hypergraph-mini-btn hypergraph-topbar-nav" data-action="go-favs" data-fav-btn title="Open Favorites Gallery">★ 0</button>
+            <button type="button" class="hypergraph-mini-btn" data-action="toggle-collapse" aria-expanded="${String(!this.collapsed)}" title="${this.collapsed ? 'Expand Panel' : 'Collapse Panel'}">${this.collapsed ? '+' : '−'}</button>
           </div>
         </div>
-        <div class="hypergraph-panel__body" data-body></div>
+        <div class="hypergraph-panel__body" data-body ${this.collapsed ? 'hidden' : ''}></div>
       </aside>
     `;
 
@@ -263,13 +272,21 @@ export class HypergraphHUD {
     this.bodyEl = this.root.querySelector('[data-body]');
     this.favBtnEl = this.root.querySelector('[data-fav-btn]');
     this.collapseBtnEl = this.root.querySelector('[data-action="toggle-collapse"]');
+    this.collapsedSummaryEl = this.root.querySelector('[data-collapsed-summary]');
+    this.collapsedPlayBtnEl = this.root.querySelector('[data-action="collapsed-play"]');
     this.tabBtns = Array.from(this.root.querySelectorAll('[data-tab]'));
 
     this.tabBtns.forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (this.collapsed) this.setCollapsed(false);
         this.setTab(btn.dataset.tab);
       });
+    });
+
+    this.collapsedPlayBtnEl?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.callbacks.onTogglePlay?.();
     });
 
     this.root.querySelector('[data-action="go-cube"]')?.addEventListener('click', (e) => {
@@ -289,14 +306,17 @@ export class HypergraphHUD {
 
     this.collapseBtnEl?.addEventListener('click', (e) => {
       e.stopPropagation();
+      this._userToggledCollapse = true;
       this.setCollapsed(!this.collapsed);
     });
 
     this._syncFavCount();
+    this._syncCollapsedSummary();
     this._unsubBookmarks = hypergraphBookmarks.subscribe(() => this._syncFavCount());
     this._unsubAudioState = hypergraphAudio.subscribeState(({ isPlaying, auditionPhase }) => {
       this.isPlaying = isPlaying;
       this.auditionPhase = auditionPhase;
+      this._syncCollapsedSummary();
       this._renderBody();
     });
     this._unsubAudioParams = hypergraphAudio.subscribeParams((params) => {
@@ -320,12 +340,27 @@ export class HypergraphHUD {
     }
   }
 
+  _syncCollapsedSummary() {
+    if (this.collapsedSummaryEl) {
+      const h = this.currentHypergraph || HYPERGRAPH_CATALOG[3];
+      this.collapsedSummaryEl.textContent = h ? `${h.name} · ${h.word}` : 'Hypergraphs';
+      this.collapsedSummaryEl.hidden = !this.collapsed;
+    }
+    if (this.collapsedPlayBtnEl) {
+      this.collapsedPlayBtnEl.hidden = !this.collapsed;
+      this.collapsedPlayBtnEl.textContent = this.isPlaying ? '■' : '▶';
+    }
+  }
+
   setCollapsed(collapsed) {
     this.collapsed = Boolean(collapsed);
     if (!this._mounted) return;
     this.panelEl.classList.toggle('is-collapsed', this.collapsed);
     this.bodyEl.hidden = this.collapsed;
     this.collapseBtnEl.textContent = this.collapsed ? '+' : '−';
+    this.collapseBtnEl.setAttribute('aria-expanded', String(!this.collapsed));
+    this.collapseBtnEl.title = this.collapsed ? 'Expand Panel' : 'Collapse Panel';
+    this._syncCollapsedSummary();
     this.callbacks.onLayoutChange?.(true);
   }
 
@@ -356,8 +391,12 @@ export class HypergraphHUD {
     this.dualCompareOpen = Boolean(dualCompareOpen);
     this.activeWitnessKey = activeWitnessKey || null;
     this.witnessOverlay = witnessOverlay || null;
+    if (this.activeWitnessKey || this.witnessOverlay) {
+      this.invariantsDrawerOpen = true;
+    }
     this.activeStepRow = -1;
     this.activeStepVertices = [];
+    this._syncCollapsedSummary();
     if (this._mounted) this._renderBody();
   }
 
@@ -535,7 +574,7 @@ export class HypergraphHUD {
     return `
       <div class="hg-curve-scope">
         <div class="hg-row-between">
-          <span class="hg-eyebrow" style="color:#38bdf8;font-size:0.56rem;" data-curve-title>
+          <span class="hg-eyebrow hg-eyebrow--cyan" style="font-size:0.56rem;" data-curve-title>
             ${preview.is2D ? `Lissajous (${params.lissajousA}:${params.lissajousB})` : 'Tempo Spacing Curve'}
           </span>
           <span class="hg-curve-readout" data-rhythm-live-readout>
@@ -591,7 +630,7 @@ export class HypergraphHUD {
     return `
       <div class="hg-sound-drawer" data-sound-drawer ${this.soundDrawerOpen ? '' : 'hidden'}>
         <div class="hg-row-between">
-          <span class="hg-eyebrow" style="color:#7dd3fc;">Sound &amp; Rhythmic Curve Parameters</span>
+          <span class="hg-eyebrow hg-eyebrow--cyan">Sound &amp; Rhythmic Curve Parameters</span>
           <button type="button" class="hg-pill" data-action="reset-audio">Reset Canonical</button>
         </div>
         <div class="hg-form-grid">
@@ -820,7 +859,7 @@ export class HypergraphHUD {
     return `
       <div class="hg-sound-drawer hg-random-drawer" data-random-drawer ${this.randomDrawerOpen ? '' : 'hidden'}>
         <div class="hg-row-between">
-          <span class="hg-eyebrow" style="color:#34d399;">Stochastic Hypergraph Sampler (With Replacement)</span>
+          <span class="hg-eyebrow hg-eyebrow--emerald">Stochastic Hypergraph Sampler (With Replacement)</span>
           <span class="hg-word-chip" data-random-live-status>${liveStatusText}</span>
         </div>
 
@@ -842,7 +881,7 @@ export class HypergraphHUD {
           </div>
           ${distParamsHtml}
         </div>
-        <p style="margin:0;font-size:0.62rem;color:#94a3b8;line-height:1.35;">${distMeta.description}</p>
+        <p class="hg-muted-note">${distMeta.description}</p>
       </div>
     `;
   }
@@ -964,7 +1003,7 @@ export class HypergraphHUD {
                 : ''
             }
           </div>
-          <div class="hg-related-chips">${chips || '<span style="color:#64748b;font-size:0.66rem;">No catalog matches.</span>'}</div>
+          <div class="hg-related-chips">${chips || '<span class="hg-muted-note">No catalog matches.</span>'}</div>
         </div>
       `;
     }
@@ -1130,7 +1169,7 @@ export class HypergraphHUD {
 
       <div class="hg-dual-card" ${this.dualCompareOpen ? '' : 'hidden'} data-dual-notation>
         <div class="hg-row-between">
-          <span class="hg-eyebrow" style="color:#7dd3fc;">T₀ Dual H* (Transpose Mᵀ · ${h.dual?.numVertices ?? 0}V × ${h.dual?.numEdges ?? 0}E)</span>
+          <span class="hg-eyebrow hg-eyebrow--cyan">T₀ Dual H* (Transpose Mᵀ · ${h.dual?.numVertices ?? 0}V × ${h.dual?.numEdges ?? 0}E)</span>
           <span class="hg-word-chip">${dualWord}</span>
         </div>
         ${buildAlignedMatrixHTML(h.dual?.matrix || [], { activeRow: this.auditionPhase === 'H*' ? this.activeStepRow : -1, edgeColors: true })}
@@ -1139,18 +1178,26 @@ export class HypergraphHUD {
         </button>
       </div>
 
-      <div class="hg-section hg-section--bordered">
-        <div class="hg-row-between">
-          <span class="hg-eyebrow" style="color:#fbbf24;">Extremal Invariants (Click Pill to Illuminate 3D Witness)</span>
+      <div class="hg-disclosure-strip hg-disclosure-strip--gold">
+        <button type="button" class="hg-workbench-toggle" data-action="toggle-invariants" aria-expanded="${String(this.invariantsDrawerOpen)}">
+          <span>${this.invariantsDrawerOpen ? '▾' : '▸'} Extremal Invariants &amp; 3D Witnesses</span>
+          <span class="hg-workbench-tag">ν=${inv.nu} · τ=${inv.tau} · ${inv.isKonig ? 'Kőnig' : `Gap ${inv.integralityGapLabel}`}</span>
+        </button>
+        <div class="hg-workbench-body" ${this.invariantsDrawerOpen ? '' : 'hidden'}>
+          ${witnessBannerHtml}
+          <div class="hg-props-grid hg-inv-grid">${invariantsMarkup}</div>
         </div>
-        ${witnessBannerHtml}
-        <div class="hg-props-grid hg-inv-grid">${invariantsMarkup}</div>
       </div>
 
-      <div class="hg-section hg-section--bordered">
-        <span class="hg-eyebrow" style="color:#94a3b8;">Combinatorial Properties (Click to Jump &amp; View Algorithm)</span>
-        <div class="hg-props-grid">${propsMarkup}</div>
-        ${relatedDrawerHtml}
+      <div class="hg-disclosure-strip">
+        <button type="button" class="hg-workbench-toggle hg-workbench-toggle--muted" data-action="toggle-properties" aria-expanded="${String(this.propertiesDrawerOpen)}">
+          <span>${this.propertiesDrawerOpen ? '▾' : '▸'} Combinatorial Properties</span>
+          <span class="hg-workbench-tag">${[props.isSelfDual ? 'Self-Dual' : null, props.isHelly ? 'Helly' : 'Non-Helly', props.isLinear ? 'Linear' : null].filter(Boolean).join(' · ')}</span>
+        </button>
+        <div class="hg-workbench-body" ${this.propertiesDrawerOpen ? '' : 'hidden'}>
+          <div class="hg-props-grid">${propsMarkup}</div>
+          ${relatedDrawerHtml}
+        </div>
       </div>
     `;
 
@@ -1215,6 +1262,18 @@ export class HypergraphHUD {
     this.bodyEl.querySelector('[data-action="toggle-workbench"]')?.addEventListener('click', (e) => {
       e.stopPropagation();
       this.workbenchDrawerOpen = !this.workbenchDrawerOpen;
+      this._renderBody();
+    });
+
+    this.bodyEl.querySelector('[data-action="toggle-invariants"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.invariantsDrawerOpen = !this.invariantsDrawerOpen;
+      this._renderBody();
+    });
+
+    this.bodyEl.querySelector('[data-action="toggle-properties"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.propertiesDrawerOpen = !this.propertiesDrawerOpen;
       this._renderBody();
     });
 
@@ -1357,7 +1416,7 @@ export class HypergraphHUD {
     if (target.numEdges === 0) {
       gridMarkup = `
         <div class="hg-puzzle-matrix">
-          <div style="font-family:var(--font-mono);font-size:0.74rem;color:#cbd5e1;text-align:center;padding:0.4rem;">
+          <div class="hg-muted-note" style="text-align:center;padding:0.4rem;">
             Empty Hypergraph (0 × 0) — click Check Reconstruction to begin the ladder!
           </div>
         </div>
@@ -1409,7 +1468,7 @@ export class HypergraphHUD {
         </button>
       </div>
 
-      <label class="hg-checkbox-row" style="padding:0.35rem 0.5rem;border-radius:8px;background:rgba(255,255,255,0.04);">
+      <label class="hg-checkbox-row hg-checkbox-row--card">
         <span>Ear-Only Mode (Hide 3D Spheres)</span>
         <input type="checkbox" ${this.puzzleBlindAudio ? 'checked' : ''} data-action="toggle-blind" />
       </label>
@@ -1557,7 +1616,7 @@ export class HypergraphHUD {
 
     this.bodyEl.innerHTML = `
       <div class="hg-section">
-        <span class="hg-eyebrow" style="color:#7dd3fc;">Hypergraph Database Audiovisualizer</span>
+        <span class="hg-eyebrow hg-eyebrow--cyan">Hypergraph Database Audiovisualizer</span>
         <div class="hg-dropzone" data-dropzone>
           Drop or click to upload <strong>.json · .hgr (hMETIS) · .csv · .tsv · .nt/.nq (RDF)</strong>
           <input type="file" accept=".json,.hgr,.csv,.tsv,.txt,.nt,.nq" hidden data-file-input />

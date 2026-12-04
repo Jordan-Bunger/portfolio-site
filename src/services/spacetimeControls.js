@@ -55,7 +55,8 @@ export const SPACETIME_DEFAULTS = Object.freeze({
   worldScale: 1.0,
 });
 
-const DRAG_THRESHOLD_PX = 5;
+const DRAG_THRESHOLD_MOUSE_PX = 5;
+const DRAG_THRESHOLD_TOUCH_PX = 10;
 
 function isTextInputFocused(target) {
   const el = target || document.activeElement;
@@ -103,8 +104,10 @@ export class SpacetimeController {
     this._userModifiedCamera = false;
     this._suppressNextClick = false;
 
-    // Pointer drag tracking
+    // Pointer drag & multi-touch pinch tracking
     this._isDragging = false;
+    this._dragPointerId = null;
+    this._dragPointerType = 'mouse';
     this._dragButton = 0;
     this._dragShift = false;
     this._downX = 0;
@@ -112,6 +115,8 @@ export class SpacetimeController {
     this._lastX = 0;
     this._lastY = 0;
     this._dragDistance = 0;
+    this._activeTouches = new Map();
+    this._lastPinchDist = 0;
 
     // Active keyboard state (WASD + QE + ZC + Shift)
     this._keys = new Set();
@@ -178,8 +183,22 @@ export class SpacetimeController {
   _bindEvents() {
     this._onPointerDown = (e) => {
       if (e.target !== this.canvas) return;
-      if (e.button !== 0 && e.button !== 1 && e.button !== 2) return;
+      if (e.pointerType === 'touch') {
+        this._activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (this._activeTouches.size === 2) {
+          const pts = Array.from(this._activeTouches.values());
+          this._lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          this._isDragging = false;
+          this._dragPointerId = null;
+          this._suppressNextClick = true;
+          return;
+        }
+      } else if (e.button !== 0 && e.button !== 1 && e.button !== 2) {
+        return;
+      }
       this._isDragging = true;
+      this._dragPointerId = e.pointerId;
+      this._dragPointerType = e.pointerType || 'mouse';
       this._dragButton = e.button;
       this._dragShift = e.shiftKey;
       this._downX = e.clientX;
@@ -190,8 +209,43 @@ export class SpacetimeController {
     };
 
     this._onPointerMove = (e) => {
-      if (!this._isDragging || !this.camera) return;
-      if (this.activeScene?._isTransitioning) return;
+      if (!this.camera || this.activeScene?._isTransitioning) return;
+
+      // Two-finger pinch-to-zoom on touch screens
+      if (e.pointerType === 'touch' && this._activeTouches.has(e.pointerId)) {
+        this._activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (this._activeTouches.size === 2) {
+          const pts = Array.from(this._activeTouches.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          if (this._lastPinchDist > 4 && dist > 4) {
+            const ratio = this._lastPinchDist / dist;
+            this._userModifiedCamera = true;
+            this._suppressNextClick = true;
+            if (this.state.mode === 'cinematic') {
+              this.state.mode = 'orbit';
+              this._notify();
+            }
+            if (this.state.mode === 'fly') {
+              this.camera.getWorldDirection(this._forward);
+              this.desiredFlyPos.addScaledVector(
+                this._forward,
+                (1 - ratio) * 2.2 * this.state.moveSpeed
+              );
+            } else {
+              this.desiredSpherical.radius = THREE.MathUtils.clamp(
+                this.desiredSpherical.radius * ratio,
+                1.2,
+                34.0
+              );
+            }
+          }
+          this._lastPinchDist = dist;
+          return;
+        }
+      }
+
+      if (!this._isDragging) return;
+      if (this._dragPointerId !== null && e.pointerId !== this._dragPointerId) return;
 
       const dx = e.clientX - this._lastX;
       const dy = e.clientY - this._lastY;
@@ -199,7 +253,9 @@ export class SpacetimeController {
       this._lastY = e.clientY;
       this._dragDistance += Math.hypot(dx, dy);
 
-      if (this._dragDistance < DRAG_THRESHOLD_PX) return;
+      const threshold =
+        this._dragPointerType === 'touch' ? DRAG_THRESHOLD_TOUCH_PX : DRAG_THRESHOLD_MOUSE_PX;
+      if (this._dragDistance < threshold) return;
 
       this._userModifiedCamera = true;
       this._suppressNextClick = true;
@@ -216,7 +272,7 @@ export class SpacetimeController {
         if (isPan) {
           this._panOrbit(dx, dy);
         } else {
-          const rotSpeed = 0.0068;
+          const rotSpeed = this._dragPointerType === 'touch' ? 0.0082 : 0.0068;
           this.desiredSpherical.theta -= dx * rotSpeed;
           this.desiredSpherical.phi = THREE.MathUtils.clamp(
             this.desiredSpherical.phi - dy * rotSpeed,
@@ -239,14 +295,22 @@ export class SpacetimeController {
       }
     };
 
-    this._onPointerUp = () => {
+    this._onPointerUp = (e) => {
+      if (e?.pointerType === 'touch') {
+        this._activeTouches.delete(e.pointerId);
+        if (this._activeTouches.size < 2) {
+          this._lastPinchDist = 0;
+        }
+      }
       if (!this._isDragging) return;
+      if (e && this._dragPointerId !== null && e.pointerId !== this._dragPointerId) return;
       this._isDragging = false;
-      // Clear suppression on next macrotask if browser doesn't fire a click event (e.g. right-click)
+      this._dragPointerId = null;
+      // Clear suppression on next macrotask if browser doesn't fire a click event (e.g. right-click / pinch)
       if (this._suppressNextClick) {
         setTimeout(() => {
           this._suppressNextClick = false;
-        }, 60);
+        }, 80);
       }
     };
 
@@ -321,11 +385,15 @@ export class SpacetimeController {
     this._onBlur = () => {
       this._keys.clear();
       this._isDragging = false;
+      this._dragPointerId = null;
+      this._activeTouches.clear();
+      this._lastPinchDist = 0;
     };
 
     window.addEventListener('pointerdown', this._onPointerDown);
     window.addEventListener('pointermove', this._onPointerMove);
     window.addEventListener('pointerup', this._onPointerUp);
+    window.addEventListener('pointercancel', this._onPointerUp);
     window.addEventListener('wheel', this._onWheel, { passive: false });
     window.addEventListener('contextmenu', this._onContextMenu);
     window.addEventListener('keydown', this._onKeyDown);
@@ -366,6 +434,9 @@ export class SpacetimeController {
     this._userModifiedCamera = false;
     this._keys.clear();
     this._isDragging = false;
+    this._dragPointerId = null;
+    this._activeTouches.clear();
+    this._lastPinchDist = 0;
 
     if (!this.camera) return;
 
@@ -847,6 +918,7 @@ export class SpacetimeController {
     window.removeEventListener('pointerdown', this._onPointerDown);
     window.removeEventListener('pointermove', this._onPointerMove);
     window.removeEventListener('pointerup', this._onPointerUp);
+    window.removeEventListener('pointercancel', this._onPointerUp);
     window.removeEventListener('wheel', this._onWheel);
     window.removeEventListener('contextmenu', this._onContextMenu);
     window.removeEventListener('keydown', this._onKeyDown);

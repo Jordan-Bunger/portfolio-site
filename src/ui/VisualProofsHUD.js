@@ -13,10 +13,15 @@ export class VisualProofsHUD {
     this._mounted = false;
     this.state = null;
     this._copyNotice = '';
+    this.collapsed = window.innerWidth <= 860;
+    this._userToggledCollapse = false;
   }
 
   mount() {
     if (this._mounted) return;
+    if (!this._userToggledCollapse) {
+      this.collapsed = window.innerWidth <= 860;
+    }
     this.root = document.createElement('div');
     this.root.id = 'visual-proofs-hud';
     this.root.className = 'visual-proofs-hud';
@@ -61,7 +66,7 @@ export class VisualProofsHUD {
       <div class="vp-proof-tabs">${proofTabs}</div>
 
       <div class="vp-theorem-box">
-        <span class="hg-eyebrow" style="color:${meta.accent};">${meta.title}</span>
+        <span class="hg-eyebrow hg-eyebrow--violet">${meta.title}</span>
         <strong class="vp-theorem-formula">${meta.theorem}</strong>
       </div>
 
@@ -69,7 +74,7 @@ export class VisualProofsHUD {
 
       <div class="vp-step-card">
         <div class="hg-row-between">
-          <span class="hg-eyebrow" style="color:#7dd3fc;">Step ${stepIndex + 1} / ${steps.length}</span>
+          <span class="hg-eyebrow hg-eyebrow--cyan">Step ${stepIndex + 1} / ${steps.length}</span>
           ${step.bridgeLabel ? `<span class="hg-word-chip">${step.bridgeLabel}</span>` : ''}
         </div>
         <h3 class="vp-step-title">${step.title}</h3>
@@ -133,22 +138,35 @@ export class VisualProofsHUD {
     const { hudMode } = this.state;
 
     this.root.innerHTML = `
-      <aside class="visual-proofs-panel" aria-label="Interactive Definitions and Visual Proofs Atlas">
+      <aside class="visual-proofs-panel ${this.collapsed ? 'is-collapsed' : ''}" aria-label="Interactive Definitions and Visual Proofs Atlas">
         <div class="hg-row-between">
-          <div>
-            <span class="hg-eyebrow" style="color:#c084fc;">VISUAL-PROOF ATLAS</span>
+          <div class="hg-title-group">
+            <span class="hg-eyebrow hg-eyebrow--violet">VISUAL-PROOF ATLAS</span>
             <h2 class="hg-title">${hudMode === 'glossary' ? 'Formal Definitions Glossary' : 'Animated 3D Theorems'}</h2>
           </div>
+          <button type="button" class="hypergraph-mini-btn" data-action="toggle-collapse" aria-expanded="${String(!this.collapsed)}" title="${this.collapsed ? 'Expand Atlas' : 'Collapse Atlas'}">${this.collapsed ? '+' : '−'}</button>
         </div>
 
+        ${
+          this.collapsed
+            ? ''
+            : `
         <div class="hg-actions-grid">
           <button type="button" class="hg-btn ${hudMode === 'proofs' ? 'hg-btn--violet is-active' : ''}" data-hud-mode="proofs">3D Proofs (4)</button>
           <button type="button" class="hg-btn ${hudMode === 'glossary' ? 'hg-btn--cyan is-active' : ''}" data-hud-mode="glossary">Definitions (${FORMAL_GLOSSARY.length})</button>
         </div>
 
-        ${hudMode === 'glossary' ? this._renderGlossaryBody() : this._renderProofsBody()}
+        ${hudMode === 'glossary' ? this._renderGlossaryBody() : this._renderProofsBody()}`
+        }
       </aside>
     `;
+
+    this.root.querySelector('[data-action="toggle-collapse"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._userToggledCollapse = true;
+      this.collapsed = !this.collapsed;
+      this.render();
+    });
 
     this.root.querySelectorAll('[data-hud-mode]').forEach((btn) => {
       btn.addEventListener('click', (e) => {

@@ -418,3 +418,17 @@
   background: rgba(3, 18, 24, 0.9);
   border-color: rgba(0, 245, 160, 0.42);
 }
+
+@media (max-width: 720px) {
+  .achievements-toast-stack {
+    top: 4.15rem;
+  }
+
+  .achievements-popover {
+    top: 4.15rem;
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-height: calc(100vh - 9.8rem);
+  }
+}

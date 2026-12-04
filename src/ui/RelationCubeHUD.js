@@ -24,10 +24,15 @@ export class RelationCubeHUD {
     this._mounted = false;
     this.hoveredBits = null;
     this.activeFaces = new Set(['face-D', 'face-O', 'face-S']);
+    this.collapsed = window.innerWidth <= 860;
+    this._userToggledCollapse = false;
   }
 
   mount() {
     if (this._mounted) return;
+    if (!this._userToggledCollapse) {
+      this.collapsed = window.innerWidth <= 860;
+    }
     this.root = document.createElement('div');
     this.root.id = 'relation-cube-hud';
     this.root.className = 'gallery-hud';
@@ -86,15 +91,22 @@ export class RelationCubeHUD {
     ).join('');
 
     this.root.innerHTML = `
-      <aside class="gallery-panel" aria-label="3D Relation Cube Navigator">
+      <aside class="gallery-panel ${this.collapsed ? 'is-collapsed' : ''}" aria-label="3D Relation Cube Navigator">
         <div class="hg-row-between">
-          <div>
-            <span class="hg-eyebrow" style="color:#00b4ff;">3-BIT BINARY RELATION CUBE</span>
+          <div class="hg-title-group">
+            <span class="hg-eyebrow hg-eyebrow--cyan">3-BIT BINARY RELATION CUBE</span>
             <h2 class="hg-title">(D / O / S) Cube Hypergraph</h2>
           </div>
-          <span class="hg-word-chip">8V · 34 H</span>
+          <div class="hg-stepper">
+            <span class="hg-word-chip">8V · 34 H</span>
+            <button type="button" class="hypergraph-mini-btn" data-action="toggle-collapse" aria-expanded="${String(!this.collapsed)}" title="${this.collapsed ? 'Expand Panel' : 'Collapse Panel'}">${this.collapsed ? '+' : '−'}</button>
+          </div>
         </div>
 
+        ${
+          this.collapsed
+            ? ''
+            : `
         <div class="gallery-hover-card" data-cube-hover-box></div>
 
         <div class="hg-section">
@@ -110,9 +122,19 @@ export class RelationCubeHUD {
         <div class="hg-actions-grid">
           <button type="button" class="hg-btn hg-btn--cyan" data-action="all-props">All Property Grids &rarr;</button>
           <button type="button" class="hg-btn" data-action="back-enc">&larr; Encyclopedia</button>
-        </div>
+        </div>`
+        }
       </aside>
     `;
+
+    this.root.querySelector('[data-action="toggle-collapse"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._userToggledCollapse = true;
+      this.collapsed = !this.collapsed;
+      this.render();
+    });
+
+    if (this.collapsed) return;
 
     this._renderHoverBox();
 

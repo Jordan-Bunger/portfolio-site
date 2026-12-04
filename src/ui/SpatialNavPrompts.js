@@ -42,7 +42,8 @@ export class SpatialNavPrompts {
 
     this.items = []; // { dest, group, mesh, mat, edgeMat, filament, filamentMat, anchorEl, hoverBlend }
     this.destinations = [];
-    this.collapsed = window.innerWidth < 1040;
+    // Calm progressive disclosure default: collapsed on all viewports until 1-click expanded
+    this.collapsed = true;
     this._hoveredIndex = -1;
     this._projVec = new THREE.Vector3();
     this._worldPos = new THREE.Vector3();
@@ -58,9 +59,9 @@ export class SpatialNavPrompts {
     this.headerEl = document.createElement('div');
     this.headerEl.className = 'spatial-nav-header';
     this.headerEl.innerHTML = `
-      <button type="button" class="spatial-nav-toggle" data-action="toggle-prompts" title="Toggle 3D Where-To-Go-Next Signposts">
+      <button type="button" class="spatial-nav-toggle" data-action="toggle-prompts" aria-expanded="false" title="Toggle 3D Where-To-Go-Next Signposts">
         <span class="spatial-nav-toggle__dot" aria-hidden="true"></span>
-        <span data-toggle-label>NEXT TRAILS</span>
+        <span data-toggle-label>Next Trails ▸</span>
       </button>
       <button type="button" class="spatial-nav-cmd-btn" data-action="open-cmd" title="Open Natural-Language Navigator (Ctrl+K / ⌘K)">⌘K</button>
     `;
@@ -81,19 +82,41 @@ export class SpatialNavPrompts {
     this.layerEl.appendChild(this.promptsContainer);
     document.body.appendChild(this.layerEl);
 
+    this._onDocClick = (e) => {
+      if (this.collapsed) return;
+      if (!this._isPopoverMode()) return;
+      if (!this.layerEl.contains(e.target)) {
+        this.setCollapsed(true);
+      }
+    };
+    window.addEventListener('click', this._onDocClick);
+
     this._syncCollapsedUI();
+  }
+
+  _isPopoverMode() {
+    return this.viewportWidth < 1040;
   }
 
   setCollapsed(collapsed) {
     this.collapsed = Boolean(collapsed);
     this._syncCollapsedUI();
+    if (!this.collapsed) {
+      this._positionHeaderAndLabels();
+    }
   }
 
   _syncCollapsedUI() {
+    const isPopover = this._isPopoverMode();
     this.layerEl.classList.toggle('is-collapsed', this.collapsed);
-    this.rootGroup.visible = !this.collapsed;
+    this.layerEl.classList.toggle('is-popover-mode', isPopover);
+    this.rootGroup.visible = !this.collapsed && !isPopover;
+    const toggleBtn = this.headerEl?.querySelector('[data-action="toggle-prompts"]');
+    toggleBtn?.setAttribute('aria-expanded', String(!this.collapsed));
     const lbl = this.headerEl?.querySelector('[data-toggle-label]');
-    if (lbl) lbl.textContent = this.collapsed ? 'NEXT ▸' : 'NEXT TRAILS';
+    if (lbl) {
+      lbl.textContent = this.collapsed ? 'Next Trails ▸' : 'Next Trails ▾';
+    }
   }
 
   _clearBeacons() {
@@ -180,6 +203,9 @@ export class SpatialNavPrompts {
         e.stopPropagation();
         audioEngine.unlock();
         audioEngine.playNote(NOTE_FREQUENCIES.PORTAL, { fromGesture: true });
+        if (this._isPopoverMode()) {
+          this.setCollapsed(true);
+        }
         this.onSelectDestination?.(dest);
       });
 
@@ -234,25 +260,24 @@ export class SpatialNavPrompts {
         it.group.position.copy(slots[idx]);
       }
     });
+    this._syncCollapsedUI();
     this._positionHeaderAndLabels();
   }
 
   _positionHeaderAndLabels() {
     if (!this.layerEl) return;
+    const isPopover = this._isPopoverMode();
+
+    if (this.collapsed || isPopover) {
+      for (const it of this.items) {
+        it.anchorEl.style.transform = '';
+      }
+      return;
+    }
+
     this.camera.updateMatrixWorld();
     const w = this.viewportWidth;
     const h = this.viewportHeight;
-
-    // Position compact header chip just above the first 3D beacon
-    const slots = this._computeBeaconWorldSlots(Math.max(1, this.items.length));
-    const headerAnchor = slots[0].clone();
-    headerAnchor.y += 0.44;
-    this._projVec.copy(headerAnchor).project(this.camera);
-    const hx = Math.max(16, (this._projVec.x * 0.5 + 0.5) * w - 6);
-    const hy = Math.max(118, (-this._projVec.y * 0.5 + 0.5) * h);
-    this.headerEl.style.transform = `translate3d(${hx.toFixed(1)}px, ${hy.toFixed(1)}px, 0)`;
-
-    if (this.collapsed) return;
 
     for (const it of this.items) {
       it.group.getWorldPosition(this._worldPos);
@@ -265,7 +290,7 @@ export class SpatialNavPrompts {
   }
 
   update(rawDeltaTime, elapsedTime = 0) {
-    if (this.collapsed || this.items.length === 0) return;
+    if (this.collapsed || this._isPopoverMode() || this.items.length === 0) return;
     const dt = Math.min(Math.max(rawDeltaTime || 0.016, 0.004), 0.06);
 
     for (let i = 0; i < this.items.length; i += 1) {
@@ -286,6 +311,7 @@ export class SpatialNavPrompts {
   }
 
   dispose() {
+    window.removeEventListener('click', this._onDocClick);
     this._clearBeacons();
     if (this.layerEl && this.layerEl.parentNode) {
       this.layerEl.parentNode.removeChild(this.layerEl);

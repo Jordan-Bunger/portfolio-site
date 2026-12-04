@@ -942,6 +942,7 @@ export class PropertyGalleryScene {
   }
 
   focusQueryInput() {
+    this.hud?.openSieve?.();
     setTimeout(() => {
       const inp = document.querySelector('#pg-boolean-query-input');
       if (inp) inp.focus();

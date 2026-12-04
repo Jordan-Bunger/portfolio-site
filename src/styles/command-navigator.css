@@ -103,10 +103,10 @@
   border: 1px solid rgba(148, 163, 184, 0.25);
   background: transparent;
   color: rgba(226, 232, 240, 0.78);
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  font-size: 1rem;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  font-size: 1.08rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -501,7 +501,7 @@
   }
 
   .agent-tour-banner {
-    bottom: 92px;
+    bottom: var(--hud-bottom-dock-safe, 5.5rem);
     flex-direction: column;
     align-items: stretch;
     gap: 8px;

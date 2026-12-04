@@ -65,7 +65,28 @@
 
 .hypergraph-panel.is-collapsed .hypergraph-panel__topbar {
   border-bottom: none;
-  padding: 0.45rem 0.75rem;
+  padding: 0.45rem 0.72rem;
+}
+
+.hypergraph-panel.is-collapsed .hypergraph-mode-tabs,
+.hypergraph-panel.is-collapsed .hypergraph-topbar-nav {
+  display: none;
+}
+
+.hypergraph-collapsed-summary {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: min(210px, 54vw);
+}
+
+.hypergraph-collapsed-summary[hidden],
+.hypergraph-collapsed-play[hidden] {
+  display: none !important;
 }
 
 .hypergraph-mode-tabs {
@@ -181,6 +202,30 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #ff6b8f;
+}
+
+.hg-eyebrow--cyan { color: #7dd3fc; }
+.hg-eyebrow--gold { color: #fbbf24; }
+.hg-eyebrow--emerald { color: #34d399; }
+.hg-eyebrow--violet { color: #c084fc; }
+.hg-eyebrow--muted { color: #94a3b8; }
+
+.hg-muted-note {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  line-height: 1.42;
+  color: #94a3b8;
+}
+
+.hg-inline-code {
+  color: #7dd3fc;
+}
+
+.hg-checkbox-row--card {
+  padding: 0.38rem 0.52rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .hg-title {
@@ -685,13 +730,24 @@
   margin-top: 0.1rem;
 }
 
-/* Collapsible Researcher Workbench Action Strip & Export Row */
-.hg-workbench-strip {
+/* Collapsible Researcher Workbench & Secondary Disclosure Strips */
+.hg-workbench-strip,
+.hg-disclosure-strip {
   flex-shrink: 0;
   border-radius: 10px;
-  border: 1px solid rgba(251, 191, 36, 0.3);
-  background: rgba(251, 191, 36, 0.06);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.03);
   overflow: hidden;
+}
+
+.hg-workbench-strip,
+.hg-disclosure-strip--gold {
+  border-color: rgba(251, 191, 36, 0.3);
+  background: rgba(251, 191, 36, 0.06);
+}
+
+.hg-workbench-toggle--muted {
+  color: #cbd5e1;
 }
 
 .hg-workbench-toggle {
@@ -865,13 +921,25 @@
   filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.9));
 }
 
-@media (max-width: 960px) {
+@media (max-width: 860px) {
   .hypergraph-hud {
-    padding: 4.8rem 1rem 5.5rem;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 0.75rem var(--hud-bottom-dock-safe, 5.5rem);
   }
 
   .hypergraph-panel {
-    width: min(360px, 92vw);
-    max-height: calc(100vh - 10.6rem);
+    width: min(500px, 100%);
+    max-height: min(46vh, 380px);
+  }
+
+  .hypergraph-panel.is-collapsed {
+    width: min(360px, 100%);
+    border-radius: 999px;
+  }
+
+  .hypergraph-mini-btn {
+    min-width: 32px;
+    height: 30px;
   }
 }

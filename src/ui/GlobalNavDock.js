@@ -224,15 +224,20 @@ export class GlobalNavDock {
     const isHome = snap.current?.sceneName === 'Home';
     const isHistory = snap.current?.sceneName === 'History';
     const canBack = this._canBackAction(snap);
+    const isCompact = this.viewportWidth <= 640;
 
     const backEl = this.buttons.back?.labelEl;
     if (backEl) {
       if (snap.canGoBack) {
         const prevName = snap.previous?.sceneName;
-        backEl.textContent = prevName === 'Home' ? '← HOME [ESC]' : `← ${String(prevName || 'BACK').toUpperCase()}`;
+        backEl.textContent = isCompact
+          ? '← BACK'
+          : prevName === 'Home'
+            ? '← HOME [ESC]'
+            : `← ${String(prevName || 'BACK').toUpperCase()}`;
         backEl.classList.remove('is-disabled');
       } else {
-        backEl.textContent = isHome ? '← BACK' : '← HOME [ESC]';
+        backEl.textContent = isHome ? '← BACK' : isCompact ? '← HOME' : '← HOME [ESC]';
         backEl.classList.toggle('is-disabled', !canBack);
       }
       backEl.disabled = !canBack;
@@ -241,7 +246,13 @@ export class GlobalNavDock {
     const histEl = this.buttons.history?.labelEl;
     if (histEl) {
       const stepStr = snap.length > 0 ? `${snap.cursor + 1}/${snap.length}` : '1/1';
-      histEl.textContent = isHistory ? `HISTORY · OPEN` : `HISTORY (${stepStr})`;
+      histEl.textContent = isHistory
+        ? isCompact
+          ? 'HIST · ON'
+          : 'HISTORY · OPEN'
+        : isCompact
+          ? `HIST ${stepStr}`
+          : `HISTORY (${stepStr})`;
       histEl.classList.toggle('is-active', isHistory);
     }
 
@@ -249,10 +260,12 @@ export class GlobalNavDock {
     if (fwdEl) {
       if (snap.canGoForward) {
         const nextName = snap.next?.sceneName;
-        fwdEl.textContent = `${String(nextName || 'FORWARD').toUpperCase()} →`;
+        fwdEl.textContent = isCompact
+          ? 'FWD →'
+          : `${String(nextName || 'FORWARD').toUpperCase()} →`;
         fwdEl.classList.remove('is-disabled');
       } else {
-        fwdEl.textContent = 'FORWARD →';
+        fwdEl.textContent = isCompact ? 'FWD →' : 'FORWARD →';
         fwdEl.classList.add('is-disabled');
       }
       fwdEl.disabled = !snap.canGoForward;
@@ -268,10 +281,18 @@ export class GlobalNavDock {
     const visibleHalfH = this.camera.position.z * tanHalfFov;
     const isCompact = this.viewportWidth <= 780;
 
-    // Position consistently near bottom-center leaving clean clearance for pill labels
-    this.rootGroup.position.set(0, -visibleHalfH * (isCompact ? 0.78 : 0.77), 0);
-    const scale = isCompact ? 0.84 : 1.0;
+    // Position consistently near bottom-center leaving clean clearance for pill labels & mobile bottom sheets
+    this.rootGroup.position.set(0, -visibleHalfH * (isCompact ? 0.84 : 0.79), 0);
+    const scale = isCompact ? 0.76 : 0.96;
     this.rootGroup.scale.setScalar(scale);
+
+    const sideX = isCompact ? 1.05 : 1.25;
+    if (this.buttons.back?.group) this.buttons.back.group.position.x = -sideX;
+    if (this.buttons.forward?.group) this.buttons.forward.group.position.x = sideX;
+    if (this.connectorLines) {
+      this.connectorLines.scale.x = isCompact ? 0.8 : 1.0;
+    }
+    this._syncLabelsText();
   }
 
   resize(width, height) {
@@ -298,7 +319,9 @@ export class GlobalNavDock {
 
     const width = window.innerWidth;
     const height = window.innerHeight;
-    const offsetY = this.viewportWidth <= 780 ? -0.36 : -0.4;
+    const isCompact = this.viewportWidth <= 780;
+    const offsetY = isCompact ? -0.34 : -0.4;
+    const margin = 10;
 
     for (const btn of Object.values(this.buttons)) {
       const el = btn.labelEl;
@@ -307,8 +330,11 @@ export class GlobalNavDock {
       this._projVec.set(this._worldPos.x, this._worldPos.y + offsetY, this._worldPos.z);
       this._projVec.project(this.camera);
 
-      const x = (this._projVec.x * 0.5 + 0.5) * width;
-      const y = (-this._projVec.y * 0.5 + 0.5) * height;
+      const rawX = (this._projVec.x * 0.5 + 0.5) * width;
+      const halfElW = Math.min(el.offsetWidth || 72, width * 0.34) * 0.5;
+      const x = THREE.MathUtils.clamp(rawX, halfElW + margin, width - halfElW - margin);
+      const rawY = (-this._projVec.y * 0.5 + 0.5) * height;
+      const y = THREE.MathUtils.clamp(rawY, 48, height - 34);
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, 0)`;
     }
   }

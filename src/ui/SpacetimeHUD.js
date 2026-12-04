@@ -16,6 +16,7 @@ export class SpacetimeHUD {
     this.aestheticEngine = aestheticEngine;
     this.onOpen = typeof onOpen === 'function' ? onOpen : null;
     this.isOpen = false;
+    this.barExpanded = false;
 
     this._buildDOM();
     this._bindTopToggleButton();
@@ -41,13 +42,20 @@ export class SpacetimeHUD {
 
     this.root.innerHTML = `
       <div class="spacetime-bar" data-st-bar role="toolbar" aria-label="Spacetime Quick Controls">
-        <button type="button" class="st-pill-btn is-active" data-st-mode="orbit" title="Orbit: Drag rotate, Right/Shift-drag pan, Scroll zoom, WASD+QE glide">Orbit</button>
-        <button type="button" class="st-pill-btn" data-st-mode="fly" title="Free Fly: Drag look, WASD fly, Q/E vertical, Z/C roll">Fly</button>
-        <button type="button" class="st-pill-btn" data-st-mode="cinematic" title="Auto-Orbit turntable">Auto</button>
-        <span class="st-bar-divider" aria-hidden="true"></span>
-        <button type="button" class="st-pill-btn st-pill-btn--frozen" data-st-freeze title="Freeze / Resume Time [Space]">⏸ <span data-st-speed-badge>1.0×</span></button>
-        <button type="button" class="st-pill-btn" data-st-reset-cam title="Reset Camera View [R]">↺</button>
-        <button type="button" class="st-pill-btn" data-st-toggle-drawer title="Open Spacetime Physics & Scene Parameters [T]">⚙</button>
+        <button type="button" class="st-pill-btn st-bar-summary" data-st-expand-bar aria-expanded="false" title="Expand Spacetime Quick Controls">
+          <span data-st-summary-label>Orbit · 1.0×</span>
+          <span class="st-bar-chevron" aria-hidden="true">▸</span>
+        </button>
+        <div class="st-bar-items" data-st-bar-items hidden>
+          <button type="button" class="st-pill-btn is-active" data-st-mode="orbit" title="Orbit: Drag rotate, Right/Shift-drag pan, Scroll zoom, WASD+QE glide">Orbit</button>
+          <button type="button" class="st-pill-btn" data-st-mode="fly" title="Free Fly: Drag look, WASD fly, Q/E vertical, Z/C roll">Fly</button>
+          <button type="button" class="st-pill-btn" data-st-mode="cinematic" title="Auto-Orbit turntable">Auto</button>
+          <span class="st-bar-divider" aria-hidden="true"></span>
+          <button type="button" class="st-pill-btn st-pill-btn--frozen" data-st-freeze title="Freeze / Resume Time [Space]">⏸ <span data-st-speed-badge>1.0×</span></button>
+          <button type="button" class="st-pill-btn" data-st-reset-cam title="Reset Camera View [R]">↺</button>
+          <button type="button" class="st-pill-btn" data-st-toggle-drawer title="Open Spacetime Physics & Scene Parameters [T]">⚙</button>
+          <button type="button" class="st-pill-btn" data-st-collapse-bar title="Collapse Quick Bar">◂</button>
+        </div>
       </div>
 
       <aside class="spacetime-drawer" data-st-drawer hidden aria-label="Spacetime Physics and Animation Parameters">
@@ -182,6 +190,10 @@ export class SpacetimeHUD {
 
     document.body.appendChild(this.root);
 
+    this.barEl = this.root.querySelector('[data-st-bar]');
+    this.barSummaryBtn = this.root.querySelector('[data-st-expand-bar]');
+    this.barSummaryLabelEl = this.root.querySelector('[data-st-summary-label]');
+    this.barItemsEl = this.root.querySelector('[data-st-bar-items]');
     this.drawerEl = this.root.querySelector('[data-st-drawer]');
     this.hintEl = this.root.querySelector('[data-st-hint]');
     this.speedBadgeEl = this.root.querySelector('[data-st-speed-badge]');
@@ -189,6 +201,15 @@ export class SpacetimeHUD {
     this.drawerToggleBtn = this.root.querySelector('[data-st-toggle-drawer]');
     this.camXyzEl = this.root.querySelector('[data-cam-xyz]');
     this.simTimeEl = this.root.querySelector('[data-sim-time]');
+
+    this.barSummaryBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._setBarExpanded(true);
+    });
+    this.root.querySelector('[data-st-collapse-bar]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._setBarExpanded(false);
+    });
 
     // Aesthetic chips inside Spacetime drawer
     this.root.querySelectorAll('[data-st-aesthetic]').forEach((btn) => {
@@ -296,6 +317,18 @@ export class SpacetimeHUD {
     window.addEventListener('keydown', this._onKeyDown);
   }
 
+  _setBarExpanded(expanded) {
+    this.barExpanded = Boolean(expanded);
+    if (this.barEl) this.barEl.classList.toggle('is-expanded', this.barExpanded);
+    if (this.barSummaryBtn) {
+      this.barSummaryBtn.hidden = this.barExpanded;
+      this.barSummaryBtn.setAttribute('aria-expanded', String(this.barExpanded));
+    }
+    if (this.barItemsEl) {
+      this.barItemsEl.hidden = !this.barExpanded;
+    }
+  }
+
   setOpen(open) {
     this.isOpen = Boolean(open);
     this.drawerEl.hidden = !this.isOpen;
@@ -341,6 +374,12 @@ export class SpacetimeHUD {
       this.freezeBtn.innerHTML = isFrozen
         ? `▶ <span>FROZEN</span>`
         : `⏸ <span>${snap.timeScale.toFixed(1)}×</span>`;
+    }
+    if (this.barSummaryLabelEl) {
+      const modeName = CONTROL_MODES[snap.mode]?.label || 'Orbit';
+      const timeStr = isFrozen ? 'Frozen' : `${snap.timeScale.toFixed(1)}×`;
+      this.barSummaryLabelEl.textContent = `${modeName} · ${timeStr}`;
+      this.barSummaryBtn?.classList.toggle('is-active', isFrozen || snap.mode !== 'orbit' || Math.abs(snap.timeScale - 1) > 0.05);
     }
 
     // Sync sliders & value labels

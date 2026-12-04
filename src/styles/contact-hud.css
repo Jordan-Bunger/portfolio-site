@@ -385,12 +385,12 @@
   .contact-hud {
     align-items: flex-end;
     justify-content: center;
-    padding: 0 1rem 140px;
+    padding: 0 0.75rem var(--hud-bottom-dock-safe, 5.5rem);
   }
 
   .contact-card {
     width: min(500px, 100%);
-    max-height: min(46vh, 336px);
+    max-height: min(46vh, 356px);
     transform: translate3d(0, 18px, 0) scale(0.985);
   }
 

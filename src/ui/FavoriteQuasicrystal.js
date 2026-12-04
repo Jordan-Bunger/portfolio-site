@@ -115,11 +115,17 @@ export class FavoriteQuasicrystal {
     this.hitTarget.userData.isFavoriteQuasicrystal = true;
     this.group.add(this.hitTarget);
 
-    // Screen-projected label pill
-    this.labelEl = document.createElement('div');
+    // Screen-projected label pill (clickable/tappable on touch devices)
+    this.labelEl = document.createElement('button');
+    this.labelEl.type = 'button';
     this.labelEl.className = 'quasicrystal-label';
     this.labelEl.textContent = '☆ FAVORITE';
     this.labelEl.hidden = true;
+    this.labelEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.labelEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.triggerClick();
+    });
     document.body.appendChild(this.labelEl);
 
     this.isFavorited = false;
@@ -179,8 +185,14 @@ export class FavoriteQuasicrystal {
       this.labelEl.style.opacity = '0';
       return;
     }
-    const x = (this._projVec.x * 0.5 + 0.5) * window.innerWidth;
-    const y = (-this._projVec.y * 0.5 + 0.5) * window.innerHeight;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const margin = 10;
+    const halfW = Math.min(this.labelEl.offsetWidth || 72, w * 0.4) * 0.5;
+    const rawX = (this._projVec.x * 0.5 + 0.5) * w;
+    const rawY = (-this._projVec.y * 0.5 + 0.5) * h;
+    const x = THREE.MathUtils.clamp(rawX, halfW + margin, w - halfW - margin);
+    const y = THREE.MathUtils.clamp(rawY, w <= 860 ? 108 : 84, h - (w <= 860 ? 168 : 96));
     this.labelEl.style.opacity = '1';
     this.labelEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, 0)`;
   }

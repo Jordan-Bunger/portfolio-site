@@ -213,18 +213,21 @@ export class SceneManager {
       onOpen: () => {
         this.aestheticPicker?.setOpen(false);
         this.achievementsHUD?.setOpen(false);
+        this._setMoreMenuOpen(false);
       },
     });
     this.aestheticPicker = new AestheticPicker(this.aestheticEngine, {
       onOpen: () => {
         this.spacetimeHUD?.setOpen(false);
         this.achievementsHUD?.setOpen(false);
+        this._setMoreMenuOpen(false);
       },
     });
     this.achievementsHUD = new AchievementsHUD({
       onOpen: () => {
         this.spacetimeHUD?.setOpen(false);
         this.aestheticPicker?.setOpen(false);
+        this._setMoreMenuOpen(false);
       },
     });
     this.aestheticEngine._applyBloomPreset();
@@ -241,12 +244,15 @@ export class SceneManager {
 
     this._initAudioToggle();
     this._initHomeButton();
+    this._initCommandNavButton();
+    this._initMobileMoreMenu();
 
     // Raycasting & Pointer Setup (start off-screen so center mesh isn't pre-hovered on load)
     this.raycaster = new THREE.Raycaster();
     this.mouse = new THREE.Vector2(-99, -99);
 
-    window.addEventListener('mousemove', this.onMouseMove.bind(this));
+    window.addEventListener('pointermove', this.onMouseMove.bind(this), { passive: true });
+    window.addEventListener('pointerdown', this.onPointerDown.bind(this), { passive: true });
     window.addEventListener('resize', this.onWindowResize.bind(this));
     window.addEventListener('click', this.onClick.bind(this));
     window.addEventListener('keydown', this.onKeyDown.bind(this));
@@ -308,8 +314,71 @@ export class SceneManager {
     this.homeBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       audioEngine.unlock();
+      this._setMoreMenuOpen(false);
       this.goHome();
     });
+  }
+
+  _initCommandNavButton() {
+    this.commandNavBtn = document.getElementById('command-nav-toggle');
+    if (!this.commandNavBtn) return;
+    this.commandNavBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      audioEngine.unlock();
+      this._setMoreMenuOpen(false);
+      this.spacetimeHUD?.setOpen(false);
+      this.aestheticPicker?.setOpen(false);
+      this.achievementsHUD?.setOpen(false);
+      this.commandHUD?.toggle();
+    });
+  }
+
+  _initMobileMoreMenu() {
+    this.moreMenuBtn = document.getElementById('hud-more-toggle');
+    this.moreMenuEl = document.getElementById('hud-secondary-menu');
+    this._moreMenuOpen = false;
+    if (!this.moreMenuBtn || !this.moreMenuEl) return;
+
+    this.moreMenuBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      audioEngine.unlock();
+      const next = !this._moreMenuOpen;
+      if (next) {
+        this.spacetimeHUD?.setOpen(false);
+        this.aestheticPicker?.setOpen(false);
+        this.achievementsHUD?.setOpen(false);
+      }
+      this._setMoreMenuOpen(next);
+    });
+
+    this.moreMenuEl.addEventListener('click', (event) => {
+      if (event.target.closest('a, button')) {
+        // Close mobile overflow menu cleanly after selecting an item
+        this._setMoreMenuOpen(false);
+      }
+    });
+
+    window.addEventListener('click', (event) => {
+      if (!this._moreMenuOpen) return;
+      if (
+        !this.moreMenuEl.contains(event.target) &&
+        event.target !== this.moreMenuBtn &&
+        !this.moreMenuBtn.contains(event.target)
+      ) {
+        this._setMoreMenuOpen(false);
+      }
+    });
+  }
+
+  _setMoreMenuOpen(open) {
+    this._moreMenuOpen = Boolean(open);
+    if (this.moreMenuEl) {
+      this.moreMenuEl.classList.toggle('is-open', this._moreMenuOpen);
+    }
+    if (this.moreMenuBtn) {
+      this.moreMenuBtn.setAttribute('aria-expanded', String(this._moreMenuOpen));
+      this.moreMenuBtn.setAttribute('aria-pressed', String(this._moreMenuOpen));
+    }
   }
 
   goHome() {
@@ -423,7 +492,7 @@ export class SceneManager {
     if (this.eyebrowEl) {
       this.eyebrowEl.textContent = meta.eyebrow;
       this.eyebrowEl.hidden = !meta.eyebrow;
-      this.eyebrowEl.style.color = meta.accent;
+      this.eyebrowEl.style.setProperty('--scene-accent', meta.accent);
     }
 
     if (this.titleEl) {
@@ -452,9 +521,22 @@ export class SceneManager {
     }
   }
 
+  _setPointerFromEvent(event) {
+    if (!event || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
+    this.mouse.x = (event.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
+    this.mouse.y = -(event.clientY / Math.max(window.innerHeight, 1)) * 2 + 1;
+  }
+
   onMouseMove(event) {
-    this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-    this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+    // Avoid snapping hover raycast during touch drag; touch taps update on pointerdown/click
+    if (event?.pointerType === 'touch') return;
+    this._setPointerFromEvent(event);
+  }
+
+  onPointerDown(event) {
+    if (event?.target === this.canvas) {
+      this._setPointerFromEvent(event);
+    }
   }
 
   setScene(sceneInstance, title, desc, { recordHistory = true, restoreSnapshot = null } = {}) {
@@ -549,6 +631,12 @@ export class SceneManager {
     // Suppress click if pointer gesture was a camera Orbit / Pan / Fly drag
     if (this.spacetime.consumeDragClickSuppression()) return;
 
+    // Refresh NDC & raycaster from click coordinates so touch taps (without mousemove) hit accurately
+    this._setPointerFromEvent(event);
+    if (this.activeScene?.camera) {
+      this.raycaster.setFromCamera(this.mouse, this.activeScene.camera);
+    }
+
     audioEngine.unlock();
 
     // Persistent 3D Back / History / Forward dock has top click priority
@@ -604,6 +692,11 @@ export class SceneManager {
     }
 
     if (event.key !== 'Escape') return;
+
+    if (this._moreMenuOpen) {
+      this._setMoreMenuOpen(false);
+      return;
+    }
 
     if (this.achievementsHUD.isOpen) {
       this.achievementsHUD.setOpen(false);

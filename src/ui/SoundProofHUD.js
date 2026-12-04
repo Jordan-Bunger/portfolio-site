@@ -13,6 +13,8 @@ export class SoundProofHUD {
     this.isTransposed = false;
     this.isPlaying = false;
     this.activeRow = -1;
+    this.collapsed = window.innerWidth <= 860;
+    this._userToggledCollapse = false;
 
     this._unsubAudioState = null;
     this._unsubAudioParams = null;
@@ -20,6 +22,9 @@ export class SoundProofHUD {
 
   mount() {
     if (this._mounted) return;
+    if (!this._userToggledCollapse) {
+      this.collapsed = window.innerWidth <= 860;
+    }
     this.root = document.createElement('div');
     this.root.id = 'soundproof-hud';
     this.root.className = 'soundproof-hud';
@@ -30,7 +35,13 @@ export class SoundProofHUD {
       this.isPlaying = isPlaying;
       this.render();
     });
-    this._unsubAudioParams = hypergraphAudio.subscribeParams(() => {
+    this._unsubAudioParams = hypergraphAudio.subscribeParams((params) => {
+      // Avoid tearing down DOM while user drags BPM range slider on touch/mouse
+      if (document.activeElement?.dataset?.spBpm !== undefined) {
+        const sp = this.root?.querySelector('[data-sp-bpm-val]');
+        if (sp && params?.bpm !== undefined) sp.textContent = String(params.bpm);
+        return;
+      }
       this.render();
     });
 
@@ -90,14 +101,21 @@ export class SoundProofHUD {
       .join('');
 
     this.root.innerHTML = `
-      <aside class="soundproof-panel" aria-label="Acoustic Loom Controls">
+      <aside class="soundproof-panel ${this.collapsed ? 'is-collapsed' : ''}" aria-label="Acoustic Loom Controls">
         <div class="sp-header">
           <span class="sp-badge ${this.isTransposed ? 'is-dual' : ''}">
             ${this.isTransposed ? 'TRANSPOSED Mᵀ · DUAL H*' : 'ORIGINAL M · PRIMAL H'}
           </span>
-          <span class="hg-word-chip">${activeMatrix.length}E × ${activeMatrix[0]?.length || 0}V</span>
+          <div class="hg-stepper">
+            <span class="hg-word-chip">${activeMatrix.length}E × ${activeMatrix[0]?.length || 0}V</span>
+            <button type="button" class="hypergraph-mini-btn" data-action="toggle-collapse" aria-expanded="${String(!this.collapsed)}" title="${this.collapsed ? 'Expand Panel' : 'Collapse Panel'}">${this.collapsed ? '+' : '−'}</button>
+          </div>
         </div>
 
+        ${
+          this.collapsed
+            ? ''
+            : `
         <div>
           <h2 class="sp-title">${h?.name || 'Acoustic Loom'}${this.isTransposed ? ' (Dual H*)' : ''}</h2>
           <p class="sp-caption">X = Pitch Strings · Y = Phase Rings · 90° Rotation = Duality</p>
@@ -130,9 +148,17 @@ export class SoundProofHUD {
             <label for="sp-bpm">Scan Tempo · <span data-sp-bpm-val>${params.bpm}</span> BPM</label>
             <input id="sp-bpm" class="hg-range" type="range" min="45" max="160" value="${params.bpm}" data-sp-bpm />
           </div>
-        </div>
+        </div>`
+        }
       </aside>
     `;
+
+    this.root.querySelector('[data-action="toggle-collapse"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._userToggledCollapse = true;
+      this.collapsed = !this.collapsed;
+      this.render();
+    });
 
     this.root.querySelector('[data-action="transpose"]')?.addEventListener('click', (e) => {
       e.stopPropagation();

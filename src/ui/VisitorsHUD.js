@@ -32,18 +32,30 @@ export const VISITORS_ARCH_STAGES = [
     id: 'kafka',
     step: '03 · BROKER',
     name: 'Confluent Kafka',
+    shortLabel: 'Kafka',
     sub: 'P0 · P1 · P2',
     desc: 'Topic portfolio-clickstream partitioned across P0, P1, P2 keyed by anonymized session_id.',
     hyperedges: ['Edge Ingest', 'Stream Broker Core'],
     accent: '#fbbf24',
   },
   {
+    id: 'scheduler',
+    step: '03b · TRIGGER',
+    name: 'Cloud Scheduler',
+    shortLabel: 'Scheduler',
+    sub: 'Cron → Cloud Run Job',
+    desc: 'Triggers the bounded scale-to-zero Cloud Run consumer job on a recurring cron cadence—keeping idle compute at $0/month.',
+    hyperedges: ['Scheduled Trigger'],
+    accent: '#34d399',
+  },
+  {
     id: 'consumer',
     step: '04 · WORKER',
     name: 'Python Consumer',
+    shortLabel: 'Consumer',
     sub: 'Cloud Run Job',
-    desc: 'Scale-to-zero confluent-kafka worker updating live presence and fanning out into Hot & Cold sinks.',
-    hyperedges: ['Stream Broker Core', 'Hot Path Loop', 'Cold Path Archive'],
+    desc: 'Scale-to-zero confluent-kafka worker triggered by Cloud Scheduler; updates live presence and fans out into Hot & Cold sinks.',
+    hyperedges: ['Stream Broker Core', 'Scheduled Trigger', 'Hot Path Loop', 'Cold Path Archive'],
     accent: '#a78bfa',
   },
   {
@@ -186,18 +198,18 @@ export class VisitorsHUD {
       <aside class="visitors-arch-inspector" data-arch-inspector hidden aria-label="3D Hypergraphical Pipeline Inspector">
         <div class="visitors-arch-inspector__head">
           <div>
-            <span class="visitors-arch-inspector__eyebrow" data-insp-eyebrow>3D HYPERGRAPH PIPELINE · 6V · 4E</span>
+            <span class="visitors-arch-inspector__eyebrow" data-insp-eyebrow>3D HYPERGRAPH PIPELINE · 7V · 5E</span>
             <h3 class="visitors-arch-inspector__title" data-insp-title>Click or hover any 3D pipeline node</h3>
           </div>
           <button type="button" class="visitors-arch-close" data-action="close-arch" aria-label="Exit 3D Architecture">&times;</button>
         </div>
         <p class="visitors-arch-inspector__desc" data-insp-desc>
-          4 translucent 3D hyperedge envelopes wrap multi-stage subsystems: Edge Ingest, Stream Broker Core, Hot Path Loop (cyan), and Cold Path Archive (gold).
+          5 translucent 3D hyperedge envelopes wrap multi-stage subsystems: Edge Ingest, Stream Broker Core, Scheduled Trigger (emerald), Hot Path Loop (cyan), and Cold Path Archive (gold).
         </p>
         <div class="visitors-arch-inspector__chips" data-insp-chips>
           ${VISITORS_ARCH_STAGES.map(
             (s) =>
-              `<button type="button" class="visitors-arch-chip" data-stage-chip="${s.id}">${s.step.split(' ')[0]} ${s.name.split(' ')[0]}</button>`
+              `<button type="button" class="visitors-arch-chip" data-stage-chip="${s.id}">${s.step.split(' ')[0]} ${s.shortLabel || s.name.split(' ')[0]}</button>`
           ).join('')}
         </div>
         <div class="visitors-schema-box">
@@ -288,14 +300,14 @@ export class VisitorsHUD {
 
     if (!stage) {
       if (this.inspEyebrowEl) {
-        this.inspEyebrowEl.textContent = '3D HYPERGRAPH PIPELINE · 6V · 4E';
+        this.inspEyebrowEl.textContent = '3D HYPERGRAPH PIPELINE · 7V · 5E';
       }
       if (this.inspTitleEl) {
         this.inspTitleEl.textContent = 'Click or hover any 3D pipeline node';
       }
       if (this.inspDescEl) {
         this.inspDescEl.textContent =
-          '4 translucent 3D hyperedge envelopes wrap multi-stage subsystems: Edge Ingest, Stream Broker Core, Hot Path Loop (cyan), and Cold Path Archive (gold).';
+          '5 translucent 3D hyperedge envelopes wrap multi-stage subsystems: Edge Ingest, Stream Broker Core, Scheduled Trigger (emerald), Hot Path Loop (cyan), and Cold Path Archive (gold).';
       }
       return;
     }

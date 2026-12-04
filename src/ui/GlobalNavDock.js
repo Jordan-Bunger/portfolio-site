@@ -53,6 +53,7 @@ export class GlobalNavDock {
 
     this.visible = true;
     this.hoveredAction = null;
+    this._hoveredLabelAction = null;
     this._historySnap = navigationHistory.getSnapshot();
     this._unsubHistory = navigationHistory.subscribe((snap) => {
       this._historySnap = snap;
@@ -178,10 +179,15 @@ export class GlobalNavDock {
     this.rootGroup.add(this.connectorLines);
   }
 
+  _canBackAction(snap = this._historySnap) {
+    if (!snap) return false;
+    const isHome = snap.current?.sceneName === 'Home';
+    return Boolean(snap.canGoBack || (snap.current && !isHome));
+  }
+
   _buildLabels() {
     this.labelsLayer = document.createElement('div');
     this.labelsLayer.className = 'nav-dock-labels';
-    this.labelsLayer.setAttribute('aria-hidden', 'true');
 
     const specs = [
       { key: 'back', cls: 'nav-dock-label nav-dock-label--back', text: '← BACK' },
@@ -190,9 +196,22 @@ export class GlobalNavDock {
     ];
 
     for (const s of specs) {
-      const el = document.createElement('div');
+      const el = document.createElement('button');
+      el.type = 'button';
       el.className = s.cls;
       el.textContent = s.text;
+      el.addEventListener('mouseenter', () => {
+        this._hoveredLabelAction = s.key;
+      });
+      el.addEventListener('mouseleave', () => {
+        if (this._hoveredLabelAction === s.key) {
+          this._hoveredLabelAction = null;
+        }
+      });
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this._triggerAction(s.key);
+      });
       this.labelsLayer.appendChild(el);
       this.buttons[s.key].labelEl = el;
     }
@@ -204,6 +223,7 @@ export class GlobalNavDock {
     const snap = this._historySnap;
     const isHome = snap.current?.sceneName === 'Home';
     const isHistory = snap.current?.sceneName === 'History';
+    const canBack = this._canBackAction(snap);
 
     const backEl = this.buttons.back?.labelEl;
     if (backEl) {
@@ -213,8 +233,9 @@ export class GlobalNavDock {
         backEl.classList.remove('is-disabled');
       } else {
         backEl.textContent = isHome ? '← BACK' : '← HOME [ESC]';
-        backEl.classList.toggle('is-disabled', isHome);
+        backEl.classList.toggle('is-disabled', !canBack);
       }
+      backEl.disabled = !canBack;
     }
 
     const histEl = this.buttons.history?.labelEl;
@@ -234,6 +255,7 @@ export class GlobalNavDock {
         fwdEl.textContent = 'FORWARD →';
         fwdEl.classList.add('is-disabled');
       }
+      fwdEl.disabled = !snap.canGoForward;
     }
   }
 
@@ -304,11 +326,7 @@ export class GlobalNavDock {
     return null;
   }
 
-  /**
-   * Handles click on the persistent 3D nav dock. Returns true if consumed.
-   */
-  handleClick(mouseNdc) {
-    const action = this.hitTest(mouseNdc);
+  _triggerAction(action) {
     if (!action) return false;
 
     audioEngine.unlock();
@@ -316,11 +334,11 @@ export class GlobalNavDock {
     if (btn) btn.pulse = 1.0;
 
     if (action === 'back') {
-      if (this._historySnap.canGoBack) {
+      if (this._canBackAction()) {
         audioEngine.playNote(NOTE_FREQUENCIES.BACK, { fromGesture: true });
         this.onBack?.();
       }
-      // Strictly idempotent when no prior history (e.g., initial Home load)
+      // Strictly idempotent when already on initial Home with no prior history
       return true;
     }
 
@@ -342,12 +360,22 @@ export class GlobalNavDock {
     return false;
   }
 
+  /**
+   * Handles click on the persistent 3D nav dock. Returns true if consumed.
+   */
+  handleClick(mouseNdc) {
+    const action = this.hitTest(mouseNdc);
+    if (!action) return false;
+    return this._triggerAction(action);
+  }
+
   update(dt, mouseNdc, canInteract = true) {
     if (!this.visible) return false;
 
     const safeDt = Math.min(Math.max(dt || 0.016, 0), 0.1);
     const prevHover = this.hoveredAction;
-    this.hoveredAction = canInteract ? this.hitTest(mouseNdc) : null;
+    this.hoveredAction = canInteract ? this._hoveredLabelAction || this.hitTest(mouseNdc) : null;
+    const canBack = this._canBackAction();
 
     if (this.hoveredAction && this.hoveredAction !== prevHover) {
       const freq =
@@ -358,7 +386,7 @@ export class GlobalNavDock {
           : NOTE_FREQUENCIES.HISTORY;
       const enabled =
         this.hoveredAction === 'history' ||
-        (this.hoveredAction === 'back' && this._historySnap.canGoBack) ||
+        (this.hoveredAction === 'back' && canBack) ||
         (this.hoveredAction === 'forward' && this._historySnap.canGoForward);
       if (enabled) {
         audioEngine.playNote(freq);
@@ -371,7 +399,7 @@ export class GlobalNavDock {
     const specs = [
       {
         btn: this.buttons.back,
-        enabled: snap.canGoBack,
+        enabled: canBack,
         activeColor: BACK_ACTIVE_COLOR,
         hoverColor: BACK_HOVER_COLOR,
         disabledColor: BACK_IDLE_DISABLED,

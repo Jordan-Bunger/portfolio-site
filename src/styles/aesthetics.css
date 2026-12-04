@@ -357,6 +357,144 @@
   color: #0f172a;
 }
 
+/* About & Contact high-contrast overrides for Drafting Light */
+:root[data-aesthetic='atelier-light'] .about-card__header,
+:root[data-aesthetic='atelier-light'] .contact-card__header,
+:root[data-aesthetic='atelier-light'] .contact-card__specs {
+  border-bottom-color: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-aesthetic='atelier-light'] .about-card__eyebrow,
+:root[data-aesthetic='atelier-light'] .about-node-label__index {
+  color: #be185d;
+}
+
+:root[data-aesthetic='atelier-light'] .about-card__item strong,
+:root[data-aesthetic='atelier-light'] .contact-card__title,
+:root[data-aesthetic='atelier-light'] .contact-spec__value strong {
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .about-card__item code {
+  background: rgba(190, 24, 93, 0.1);
+  border-color: rgba(190, 24, 93, 0.28);
+  color: #9d174d;
+}
+
+:root[data-aesthetic='atelier-light'] .about-card__close {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #1e293b;
+}
+
+:root[data-aesthetic='atelier-light'] .about-card__close:hover,
+:root[data-aesthetic='atelier-light'] .about-card__close:focus-visible {
+  background: rgba(190, 24, 93, 0.14);
+  border-color: rgba(190, 24, 93, 0.55);
+  color: #9d174d;
+}
+
+:root[data-aesthetic='atelier-light'] .about-card__footer {
+  background: rgba(241, 237, 229, 0.78);
+  border-top-color: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-aesthetic='atelier-light'] .about-card__dot {
+  border-color: rgba(190, 24, 93, 0.45);
+  background: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-aesthetic='atelier-light'] .about-card__dot.is-active {
+  background: #be185d;
+  border-color: #9d174d;
+}
+
+:root[data-aesthetic='atelier-light'] .about-card__nav-btn:hover,
+:root[data-aesthetic='atelier-light'] .about-card__nav-btn:focus-visible {
+  background: rgba(190, 24, 93, 0.14);
+  border-color: rgba(190, 24, 93, 0.58);
+  color: #831843;
+}
+
+:root[data-aesthetic='atelier-light'] .about-node-label:hover,
+:root[data-aesthetic='atelier-light'] .about-node-label:focus-visible,
+:root[data-aesthetic='atelier-light'] .about-node-label.is-hovered {
+  background: #ffffff;
+  border-color: #be185d;
+  color: #0f172a;
+  box-shadow: 0 6px 18px rgba(190, 24, 93, 0.2);
+}
+
+:root[data-aesthetic='atelier-light'] .about-node-label.is-active {
+  background: #be185d;
+  border-color: #9d174d;
+  color: #ffffff;
+  box-shadow: 0 6px 20px rgba(190, 24, 93, 0.32);
+}
+
+:root[data-aesthetic='atelier-light'] .about-node-label.is-active .about-node-label__index {
+  color: #fce7f3;
+}
+
+:root[data-aesthetic='atelier-light'] .contact-card__status {
+  color: #047857;
+}
+
+:root[data-aesthetic='atelier-light'] .contact-card__lead,
+:root[data-aesthetic='atelier-light'] .contact-spec__value,
+:root[data-aesthetic='atelier-light'] .contact-spec__sub {
+  color: #334155;
+}
+
+:root[data-aesthetic='atelier-light'] .contact-spec {
+  background: rgba(241, 237, 229, 0.85);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+:root[data-aesthetic='atelier-light'] .contact-spec__label {
+  color: #4338ca;
+}
+
+:root[data-aesthetic='atelier-light'] .contact-copy-btn {
+  background: linear-gradient(135deg, rgba(67, 56, 202, 0.12), rgba(2, 132, 199, 0.12));
+  border-color: rgba(67, 56, 202, 0.42);
+  color: #0f172a;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-aesthetic='atelier-light'] .contact-copy-btn__label {
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .contact-copy-btn__email {
+  color: #3730a3;
+}
+
+:root[data-aesthetic='atelier-light'] .contact-copy-btn__icon {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #3730a3;
+}
+
+:root[data-aesthetic='atelier-light'] .contact-copy-btn.is-copied .contact-copy-btn__label,
+:root[data-aesthetic='atelier-light'] .contact-copy-btn.is-copied .contact-copy-btn__email,
+:root[data-aesthetic='atelier-light'] .contact-copy-btn.is-copied .contact-copy-btn__icon {
+  color: #047857;
+}
+
+:root[data-aesthetic='atelier-light'] .contact-action-link {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #1e293b;
+}
+
+:root[data-aesthetic='atelier-light'] .contact-action-link:hover,
+:root[data-aesthetic='atelier-light'] .contact-action-link:focus-visible {
+  background: rgba(67, 56, 202, 0.14);
+  border-color: rgba(67, 56, 202, 0.55);
+  color: #312e81;
+}
+
 /* --------------------------------------------------------------------------
    4. NOIR MONOCHROME (Silver-Gelatin & Brushed Chrome)
    -------------------------------------------------------------------------- */
@@ -663,6 +801,154 @@
 :root[data-aesthetic='risograph'] .hg-checkbox-row,
 :root[data-aesthetic='risograph'] .hg-feedback {
   color: #334e68;
+}
+
+/* About & Contact high-contrast overrides for Risograph */
+:root[data-aesthetic='risograph'] .about-card__header,
+:root[data-aesthetic='risograph'] .contact-card__header,
+:root[data-aesthetic='risograph'] .contact-card__specs {
+  border-bottom-color: rgba(29, 53, 87, 0.22);
+}
+
+:root[data-aesthetic='risograph'] .about-card__eyebrow,
+:root[data-aesthetic='risograph'] .about-node-label__index,
+:root[data-aesthetic='risograph'] .contact-spec__label {
+  color: #e63946;
+}
+
+:root[data-aesthetic='risograph'] .about-card__item strong,
+:root[data-aesthetic='risograph'] .contact-card__title,
+:root[data-aesthetic='risograph'] .contact-spec__value strong {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .about-card__item code {
+  background: #efeadd;
+  border-color: rgba(29, 53, 87, 0.4);
+  color: #b91c1c;
+}
+
+:root[data-aesthetic='risograph'] .about-card__close {
+  background: #f5f1e6;
+  border: 1px solid #1d3557;
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .about-card__close:hover,
+:root[data-aesthetic='risograph'] .about-card__close:focus-visible {
+  background: #e63946;
+  border-color: #1d3557;
+  color: #faf7ef;
+}
+
+:root[data-aesthetic='risograph'] .about-card__footer {
+  background: #efeadd;
+  border-top-color: rgba(29, 53, 87, 0.25);
+}
+
+:root[data-aesthetic='risograph'] .about-card__dot {
+  border-color: #1d3557;
+  background: rgba(29, 53, 87, 0.16);
+}
+
+:root[data-aesthetic='risograph'] .about-card__dot.is-active {
+  background: #e63946;
+  border-color: #1d3557;
+  box-shadow: none;
+}
+
+:root[data-aesthetic='risograph'] .about-card__nav-btn:hover,
+:root[data-aesthetic='risograph'] .about-card__nav-btn:focus-visible {
+  background: #e63946;
+  border-color: #1d3557;
+  color: #faf7ef;
+  box-shadow: 2px 2px 0 #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .about-node-label:hover,
+:root[data-aesthetic='risograph'] .about-node-label:focus-visible,
+:root[data-aesthetic='risograph'] .about-node-label.is-hovered {
+  background: #e63946;
+  border-color: #1d3557;
+  color: #faf7ef;
+  box-shadow: 3px 3px 0 #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .about-node-label:hover .about-node-label__index,
+:root[data-aesthetic='risograph'] .about-node-label.is-hovered .about-node-label__index {
+  color: #faf7ef;
+}
+
+:root[data-aesthetic='risograph'] .about-node-label.is-active {
+  background: #1d3557;
+  border-color: #1d3557;
+  color: #faf7ef;
+  box-shadow: 3px 3px 0 #e63946;
+}
+
+:root[data-aesthetic='risograph'] .about-node-label.is-active .about-node-label__index {
+  color: #ffd166;
+}
+
+:root[data-aesthetic='risograph'] .contact-card__status {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .contact-card__lead,
+:root[data-aesthetic='risograph'] .contact-spec__value,
+:root[data-aesthetic='risograph'] .contact-spec__sub {
+  color: #334e68;
+}
+
+:root[data-aesthetic='risograph'] .contact-spec {
+  background: #efeadd;
+  border: 1px solid rgba(29, 53, 87, 0.35);
+}
+
+:root[data-aesthetic='risograph'] .contact-copy-btn {
+  background: #f5f1e6;
+  border: 1.5px solid #1d3557;
+  color: #1d3557;
+  box-shadow: 3px 3px 0 rgba(29, 53, 87, 0.22);
+}
+
+:root[data-aesthetic='risograph'] .contact-copy-btn:hover,
+:root[data-aesthetic='risograph'] .contact-copy-btn:focus-visible {
+  background: #e63946;
+  border-color: #1d3557;
+  color: #faf7ef;
+  box-shadow: 3px 3px 0 #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .contact-copy-btn__label,
+:root[data-aesthetic='risograph'] .contact-copy-btn__email,
+:root[data-aesthetic='risograph'] .contact-copy-btn__icon {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .contact-copy-btn:hover .contact-copy-btn__label,
+:root[data-aesthetic='risograph'] .contact-copy-btn:hover .contact-copy-btn__email,
+:root[data-aesthetic='risograph'] .contact-copy-btn:hover .contact-copy-btn__icon {
+  color: #faf7ef;
+}
+
+:root[data-aesthetic='risograph'] .contact-copy-btn__icon {
+  background: #efeadd;
+  border-color: rgba(29, 53, 87, 0.35);
+}
+
+:root[data-aesthetic='risograph'] .contact-action-link {
+  background: #f5f1e6;
+  border: 1px solid rgba(29, 53, 87, 0.45);
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .contact-action-link:hover,
+:root[data-aesthetic='risograph'] .contact-action-link:focus-visible {
+  background: #e63946;
+  border-color: #1d3557;
+  color: #faf7ef;
+  box-shadow: 2px 2px 0 #1d3557;
 }
 
 /* ==========================================================================

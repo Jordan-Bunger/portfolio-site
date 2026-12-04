@@ -98,7 +98,7 @@ export const ABOUT_TOPICS = [
       },
       {
         lead: 'Locations:',
-        html: 'Open to <strong>Remote</strong>, <strong>Seattle</strong>, <strong>Bay Area</strong>, or <strong>Pittsburgh</strong>.',
+        html: 'Open to <strong>Remote</strong> or <strong>US Relocation</strong> (Priority: <strong>Seattle</strong>, <strong>Bay Area</strong>, <strong>Pittsburgh</strong>).',
       },
     ],
   },

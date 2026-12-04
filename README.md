@@ -2,7 +2,7 @@
 
 An interactive Three.js 3D portfolio featuring live render-target portals, procedural Web Audio harmonics, and a real-time, zero-PII clickstream data pipeline powered by Confluent Cloud Kafka, Google Cloud Run, Firestore, and BigQuery. Engineered to scale to zero at **$0/month idle** while streaming live visitor navigation back into a 3D constellation and persisting partitioned event history for warehouse analytics.
 
-**Live Site:** [https://jordanbunger.info](https://jordanbunger.info)
+**Live Site:** [https://jordanbunger.info](https://jordanbunger.info) · **Public Roadmap:** [`ROADMAP.md`](ROADMAP.md) · **Interactive Doc Index:** [`/docs/`](https://jordanbunger.info/docs/) ([`public/docs/index.html`](public/docs/index.html))
 
 ![Jordan Bunger 3D Portfolio](public/preview.png)
 
@@ -69,15 +69,18 @@ flowchart LR
 portfolio-site/
 ├── .github/workflows/          # Firebase Hosting CI/CD (live merge + PR previews)
 ├── public/
-│   └── preview.png             # Portfolio visual preview
+│   ├── preview.png             # Portfolio visual preview
+│   └── docs/index.html         # Lightweight interactive docs & roadmap index (/docs/)
 ├── src/
-│   ├── main.js                 # App bootstrap & scene wiring
+│   ├── main.js                 # App bootstrap & 13-scene wiring
 │   ├── SceneManager.js         # Single router, raycaster & EffectComposer owner
+│   ├── audio/                  # Canonical hypergraph & Lissajous Web Audio synth
 │   ├── data/                   # Structured content for About orbital nodes
-│   ├── scenes/                 # HomeCube, AboutScene, ContactScene, VisitorsScene
-│   ├── services/               # visitorStream (live/mock), firebaseClient, audioEngine
-│   ├── styles/                 # Global + per-scene HUD stylesheets
-│   └── ui/                     # AboutHUD, ContactHUD, VisitorsHUD, BackButton
+│   ├── math/                   # T0 hypergraphs, invariants, conjectures, proofs, PPR & NL compiler
+│   ├── scenes/                 # Home, About, Contact, Visitors + 3D Hypergraph Workbench scenes
+│   ├── services/               # visitorStream, firebaseClient, audioEngine, navigatorTools, tourAgent
+│   ├── styles/                 # Global + 8 aesthetics + per-scene HUD stylesheets
+│   └── ui/                     # Scene HUDs, ⌘K CommandNavigatorHUD, GlobalNavDock & SpatialNavPrompts
 ├── backend/
 │   ├── producer/               # FastAPI + slowapi Kafka producer & Dockerfile
 │   ├── consumer/               # Kafka micro-batch consumer, aggregator, dual sinks & Dockerfile
@@ -89,6 +92,7 @@ portfolio-site/
 │   ├── tests/                  # Pytest unit suite (schema, aggregator, producer, consumer, rate limits)
 │   ├── firestore.rules         # Read-only public telemetry rules (deny all client writes)
 │   └── README.md               # Full GCP, Secret Manager & Cloud Run deployment runbook
+├── ROADMAP.md                  # Public living roadmap (Past / Present / Future + Creative Backlog)
 ├── .env.example                # Frontend environment variable template
 ├── firebase.json               # Firebase Hosting configuration
 └── package.json                # Vite, Three.js, GSAP & Firebase Web SDK

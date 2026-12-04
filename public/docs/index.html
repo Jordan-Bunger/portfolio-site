@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Living Docs &amp; Roadmap Index — jordanbunger.info</title>
+  <meta
+    name="description"
+    content="Interactive documentation index and living engineering roadmap (Past, Present, Future) for Jordan Bunger's 3D portfolio, clickstream pipeline, and Hypergraph Researcher Workbench."
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060913'/%3E%3Cpolygon points='32,8 54,32 32,56 10,32' fill='none' stroke='%2322d3ee' stroke-width='3.2' stroke-linejoin='round'/%3E%3Cline x1='10' y1='32' x2='54' y2='32' stroke='%2322d3ee' stroke-width='2' stroke-opacity='0.65'/%3E%3Cline x1='32' y1='8' x2='32' y2='56' stroke='%2322d3ee' stroke-width='2' stroke-opacity='0.65'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #050812;
+      --surface: rgba(11, 18, 33, 0.82);
+      --surface-hover: rgba(16, 27, 48, 0.92);
+      --border: rgba(126, 211, 252, 0.2);
+      --border-strong: rgba(56, 189, 248, 0.55);
+      --text: #eef6ff;
+      --muted: #98b1c8;
+      --cyan: #22d3ee;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --violet: #a78bfa;
+      --rose: #fb7185;
+      --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: var(--font-body);
+      background:
+        radial-gradient(ellipse 80% 55% at 15% 0%, rgba(34, 211, 238, 0.14), transparent 60%),
+        radial-gradient(ellipse 65% 50% at 88% 10%, rgba(167, 139, 250, 0.12), transparent 62%),
+        var(--bg);
+      line-height: 1.5;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .page {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .topbar-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+    }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.48rem 0.82rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: #dff2ff;
+      text-decoration: none;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+    }
+
+    .nav-btn:hover {
+      border-color: var(--border-strong);
+      background: rgba(34, 211, 238, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .nav-btn--primary {
+      border-color: rgba(34, 211, 238, 0.55);
+      background: rgba(34, 211, 238, 0.16);
+      color: #ffffff;
+    }
+
+    .hero {
+      padding: 1.5rem 1.65rem;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      margin-bottom: 1.5rem;
+    }
+
+    .hero h1 {
+      margin: 0.3rem 0 0.55rem;
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 3vw, 2.25rem);
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 72ch;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+
+    .stat {
+      padding: 0.75rem 0.9rem;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .stat__value {
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .stat__label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+      align-items: center;
+    }
+
+    .search-input {
+      flex: 1 1 280px;
+      padding: 0.72rem 0.95rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(9, 16, 30, 0.9);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--border-strong);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.14);
+    }
+
+    .result-count {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .pill {
+      padding: 0.36rem 0.72rem;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(255, 255, 255, 0.035);
+      color: #c7daec;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .pill:hover {
+      border-color: var(--border-strong);
+      color: #ffffff;
+    }
+
+    .pill.is-active {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.18);
+      color: #ffffff;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 0.95rem;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      padding: 1.05rem 1.15rem;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+    }
+
+    .card:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+      transform: translateY(-2px);
+    }
+
+    .card__meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.18rem 0.52rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .badge--shipped {
+      color: #a7f3d0;
+      background: rgba(52, 211, 153, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+    }
+
+    .badge--p0 {
+      color: #a5f3fc;
+      background: rgba(34, 211, 238, 0.16);
+      border: 1px solid rgba(34, 211, 238, 0.42);
+    }
+
+    .badge--p1 {
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.42);
+    }
+
+    .badge--p2 {
+      color: #ddd6fe;
+      background: rgba(167, 139, 250, 0.16);
+      border: 1px solid rgba(167, 139, 250, 0.42);
+    }
+
+    .badge--p3 {
+      color: #fbcfe8;
+      background: rgba(244, 114, 182, 0.15);
+      border: 1px solid rgba(244, 114, 182, 0.4);
+    }
+
+    .badge--backlog {
+      color: #cbd5e1;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.34);
+    }
+
+    .cadence {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--muted);
+    }
+
+    .card__title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.04rem;
+      line-height: 1.25;
+      color: #ffffff;
+    }
+
+    .card__desc {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+      flex: 1;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.32rem;
+    }
+
+    .tag {
+      padding: 0.14rem 0.44rem;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      color: #b7d2e8;
+    }
+
+    .card__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      padding-top: 0.35rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .action-link {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-decoration: none;
+      color: #7ee8ff;
+      padding: 0.28rem 0.55rem;
+      border-radius: 7px;
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .action-link:hover {
+      background: rgba(34, 211, 238, 0.22);
+      border-color: rgba(126, 232, 255, 0.7);
+      color: #ffffff;
+    }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 2.5rem 1rem;
+      border-radius: 14px;
+      border: 1px dashed var(--border);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+    }
+
+    footer {
+      margin-top: 2.5rem;
+      padding-top: 1.15rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <span class="eyebrow">JORDANBUNGER.INFO // LIVING DOCS &amp; ROADMAP INDEX</span>
+      <nav class="topbar-links" aria-label="Primary links">
+        <a class="nav-btn nav-btn--primary" href="../">← Launch 3D Portfolio</a>
+        <a class="nav-btn" href="https://github.com/Jordan-Bunger/portfolio-site/blob/main/ROADMAP.md" target="_blank" rel="noopener noreferrer">ROADMAP.md ↗</a>
+        <a class="nav-btn" href="https://github.com/Jordan-Bunger/portfolio-site/blob/main/README.md" target="_blank" rel="noopener noreferrer">README.md ↗</a>
+        <a class="nav-btn" href="https://github.com/Jordan-Bunger/portfolio-site/blob/main/backend/README.md" target="_blank" rel="noopener noreferrer">Backend Runbook ↗</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <span class="eyebrow">PAST · PRESENT · FUTURE ATLAS</span>
+      <h1>Interactive Site Atlas &amp; Living Documentation</h1>
+      <p>
+        Filter shipped systems, active Week 1 launch hygiene, prioritized 1 hr/day roadmap phases (P1–P3), and
+        2–3 hr/day creative engineering explorations—or jump directly into any live 3D scene via its 1:1 canonical URL.
+      </p>
+      <div class="stats" id="stats-row"></div>
+    </section>
+
+    <section class="controls" aria-label="Search and filter entries">
+      <div class="search-row">
+        <input
+          id="search-input"
+          class="search-input"
+          type="search"
+          placeholder="Search scenes, roadmap deliverables, Kafka, BigQuery, Frankl, Lissajous, soundtrack…"
+          aria-label="Search roadmap and documentation"
+        />
+        <span class="result-count" id="result-count"></span>
+      </div>
+
+      <div class="pill-row" id="kind-pills" role="group" aria-label="Filter by category"></div>
+      <div class="pill-row" id="phase-pills" role="group" aria-label="Filter by phase"></div>
+    </section>
+
+    <section class="grid" id="cards-grid" aria-live="polite"></section>
+
+    <footer>
+      <span>Synced with ROADMAP.md · Baseline main @ 468bcb7 + P0 Launch Hygiene</span>
+      <span>P2 Evolution: This index feeds the upcoming 3D Temporal Site Atlas hypergraph.</span>
+    </footer>
+  </main>
+
+  <script>
+    const REPO = 'https://github.com/Jordan-Bunger/portfolio-site/blob/main';
+
+    // Structured manifest designed to evolve cleanly into P2's 3D Site Atlas hypergraph.
+    const ATLAS_ENTRIES = [
+      // --- PAST: SHIPPED ---
+      {
+        id: 'shipped-pipeline',
+        title: 'Live Clickstream Pipeline + slowapi Rate Limiting',
+        phase: 'shipped',
+        phaseLabel: 'Shipped',
+        kind: 'docs',
+        cadence: 'Shipped · $0/mo idle',
+        desc: 'Zero-PII FastAPI producer with per-IP slowapi rate limiting (30/min via X-Forwarded-For), Confluent Cloud Kafka (3 partitions), Cloud Scheduler → Cloud Run Job consumer, Firestore hot path, and partitioned BigQuery cold path.',
+        tags: ['Kafka', 'Cloud Run', 'Cloud Scheduler', 'Firestore', 'BigQuery', 'slowapi'],
+        links: [
+          { label: 'Open Visitors 3D', href: '../?scene=visitors' },
+          { label: 'Backend Runbook ↗', href: `${REPO}/backend/README.md`, external: true },
+        ],
+      },
+      {
+        id: 'shipped-sql',
+        title: 'Production BigQuery Analytics SQL Showcase',
+        phase: 'shipped',
+        phaseLabel: 'Shipped',
+        kind: 'docs',
+        cadence: 'Shipped · 4 queries',
+        desc: 'Standard SQL queries for 30-min gap sessionization & dwell time, scene transition funnel, 7-day rolling active sessions on a gap-free date spine, and Kafka partition skew / offset integrity checks.',
+        tags: ['BigQuery', 'Standard SQL', 'Window Functions', 'Partition Pruning'],
+        links: [
+          { label: 'analytics_queries.sql ↗', href: `${REPO}/backend/sql/analytics_queries.sql`, external: true },
+          { label: 'Table DDL ↗', href: `${REPO}/backend/sql/create_bigquery_table.sql`, external: true },
+        ],
+      },
+      {
+        id: 'shipped-home-droste',
+        title: 'Home Hyperedges (PROJECTS / PROFILE) & Droste Self-Portal',
+        phase: 'shipped',
+        phaseLabel: 'Shipped',
+        kind: 'scene',
+        cadence: 'Shipped · HomeCube.js',
+        desc: 'Live WebGLRenderTarget portals wrapped inside 3D PROJECTS & PROFILE hyperedge envelopes, plus an infinite Droste fractal self-portal with preserve/reset camera loop toggle.',
+        tags: ['Three.js', 'WebGLRenderTarget', 'Droste Portal', 'SceneManager'],
+        links: [
+          { label: 'Launch Home', href: '../' },
+        ],
+      },
+      {
+        id: 'shipped-workbench',
+        title: '3D Hypergraph Encyclopedia, Invariants & Live Witnesses',
+        phase: 'shipped',
+        phaseLabel: 'Shipped',
+        kind: 'scene',
+        cadence: 'Shipped · 30/30 tests',
+        desc: 'T₀ hypergraph catalog with exact extremal invariants (ν, τ, ν*=τ*, Kőnig, Property B, Helly, Conformal, Balanced, GYO, VC-dim, |Aut(H)|, Nerve Betti β), live 3D witness highlighting, interop export/import, and 1:1 canonical URLs.',
+        tags: ['Combinatorics', '3D Witnesses', 'Interop Export', '1:1 URLs'],
+        links: [
+          { label: 'Encyclopedia', href: '../?scene=hypergraphs&id=e2-overlapping' },
+          { label: 'Non-Helly τ Witness', href: '../?scene=hypergraphs&id=e3-03&witness=tau' },
+          { label: '3-Venn Aut Orbits', href: '../?scene=hypergraphs&id=e3-29&witness=aut' },
+        ],
+      },
+      {
+        id: 'shipped-conjectures',
+        title: 'Conjectures Lab & Autonomous Counterexample Hunter',
+        phase: 'shipped',
+        phaseLabel: 'Shipped',
+        kind: 'scene',
+        cadence: 'Shipped · 5 conjectures',
+        desc: 'Interactive 3D conjecture sieve for Frankl (union-closed), Ryser (Pasch/Fano), Property B, Erdős–Rado Sunflowers, and Reconstruction twin-decks (K₄⁽³⁾), plus an evolutionary Counterexample Hunter.',
+        tags: ['Frankl', 'Ryser', 'Reconstruction', 'Counterexample Hunter'],
+        links: [
+          { label: 'Frankl Lab', href: '../?scene=conjectures&conjecture=frankl&preset=bench-fano' },
+          { label: 'Ryser (Pasch)', href: '../?scene=conjectures&conjecture=ryser&preset=bench-pasch' },
+          { label: 'Twin-Deck', href: '../?scene=conjectures&conjecture=reconstruction&twin=1' },
+        ],
+      },
+      {
+        id: 'shipped-proofs',
+        title: 'Visual Proofs Atlas & Combinatorial Glossary',
+        phase: 'shipped',
+        phaseLabel: 'Shipped',
+        kind: 'scene',
+        cadence: 'Shipped · Animated 3D',
+        desc: 'Step-by-step animated 3D theorem walkthroughs for Berge–Gilmore duality (Helly ⇔ Conformal), LP Sandwich & Kőnig Gap on Fano F₇, and GYO Database Acyclicity ear elimination.',
+        tags: ['Berge–Gilmore', 'LP Duality', 'GYO Acyclicity', 'Visual Proofs'],
+        links: [
+          { label: 'Berge–Gilmore', href: '../?scene=proofs&proof=berge-gilmore&step=1' },
+          { label: 'LP Sandwich', href: '../?scene=proofs&proof=lp-duality-sandwich&step=1' },
+          { label: 'GYO Joins', href: '../?scene=proofs&proof=gyo-acyclicity&step=1' },
+        ],
+      },
+      {
+        id: 'shipped-sieve-n4',
+        title: 'Boolean Query Sieve, n = 4 Slices & Relation Overlays',
+        phase: 'shipped',
+        phaseLabel: 'Shipped',
+        kind: 'scene',
+        cadence: 'Shipped · Zero-eval parser',
+        desc: 'Compound Boolean query sieve spawning custom 3D property lattices, bounded n = 4 non-Kőnig slices, (D / O / S) Relation Cube, combinatorial ops, and 2-ary/3-ary relation overlays.',
+        tags: ['Boolean Sieve', 'n=4 Slices', 'Relation Cube', 'Combinatorial Ops'],
+        links: [
+          { label: 'Relation Cube', href: '../?scene=cube' },
+          { label: '|Aut(H)| >= 6 Grid', href: '../?scene=gallery&query=%7CAut%28H%29%7C+%3E%3D+6' },
+          { label: 'n=4 Non-Kőnig', href: '../?scene=gallery&slice=n4-non-konig' },
+        ],
+      },
+      {
+        id: 'shipped-audio-loom',
+        title: 'Acoustic Loom (M ↔ Mᵀ) & Random / Lissajous Audio',
+        phase: 'shipped',
+        phaseLabel: 'Shipped',
+        kind: 'scene',
+        cadence: 'Shipped · Web Audio API',
+        desc: '90° geometric proof of time–pitch inversion duality plus Random Hypergraphs mode with selectable discrete N distributions (Poisson, Zipf, Binomial, Geometric) and stochastic/curve/Lissajous spacing.',
+        tags: ['Web Audio API', 'Acoustic Loom', 'Random Mode', 'Lissajous'],
+        links: [
+          { label: 'Acoustic Loom', href: '../?scene=soundproof' },
+          { label: 'Combinatorial Ops', href: '../?scene=ops&op=direct-sum' },
+        ],
+      },
+      {
+        id: 'shipped-ppr-nav',
+        title: 'Hypergraph PPR 3D Signposts, ⌘K Navigator & Global Chrome',
+        phase: 'shipped',
+        phaseLabel: 'Shipped',
+        kind: 'scene',
+        cadence: 'Shipped · 8 Aesthetics',
+        desc: 'Zhou–Huang–Schölkopf Hypergraph PPR 3D signposts blended with live crowd transitions, ⌘K Local Symbolic + BYOK Gemini navigator, 4-stop Persona Tours, Achievements Codex, 8 Aesthetics, and Spacetime controls.',
+        tags: ['Hypergraph PPR', '⌘K Navigator', '8 Aesthetics', 'Achievements', 'Spacetime'],
+        links: [
+          { label: 'Session History', href: '../?scene=history' },
+          { label: 'Favorites Vault', href: '../?scene=favorites' },
+        ],
+      },
+
+      // --- PRESENT: ACTIVE P0 ---
+      {
+        id: 'p0-hygiene-done',
+        title: 'P0.1–P0.3: Location Copy, Cloud Scheduler 3D Node & Living Docs',
+        phase: 'p0',
+        phaseLabel: 'Active P0 · Done',
+        kind: 'roadmap',
+        cadence: 'Completed locally',
+        desc: 'Aligned Remote + US Relocation priority wording in About & Contact, restored dedicated Cloud Scheduler 3D vertex + Scheduled Trigger hyperedge (7V · 5E) in VisitorsScene, and launched ROADMAP.md + /docs/.',
+        tags: ['AboutHUD', 'ContactHUD', 'Cloud Scheduler 3D', 'ROADMAP.md'],
+        links: [
+          { label: 'Inspect Visitors 3D', href: '../?scene=visitors' },
+          { label: 'Inspect About', href: '../?scene=about' },
+          { label: 'Inspect Contact', href: '../?scene=contact' },
+        ],
+      },
+      {
+        id: 'p0-mobile-qa',
+        title: 'P0.4: Mobile & Touch QA Pass',
+        phase: 'p0',
+        phaseLabel: 'Active P0 · Next',
+        kind: 'roadmap',
+        cadence: '1 hr deliverable',
+        desc: 'Verify touch raycasting vs. orbit gestures, bottom-sheet HUD clearance against GlobalNavDock & SpatialNavPrompts (390px–860px), and touch-friendly access to the ⌘K navigator.',
+        tags: ['Mobile QA', 'Touch', 'Responsive HUD'],
+        links: [
+          { label: 'View in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#2-present--active-sprint-p0-launch-hygiene`, external: true },
+        ],
+      },
+      {
+        id: 'p0-progressive-disclosure',
+        title: 'P0.5: UI Progressive-Disclosure Pass',
+        phase: 'p0',
+        phaseLabel: 'Active P0 · Next',
+        kind: 'roadmap',
+        cadence: '1 hr deliverable',
+        desc: 'Keep secondary drawers collapsed by default on first visit so focal 3D geometry breathes cleanly across all 8 aesthetics while preserving one-click workbench depth.',
+        tags: ['UX Polish', 'Progressive Disclosure', '8 Aesthetics'],
+        links: [
+          { label: 'View in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#2-present--active-sprint-p0-launch-hygiene`, external: true },
+        ],
+      },
+
+      // --- FUTURE: P1 ---
+      {
+        id: 'p1-gemini-bq',
+        title: 'P1: Cloud Run Gemini /chat + Read-Only BigQuery Text-to-SQL',
+        phase: 'p1',
+        phaseLabel: 'P1 · Next Phase',
+        kind: 'roadmap',
+        cadence: '4 × 1 hr deliverables',
+        desc: 'Zero-key live Gemini backend on scale-to-zero Cloud Run with guarded read-only BigQuery Text-to-SQL, wired directly into navigatorTools.js & CommandNavigatorHUD.js with "Tool called: ..." transparency pills.',
+        tags: ['Gemini API', 'Cloud Run', 'BigQuery Text-to-SQL', 'Tool Transparency'],
+        links: [
+          { label: 'P1 Plan in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p1--live-cloud-run-gemini-chat-backend--read-only-bigquery-text-to-sql`, external: true },
+        ],
+      },
+
+      // --- FUTURE: P2 ---
+      {
+        id: 'p2-site-atlas',
+        title: 'P2: Interactive 3D Site Atlas & Living Docs Hypergraph',
+        phase: 'p2',
+        phaseLabel: 'P2 · Planned',
+        kind: 'roadmap',
+        cadence: '3 × 1 hr deliverables',
+        desc: 'Render Past / Present / Future roadmap phases as an interactive 3D temporal hypergraph (SiteAtlasScene) synced directly with ROADMAP.md and deep-linked to live scenes and docs.',
+        tags: ['3D Site Atlas', 'Temporal Hypergraph', 'Living Docs'],
+        links: [
+          { label: 'P2 Plan in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p2--interactive-3d-site-atlas--living-docs`, external: true },
+        ],
+      },
+
+      // --- FUTURE: P3 ---
+      {
+        id: 'p3-ambient-soundtrack',
+        title: 'P3: Global Hypergraph-Aligned Ambient Soundtrack',
+        phase: 'p3',
+        phaseLabel: 'P3 · Planned',
+        kind: 'roadmap',
+        cadence: '4 × 1 hr deliverables',
+        desc: 'Scene-adaptive harmonic ambient soundtrack tied to NAV_HYPEREDGES trails, independent toggle separate from Mute, smart auto-ducking around Hypergraph/Acoustic Loom audio, and interactive 3D controls.',
+        tags: ['Web Audio API', 'NAV_HYPEREDGES', 'Smart Ducking', '3D Controls'],
+        links: [
+          { label: 'P3 Plan in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p3--global-hypergraph-aligned-ambient-soundtrack`, external: true },
+        ],
+      },
+
+      // --- CREATIVE BACKLOG ---
+      {
+        id: 'backlog-globe',
+        title: '3D GeoJSON Globe + Career Timeline in AboutScene',
+        phase: 'backlog',
+        phaseLabel: 'Creative Backlog',
+        kind: 'roadmap',
+        cadence: '2–3 hr/day tier',
+        desc: 'Evolve AboutScene’s wireframe sphere (already parameterized with latDeg/lonDeg in aboutTopics.js) into a 3D GeoJSON globe with great-circle journey arcs and an interactive career timeline.',
+        tags: ['GeoJSON', '3D Globe', 'AboutScene'],
+        links: [
+          { label: 'Current About Scene', href: '../?scene=about' },
+        ],
+      },
+      {
+        id: 'backlog-creative-showcase',
+        title: 'Creative Engineering Showcase (PDF Engine / Blender / WGSL)',
+        phase: 'backlog',
+        phaseLabel: 'Creative Backlog',
+        kind: 'roadmap',
+        cadence: '2–3 hr/day tier',
+        desc: 'Dedicated showcase spaces for custom nonlinear playable PDF engines (ReportLab/PyMuPDF/Acrobat JS), YAML-driven procedural Blender pipelines, and WebGPU/WGSL shader experiments.',
+        tags: ['Nonlinear PDF', 'Blender YAML', 'WebGPU / WGSL'],
+        links: [
+          { label: 'Backlog in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#4-creative-backlog-23-hrday-deep-dive-tier`, external: true },
+        ],
+      },
+      {
+        id: 'backlog-microgame',
+        title: 'Playable 3D Spatial Micro-Game',
+        phase: 'backlog',
+        phaseLabel: 'Creative Backlog',
+        kind: 'roadmap',
+        cadence: '2–3 hr/day tier',
+        desc: 'Compact, replayable 3D micro-game built on Three.js, procedural Web Audio harmonics, and the Achievements Codex.',
+        tags: ['3D Game', 'Three.js', 'Achievements'],
+        links: [
+          { label: 'Backlog in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#4-creative-backlog-23-hrday-deep-dive-tier`, external: true },
+        ],
+      },
+    ];
+
+    const KIND_FILTERS = [
+      { id: 'all', label: 'All Entries' },
+      { id: 'roadmap', label: 'Roadmap & Backlog' },
+      { id: 'scene', label: 'Live 3D Scenes' },
+      { id: 'docs', label: 'Architecture & SQL Docs' },
+    ];
+
+    const PHASE_FILTERS = [
+      { id: 'all', label: 'All Phases' },
+      { id: 'shipped', label: 'Past · Shipped' },
+      { id: 'p0', label: 'Present · P0' },
+      { id: 'p1', label: 'Future · P1' },
+      { id: 'p2', label: 'Future · P2' },
+      { id: 'p3', label: 'Future · P3' },
+      { id: 'backlog', label: 'Creative Backlog' },
+    ];
+
+    let activeKind = 'all';
+    let activePhase = 'all';
+    let searchTerm = '';
+
+    const statsRow = document.getElementById('stats-row');
+    const kindPills = document.getElementById('kind-pills');
+    const phasePills = document.getElementById('phase-pills');
+    const cardsGrid = document.getElementById('cards-grid');
+    const searchInput = document.getElementById('search-input');
+    const resultCount = document.getElementById('result-count');
+
+    function renderStats() {
+      const shipped = ATLAS_ENTRIES.filter((e) => e.phase === 'shipped').length;
+      const activeP0 = ATLAS_ENTRIES.filter((e) => e.phase === 'p0').length;
+      const futureCore = ATLAS_ENTRIES.filter((e) => ['p1', 'p2', 'p3'].includes(e.phase)).length;
+      const backlog = ATLAS_ENTRIES.filter((e) => e.phase === 'backlog').length;
+
+      const items = [
+        { value: `${shipped}`, label: 'Shipped Pillars' },
+        { value: `${activeP0}`, label: 'Active P0 Items' },
+        { value: `${futureCore}`, label: 'Core Phases (P1–P3)' },
+        { value: `${backlog}`, label: 'Creative Backlog' },
+      ];
+      statsRow.innerHTML = items
+        .map(
+          (s) => `
+            <div class="stat">
+              <div class="stat__value">${s.value}</div>
+              <div class="stat__label">${s.label}</div>
+            </div>`
+        )
+        .join('');
+    }
+
+    function renderFilterPills() {
+      kindPills.innerHTML = KIND_FILTERS.map(
+        (f) =>
+          `<button type="button" class="pill ${activeKind === f.id ? 'is-active' : ''}" data-kind="${f.id}">${f.label}</button>`
+      ).join('');
+
+      phasePills.innerHTML = PHASE_FILTERS.map(
+        (f) =>
+          `<button type="button" class="pill ${activePhase === f.id ? 'is-active' : ''}" data-phase="${f.id}">${f.label}</button>`
+      ).join('');
+
+      kindPills.querySelectorAll('[data-kind]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeKind = btn.dataset.kind;
+          renderFilterPills();
+          renderCards();
+        });
+      });
+
+      phasePills.querySelectorAll('[data-phase]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activePhase = btn.dataset.phase;
+          renderFilterPills();
+          renderCards();
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderCards() {
+      const q = searchTerm.trim().toLowerCase();
+      const filtered = ATLAS_ENTRIES.filter((entry) => {
+        if (activeKind !== 'all' && entry.kind !== activeKind) return false;
+        if (activePhase !== 'all' && entry.phase !== activePhase) return false;
+        if (!q) return true;
+        const haystack = [entry.title, entry.desc, entry.phaseLabel, entry.cadence, ...entry.tags]
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(q);
+      });
+
+      resultCount.textContent = `${filtered.length} / ${ATLAS_ENTRIES.length} items`;
+
+      if (filtered.length === 0) {
+        cardsGrid.innerHTML = `<div class="empty">No matching docs or roadmap items — try clearing filters or searching "Kafka", "Frankl", or "P1".</div>`;
+        return;
+      }
+
+      cardsGrid.innerHTML = filtered
+        .map(
+          (e) => `
+            <article class="card">
+              <div class="card__meta">
+                <span class="badge badge--${escapeHtml(e.phase)}">${escapeHtml(e.phaseLabel)}</span>
+                <span class="cadence">${escapeHtml(e.cadence)}</span>
+              </div>
+              <h2 class="card__title">${escapeHtml(e.title)}</h2>
+              <p class="card__desc">${escapeHtml(e.desc)}</p>
+              <div class="tags">
+                ${e.tags.map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join('')}
+              </div>
+              <div class="card__actions">
+                ${e.links
+                  .map(
+                    (l) =>
+                      `<a class="action-link" href="${escapeHtml(l.href)}"${
+                        l.external ? ' target="_blank" rel="noopener noreferrer"' : ''
+                      }>${escapeHtml(l.label)}</a>`
+                  )
+                  .join('')}
+              </div>
+            </article>`
+        )
+        .join('');
+    }
+
+    searchInput.addEventListener('input', (ev) => {
+      searchTerm = ev.target.value;
+      renderCards();
+    });
+
+    renderStats();
+    renderFilterPills();
+    renderCards();
+  </script>
+</body>
+</html>

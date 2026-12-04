@@ -1,0 +1,143 @@
+# Jordan Bunger Portfolio (`jordanbunger.info`) — Public Engineering Roadmap
+
+A living, public engineering roadmap tracking what is **already shipped**, what is **in flight right now**, and what is **coming next** across the Three.js 3D portfolio, live clickstream data pipeline, and 3D Hypergraph Researcher Workbench.
+
+- **Live Site:** [https://jordanbunger.info](https://jordanbunger.info)
+- **Interactive Doc Index:** [`/docs/`](https://jordanbunger.info/docs/) ([`public/docs/index.html`](public/docs/index.html))
+- **System Overview & Runbooks:** [`README.md`](README.md) · [`backend/README.md`](backend/README.md) · [`backend/sql/analytics_queries.sql`](backend/sql/analytics_queries.sql)
+
+---
+
+## Delivery Cadence & Scope Model
+
+Work is organized into two explicit execution tiers so daily progress stays consistent, verifiable, and sustainable:
+
+| Tier | Target Cadence | Purpose |
+| :--- | :--- | :--- |
+| **Core Roadmap (P0 → P3)** | **1 hr/day deliverables** | Small, self-contained slices with clear acceptance checks (launch hygiene, production AI/SQL backend, living 3D docs, adaptive audio). |
+| **Creative Engineering Backlog** | **2–3 hr/day deep dives** | Larger graphics, shader, geospatial, and game-feel explorations scheduled independently from core sprint work. |
+
+```mermaid
+flowchart LR
+  PAST["PAST · Shipped\nStreaming Pipeline +\n3D Hypergraph Workbench +\nPPR & ⌘K Navigator"]
+  P0["PRESENT · P0 Hygiene\nCopy, Cloud Scheduler 3D,\nLiving Docs, Mobile & UI Pass"]
+  P1["P1 · Live AI + SQL\nCloud Run Gemini /chat +\nRead-Only BigQuery Text-to-SQL"]
+  P2["P2 · 3D Site Atlas\nPast / Present / Future\nHypergraph Synced w/ ROADMAP"]
+  P3["P3 · Ambient Soundtrack\nNAV_HYPEREDGES Harmony +\nSmart Ducking + 3D Controls"]
+  BACKLOG["Creative Backlog\nGeoJSON Globe · PDF/Blender/WGSL\nPlayable 3D Micro-Game"]
+
+  PAST --> P0 --> P1 --> P2 --> P3
+  P0 -. "2-3 hr/day track" .-> BACKLOG
+```
+
+---
+
+## 1. Past — Already Shipped on `main` (Baseline `468bcb7`)
+
+Every item below is implemented, integrated through [`src/SceneManager.js`](src/SceneManager.js), and verified in the local test suites (`npm run test:math` — 30/30 passing; `pytest backend/tests`).
+
+### Streaming Data Pipeline & Cloud Guardrails
+- **Per-IP Rate Limiting (`slowapi`):** Enforces `30/minute` on `POST /events` in [`backend/producer/main.py`](backend/producer/main.py) using Cloud Run's `X-Forwarded-For` header with strict Pydantic v2 zero-PII validation and CORS allowlists.
+- **Scale-to-Zero Event Pipeline (`$0/month` idle):** FastAPI Producer (Cloud Run Service) → Confluent Cloud Kafka (`portfolio-clickstream`, 3 partitions keyed by `session_id`) → bounded Python Consumer (Cloud Run Job triggered by Cloud Scheduler) → dual sinks (Firestore hot path + partitioned/clustered BigQuery cold path).
+- **Production BigQuery SQL Showcase:** 4 analytical Standard SQL queries (sessionization/dwell time, transition matrix & conversion funnel, 7-day rolling active sessions on a date spine, and Kafka partition skew/offset integrity) in [`backend/sql/analytics_queries.sql`](backend/sql/analytics_queries.sql).
+- **Recruiter & Operator Docs:** Architecture-first [`README.md`](README.md), GCP/Cloud Run deployment guide in [`backend/README.md`](backend/README.md), and Open Graph social preview ([`public/preview.png`](public/preview.png)).
+
+### 3D Portfolio Core & Global Experience Systems
+- **Single-Router Render Pipeline:** [`src/SceneManager.js`](src/SceneManager.js) owns routing, raycasting, and the unified `EffectComposer` (`RenderPass` → `GlobalNavDock` → `SpatialNavPrompts` → `UnrealBloomPass` → `OutputPass`).
+- **3D `PROJECTS`/`PROFILE` Home Hyperedges & Droste Self-Portal:** [`src/scenes/HomeCube.js`](src/scenes/HomeCube.js) wraps live WebGL render-target portals inside 3D hyperedge envelopes and adds an infinite Droste fractal self-portal with `preserve` vs. `reset` viewpoint loop toggle.
+- **Live Visitors Constellation & 3D Hypergraph Architecture:** [`src/scenes/VisitorsScene.js`](src/scenes/VisitorsScene.js) + [`src/ui/VisitorsHUD.js`](src/ui/VisitorsHUD.js) render real-time navigation arcs (optimistic gold self-pulses + staggered replay) alongside an interactive embedded 3D hypergraph pipeline view (`7V · 5E`, including Cloud Scheduler).
+- **Global Controls & Gamification:**
+  - **Achievements Codex & Toast Queue:** [`src/services/achievements.js`](src/services/achievements.js) & [`src/ui/AchievementsHUD.js`](src/ui/AchievementsHUD.js) (`[K]`).
+  - **8 Visual Aesthetics:** Live palette/bloom/material engine in [`src/services/aestheticEngine.js`](src/services/aestheticEngine.js) & [`src/ui/AestheticPicker.js`](src/ui/AestheticPicker.js) (`[V]`).
+  - **Spacetime Controls:** Camera framing, orbit/time controls in [`src/services/spacetimeControls.js`](src/services/spacetimeControls.js) & [`src/ui/SpacetimeHUD.js`](src/ui/SpacetimeHUD.js) (`[T]`).
+  - **Persistent 3D Navigation Dock, History & Vault:** [`src/ui/GlobalNavDock.js`](src/ui/GlobalNavDock.js), [`src/scenes/HistoryScene.js`](src/scenes/HistoryScene.js), and [`src/scenes/FavoritesScene.js`](src/scenes/FavoritesScene.js).
+
+### Full 3D Hypergraph Researcher Workbench (13 Live Scenes)
+- **T₀ Encyclopedia, Invariants & Live 3D Witnesses:** [`src/scenes/HypergraphScene.js`](src/scenes/HypergraphScene.js), [`src/math/hypergraphInvariants.js`](src/math/hypergraphInvariants.js), and [`src/scenes/components/HypergraphMeshBuilder.js`](src/scenes/components/HypergraphMeshBuilder.js) compute exact ν, τ, ν* = τ*, Kőnig gap, Property B, Helly, Conformality, Balancedness, GYO α-acyclicity, VC-dimension, `|Aut(H)|`, and Nerve Betti numbers with live 3D witness highlighting.
+- **Conjectures Lab & Autonomous Counterexample Hunter:** [`src/scenes/ConjecturesScene.js`](src/scenes/ConjecturesScene.js), [`src/math/conjectures.js`](src/math/conjectures.js), and [`src/services/tourAgent.js`](src/services/tourAgent.js) test Frankl, Ryser, Property B, Erdős–Rado Sunflowers, and Reconstruction twin-decks (`K₄⁽³⁾`).
+- **Visual Proofs Atlas:** [`src/scenes/VisualProofsScene.js`](src/scenes/VisualProofsScene.js) & [`src/math/visualProofs.js`](src/math/visualProofs.js) animate step-by-step 3D theorems (Berge–Gilmore duality, LP Sandwich & Kőnig Gap, GYO Database Acyclicity) with cross-linked glossary jumps.
+- **Boolean Query Sieve, `n = 4` Slices & 3D Relation Grids:** [`src/scenes/PropertyGalleryScene.js`](src/scenes/PropertyGalleryScene.js), [`src/scenes/RelationCubeScene.js`](src/scenes/RelationCubeScene.js), [`src/scenes/HypergraphOpsScene.js`](src/scenes/HypergraphOpsScene.js), [`src/math/hypergraphQuery.js`](src/math/hypergraphQuery.js), and [`src/math/hypergraphSlices4.js`](src/math/hypergraphSlices4.js).
+- **Acoustic Loom & Random / Lissajous Generative Audio:** [`src/scenes/SoundProofScene.js`](src/scenes/SoundProofScene.js) (`M ↔ Mᵀ` time–pitch duality), [`src/audio/hypergraphAudio.js`](src/audio/hypergraphAudio.js), and [`src/math/stochasticRhythm.js`](src/math/stochasticRhythm.js) (discrete `N` distributions + stochastic, curve, and Lissajous rhythmic spacing).
+- **Research Interop & 1:1 Canonical URLs:** [`src/math/hypergraphExport.js`](src/math/hypergraphExport.js), [`src/math/hypergraphImport.js`](src/math/hypergraphImport.js), and [`src/services/deepLinkRouter.js`](src/services/deepLinkRouter.js).
+- **Navigation Intelligence & ⌘K Navigator:** Zhou–Huang–Schölkopf Hypergraph PPR 3D signposts ([`src/math/navigationHypergraph.js`](src/math/navigationHypergraph.js), [`src/ui/SpatialNavPrompts.js`](src/ui/SpatialNavPrompts.js)) plus the ⌘K Local Symbolic / BYOK Gemini command palette ([`src/ui/CommandNavigatorHUD.js`](src/ui/CommandNavigatorHUD.js), [`src/services/navigatorTools.js`](src/services/navigatorTools.js)) with 7 deterministic tools and 4-stop Persona Tours.
+
+---
+
+## 2. Present — Active Sprint (P0 Launch Hygiene)
+
+Target: **1 hr/day deliverables** to finalize Week 1 launch polish across copy, architecture clarity, touch devices, and first-visit visual calm.
+
+- [x] **P0.1 — Location Wording Alignment** *(completed locally)*
+  - Updated [`src/ui/ContactHUD.js`](src/ui/ContactHUD.js) to: `Remote · US Relocation (Priority: Seattle, Bay Area, Pittsburgh)`.
+  - Updated [`src/data/aboutTopics.js`](src/data/aboutTopics.js) (`04 // COORDINATES`, rendered in `AboutHUD`) to: `Open to Remote or US Relocation (Priority: Seattle, Bay Area, Pittsburgh)`.
+- [x] **P0.2 — Dedicated Cloud Scheduler Node in Visitors 3D Architecture** *(completed locally)*
+  - Added `scheduler` (`03b · TRIGGER`, `Cloud Scheduler`, `Cron → Cloud Run Job`) as the 7th interactive 3D node in [`src/ui/VisitorsHUD.js`](src/ui/VisitorsHUD.js) and [`src/scenes/VisitorsScene.js`](src/scenes/VisitorsScene.js), wrapped in a 5th `Scheduled Trigger` emerald hyperedge with an animated trigger pulse spline into `consumer` (`7V · 5E`).
+- [x] **P0.3 — Public Living `ROADMAP.md` & Interactive Doc Index** *(completed locally)*
+  - Published this living [`ROADMAP.md`](ROADMAP.md), created [`public/docs/index.html`](public/docs/index.html) (`/docs/`), and linked both from [`README.md`](README.md).
+- [ ] **P0.4 — Mobile & Touch QA Pass** *(1 hr deliverable)*
+  - Verify tap/drag raycasting vs. camera orbit on touch viewports (`390×844`, `768×1024`).
+  - Audit bottom-sheet HUD clearance against `GlobalNavDock` and `SpatialNavPrompts` across Home, About, Contact, Visitors, and Hypergraphs.
+  - Ensure ⌘K navigator trigger is touch-accessible without requiring a physical keyboard shortcut.
+- [ ] **P0.5 — UI Progressive-Disclosure Pass** *(1 hr deliverable)*
+  - Audit initial chrome density on first landing (keep secondary drawers collapsed by default on Hypergraph Workbench scenes while preserving one-click discovery).
+  - Verify clear visual hierarchy between 3D focal geometry, top-right controls, and contextual signposts across all 8 aesthetics.
+
+---
+
+## 3. Future — Prioritized Phases (1 hr/day Deliverables)
+
+### P1 — Live Cloud Run Gemini `/chat` Backend + Read-Only BigQuery Text-to-SQL
+Upgrade the existing frontend ⌘K navigator from BYOK-only Gemini to a **zero-key live portfolio assistant** backed by Cloud Run, while preserving instant Local Symbolic mode and BYOK fallback.
+
+- [ ] **P1.1 — Cloud Run FastAPI `/chat` Service Skeleton** *(1 hr)*
+  - Add `/chat` endpoint (in `backend/` alongside existing FastAPI conventions) using Secret Manager for `GEMINI_API_KEY`, per-IP `slowapi` rate limiting, strict CORS, and bounded token/turn budgets (`--min-instances=0`).
+- [ ] **P1.2 — Read-Only BigQuery Text-to-SQL Tool & Guardrails** *(1 hr)*
+  - Expose a grounded `query_clickstream_analytics` tool targeting `hyperspace-393119.portfolio_analytics.clickstream_events` with strict read-only enforcement (SELECT/CTE-only allowlist, no DDL/DML, mandatory partition-pruning filter, `maximum_bytes_billed` cap, and row limit).
+- [ ] **P1.3 — Wire Zero-Key Live Mode into `navigatorTools.js` & `CommandNavigatorHUD.js`** *(1 hr)*
+  - Add `live` Gemini backend provider mode alongside existing `local` (Local Symbolic) and optional `gemini` (BYOK) modes in [`src/services/navigatorTools.js`](src/services/navigatorTools.js) and [`src/ui/CommandNavigatorHUD.js`](src/ui/CommandNavigatorHUD.js), sharing the exact same 7 frontend tool declarations plus the server-side BigQuery SQL tool.
+- [ ] **P1.4 — `"Tool called: ..."` Transparency Pills & SQL Inspector** *(1 hr)*
+  - Render explicit `"Tool called: <name>"` transparency pills with collapsible arguments, generated BigQuery SQL, and returned row summaries inside [`src/ui/CommandNavigatorHUD.js`](src/ui/CommandNavigatorHUD.js) and `HistoryScene` agent traces.
+
+### P2 — Interactive 3D Site Atlas & Living Docs
+Turn `ROADMAP.md` and `/docs/` into a navigable 3D temporal hypergraph directly inside the portfolio.
+
+- [ ] **P2.1 — Unified Roadmap & Site Atlas Manifest** *(1 hr)*
+  - Extract the structured Past / Present / Future items shared by `ROADMAP.md` and `public/docs/index.html` into a lightweight ES module manifest (`src/data/siteAtlas.js`) with phase hyperedges, scene routes, and status metadata.
+- [ ] **P2.2 — `SiteAtlasScene` Temporal 3D Hypergraph** *(1 hr)*
+  - Build a dedicated `SiteAtlasScene` registered in [`src/SceneManager.js`](src/SceneManager.js) that renders Past (Shipped), Present (Active Sprint), and Future (P1–P3 + Backlog) as overlapping 3D translucent hyperedge envelopes using existing PCA ellipsoid primitives.
+- [ ] **P2.3 — Live Deep-Link Jumps & Doc Sync** *(1 hr)*
+  - Clicking any 3D atlas vertex previews its deliverable checklist and either launches the corresponding live 3D scene (`deepLinkRouter.js`) or opens its architecture/SQL doc directly.
+
+### P3 — Global Hypergraph-Aligned Ambient Soundtrack
+Introduce an opt-in, harmonically cohesive global soundscape that reacts to your position in the navigation hypergraph without ever competing with foreground mathematical audio.
+
+- [ ] **P3.1 — Independent Procedural Ambient Engine** *(1 hr)*
+  - Build `src/services/ambientSoundtrack.js` sharing [`audioEngine.js`](src/services/audioEngine.js)'s gesture-unlocked `AudioContext`, controlled by its own persisted **Soundtrack toggle** strictly independent from the global SFX/Master Mute toggle (while still honoring Master Mute as a hard ceiling).
+- [ ] **P3.2 — Scene-Adaptive Harmony Mapped to `NAV_HYPEREDGES`** *(1 hr)*
+  - Derive gentle pad voicings and harmonic drift from each scene's membership in [`NAV_HYPEREDGES`](src/math/navigationHypergraph.js) (e.g., Duality Trail, Extremal Counterexamples, Data & Systems Architecture, Higher-Order Topology), crossfading smoothly on scene transitions.
+- [ ] **P3.3 — Smart Auto-Ducking Around Workbench Audio** *(1 hr)*
+  - Subscribe to [`hypergraphAudio.js`](src/audio/hypergraphAudio.js) playback state (`subscribeState`) so the ambient soundtrack ducks smoothly whenever the Hypergraph Synthesizer, Random Mode, or Acoustic Loom plays—complementing rather than overpowering foreground notes.
+- [ ] **P3.4 — Interactive 3D Soundtrack Controls** *(1 hr)*
+  - Surface lightweight interactive 3D/HUD controls (independent toggle, intensity/brightness, harmonic trail indicator) integrated cleanly into global chrome and/or the persistent 3D dock.
+
+---
+
+## 4. Creative Backlog (2–3 hr/day Deep-Dive Tier)
+
+Scheduled independently from 1-hr core roadmap sprints:
+
+- **3D GeoJSON Globe + Career Timeline in `AboutScene`**
+  - Evolve [`src/scenes/AboutScene.js`](src/scenes/AboutScene.js)'s central wireframe sphere—already using geographic `(latDeg, lonDeg)` coordinates in [`src/data/aboutTopics.js`](src/data/aboutTopics.js)—into a stylized 3D GeoJSON globe with animated great-circle journey arcs (`Bellingham → Bozeman → Berlin → Pittsburgh`) and an interactive career timeline scrubber.
+- **Creative Engineering Showcase**
+  - Interactive 3D showcase nodes for nonlinear playable PDF engines (`ReportLab` / `PyMuPDF` / Acrobat JS), YAML-driven procedural Blender pipelines, and live WebGPU / WGSL shader experiments.
+- **Playable 3D Micro-Game**
+  - A compact, replayable 3D spatial micro-game built on the existing Three.js + Web Audio + Achievements stack (e.g., timed hypergraph portal-chaining or duality-matching arcade mode).
+
+---
+
+## Living Update Protocol
+
+At the end of each focused sprint session:
+1. Check off completed deliverables (`[ ]` → `[x]`) and note the local/merged commit hash.
+2. Mirror status changes in [`public/docs/index.html`](public/docs/index.html) (until P2 unifies both onto a shared manifest).
+3. Keep this file strictly public-facing—engineering milestones, architecture decisions, and verifiable deliverables only.

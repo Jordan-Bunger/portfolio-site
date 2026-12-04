@@ -364,7 +364,13 @@ export class SceneManager {
 
   goBack() {
     const prevEntry = navigationHistory.back();
-    if (!prevEntry || !prevEntry.sceneInstance) return false;
+    if (!prevEntry || !prevEntry.sceneInstance) {
+      if (this.activeScene && this.activeScene !== this.homeScene && this.homeScene) {
+        this.goHome();
+        return true;
+      }
+      return false;
+    }
     achievements.recordHistoryNavigation();
     this._navigateTo(prevEntry.sceneInstance, undefined, undefined, {
       recordHistory: false,

@@ -140,6 +140,10 @@
   scrollbar-color: rgba(255, 42, 95, 0.35) transparent;
 }
 
+.hypergraph-panel__body > * {
+  flex-shrink: 0;
+}
+
 .hypergraph-panel__body[hidden] {
   display: none !important;
 }
@@ -683,6 +687,7 @@
 
 /* Collapsible Researcher Workbench Action Strip & Export Row */
 .hg-workbench-strip {
+  flex-shrink: 0;
   border-radius: 10px;
   border: 1px solid rgba(251, 191, 36, 0.3);
   background: rgba(251, 191, 36, 0.06);

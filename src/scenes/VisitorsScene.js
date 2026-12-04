@@ -46,11 +46,12 @@ const GUIDE_LINKS = [
   ['Home', 'Visitors'],
 ];
 
-// Embedded 3D Hypergraphical Architecture topology (6 stage vertices, 4 translucent 3D hyperedge envelopes)
+// Embedded 3D Hypergraphical Architecture topology (7 stage vertices, 5 translucent 3D hyperedge envelopes)
 const ARCH_STAGE_POSITIONS = {
   frontend: [-2.45, 0.85, 0.25],
   fastapi: [-0.85, 1.32, 0.1],
   kafka: [0.85, 1.15, 0.2],
+  scheduler: [2.45, 0.82, -0.05],
   consumer: [1.45, -0.22, 0.15],
   firestore: [-0.72, -0.88, 0.35],
   bigquery: [2.25, -1.18, -0.18],
@@ -66,6 +67,11 @@ const ARCH_HYPEREDGES = [
     name: 'Stream Broker Core',
     members: ['kafka', 'consumer'],
     colorHex: 0xfbbf24,
+  },
+  {
+    name: 'Scheduled Trigger',
+    members: ['scheduler', 'consumer'],
+    colorHex: 0x34d399,
   },
   {
     name: 'Hot Path Loop',
@@ -170,6 +176,10 @@ export class VisitorsScene {
         color: new THREE.Color(1.6, 1.15, 0.2),
         transparent: true,
         opacity: 0.72,
+        toneMapped: false,
+      }),
+      emeraldHeadMat: new THREE.MeshBasicMaterial({
+        color: new THREE.Color(0.35, 1.75, 1.1),
         toneMapped: false,
       }),
     };
@@ -287,14 +297,19 @@ export class VisitorsScene {
       });
     });
 
-    // 2. 6 Interactive 3D Stage Vertex Nodes
-    VISITORS_ARCH_STAGES.forEach((stage, idx) => {
+    // 2. 7 Interactive 3D Stage Vertex Nodes
+    VISITORS_ARCH_STAGES.forEach((stage) => {
       const p = ARCH_STAGE_POSITIONS[stage.id];
       const nodeGrp = new THREE.Group();
       nodeGrp.position.set(p[0], p[1], p[2]);
 
       const color = new THREE.Color(stage.accent);
-      const geo = idx === 2 ? new THREE.DodecahedronGeometry(0.28, 0) : new THREE.OctahedronGeometry(0.24, 0);
+      const geo =
+        stage.id === 'kafka'
+          ? new THREE.DodecahedronGeometry(0.28, 0)
+          : stage.id === 'scheduler'
+            ? new THREE.IcosahedronGeometry(0.23, 0)
+            : new THREE.OctahedronGeometry(0.24, 0);
       const mat = new THREE.MeshStandardMaterial({
         color: color.clone(),
         emissive: color.clone(),
@@ -313,7 +328,22 @@ export class VisitorsScene {
       edges.raycast = () => {};
       mesh.add(edges);
 
-      const sprite = createLabelSprite(stage.name.split(' ')[0], '#d8eefc');
+      if (stage.id === 'scheduler') {
+        const cronHalo = new THREE.Mesh(
+          new THREE.TorusGeometry(0.34, 0.014, 8, 36),
+          new THREE.MeshBasicMaterial({
+            color: 0x34d399,
+            transparent: true,
+            opacity: 0.65,
+            toneMapped: false,
+          })
+        );
+        cronHalo.rotation.x = Math.PI * 0.36;
+        cronHalo.raycast = () => {};
+        nodeGrp.add(cronHalo);
+      }
+
+      const sprite = createLabelSprite(stage.shortLabel || stage.name.split(' ')[0], '#d8eefc');
       sprite.position.set(0, -0.45, 0);
       sprite.scale.set(1.25, 0.32, 1);
       nodeGrp.add(sprite);
@@ -330,7 +360,7 @@ export class VisitorsScene {
       this.archStageNodes.set(stage.id, { stage, group: nodeGrp, mesh, mat, hoverBlend: 0 });
     });
 
-    // 3. Flowing 3D Data Pulse Splines (Hot Path Cyan + Cold Path Gold)
+    // 3. Flowing 3D Data Pulse Splines (Hot Path Cyan + Cold Path Gold + Cron Trigger Emerald)
     const pt = (id) => new THREE.Vector3(...ARCH_STAGE_POSITIONS[id]);
     const hotCurve = new THREE.CatmullRomCurve3(
       [pt('frontend'), pt('fastapi'), pt('kafka'), pt('consumer'), pt('firestore'), pt('frontend')],
@@ -340,6 +370,16 @@ export class VisitorsScene {
       pt('kafka'),
       pt('consumer'),
       pt('bigquery'),
+    ]);
+    const triggerMid = pt('scheduler')
+      .clone()
+      .add(pt('consumer'))
+      .multiplyScalar(0.5)
+      .add(new THREE.Vector3(0.22, 0.18, 0.12));
+    const triggerCurve = new THREE.CatmullRomCurve3([
+      pt('scheduler'),
+      triggerMid,
+      pt('consumer'),
     ]);
 
     this.archGroup.add(
@@ -354,18 +394,30 @@ export class VisitorsScene {
         new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.55 })
       )
     );
+    this.archGroup.add(
+      new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(triggerCurve.getPoints(28)),
+        new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.62 })
+      )
+    );
 
     const pulseSpecs = [
-      { curve: hotCurve, offset: 0, speed: 0.18, isCold: false },
-      { curve: hotCurve, offset: 0.5, speed: 0.18, isCold: false },
-      { curve: coldCurve, offset: 0.15, speed: 0.32, isCold: true },
-      { curve: coldCurve, offset: 0.65, speed: 0.32, isCold: true },
+      { curve: hotCurve, offset: 0, speed: 0.18, kind: 'hot' },
+      { curve: hotCurve, offset: 0.5, speed: 0.18, kind: 'hot' },
+      { curve: coldCurve, offset: 0.15, speed: 0.32, kind: 'cold' },
+      { curve: coldCurve, offset: 0.65, speed: 0.32, kind: 'cold' },
+      { curve: triggerCurve, offset: 0.1, speed: 0.42, kind: 'trigger' },
     ];
     for (const s of pulseSpecs) {
-      const dot = new THREE.Mesh(
-        s.isCold ? this._sharedAssets.goldHeadGeo : this._sharedAssets.cyanHeadGeo,
-        s.isCold ? this._sharedAssets.goldHeadMat : this._sharedAssets.cyanHeadMat
-      );
+      const geo =
+        s.kind === 'cold' ? this._sharedAssets.goldHeadGeo : this._sharedAssets.cyanHeadGeo;
+      const mat =
+        s.kind === 'cold'
+          ? this._sharedAssets.goldHeadMat
+          : s.kind === 'trigger'
+            ? this._sharedAssets.emeraldHeadMat
+            : this._sharedAssets.cyanHeadMat;
+      const dot = new THREE.Mesh(geo, mat);
       this.archGroup.add(dot);
       this.archPulseParticles.push({ ...s, mesh: dot });
     }

@@ -329,6 +329,8 @@ canvas.webgl {
   position: absolute;
   top: 0;
   left: 0;
+  pointer-events: auto;
+  cursor: pointer;
   padding: 0.18rem 0.56rem;
   border-radius: 999px;
   border: 1px solid rgba(148, 163, 184, 0.22);
@@ -346,6 +348,8 @@ canvas.webgl {
 }
 
 .nav-dock-label.is-disabled {
+  pointer-events: none;
+  cursor: default;
   opacity: 0.42;
   color: rgba(148, 163, 184, 0.7);
 }

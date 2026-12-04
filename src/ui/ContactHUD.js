@@ -92,7 +92,8 @@ export class ContactHUD {
           <div class="contact-spec">
             <span class="contact-spec__label">Locations</span>
             <span class="contact-spec__value">
-              <strong>Remote &middot; Seattle &middot; Bay Area &middot; Pittsburgh</strong>
+              <strong>Remote &middot; US Relocation</strong>
+              <span class="contact-spec__sub">(Priority: Seattle, Bay Area, Pittsburgh)</span>
             </span>
           </div>
         </div>

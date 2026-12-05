@@ -1,0 +1,729 @@
+/* ==========================================================================
+   3D Holographic Live Agent Avatar — Minimized Dock, Contextual Captions &
+   Maximized Stage Panel (All 8 Aesthetics + <=860px Mobile + Reduced Motion)
+   ========================================================================== */
+
+.holo-agent-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 36;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+}
+
+.holo-agent-root[hidden] {
+  display: none !important;
+}
+
+/* --- Minimized Bottom-Right Compact Control Pill (stacked cleanly above Next Trails) --- */
+.holo-agent-dock {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 3.35rem;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  padding: 0.22rem 0.34rem 0.22rem 0.48rem;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  background: rgba(6, 10, 22, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+}
+
+.holo-agent-dock[hidden] {
+  display: none !important;
+}
+
+.holo-agent-dock[data-state='listening'] {
+  border-color: rgba(52, 211, 153, 0.65);
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.22);
+}
+
+.holo-agent-dock[data-state='thinking'] {
+  border-color: rgba(251, 191, 36, 0.72);
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.24);
+}
+
+.holo-agent-dock[data-state='speaking'] {
+  border-color: rgba(34, 211, 238, 0.82);
+  box-shadow: 0 0 22px rgba(34, 211, 238, 0.3);
+}
+
+.holo-agent-dock__status {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #e2e8f0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.14rem 0.28rem 0.14rem 0;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.holo-agent-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.85);
+  flex-shrink: 0;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+[data-state='listening'] .holo-agent-dot {
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.9);
+}
+
+[data-state='thinking'] .holo-agent-dot {
+  background: #fbbf24;
+  box-shadow: 0 0 9px rgba(251, 191, 36, 0.92);
+  animation: holoDotPulse 0.9s ease-in-out infinite alternate;
+}
+
+[data-state='speaking'] .holo-agent-dot {
+  background: #22d3ee;
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.95);
+  animation: holoDotPulse 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes holoDotPulse {
+  from {
+    opacity: 0.55;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.holo-agent-icon-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 0.32rem;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.holo-agent-icon-btn:hover,
+.holo-agent-icon-btn:focus-visible {
+  border-color: rgba(56, 189, 248, 0.78);
+  background: rgba(56, 189, 248, 0.18);
+  color: #ffffff;
+  outline: none;
+}
+
+.holo-agent-icon-btn.is-active {
+  border-color: rgba(34, 211, 238, 0.85);
+  background: rgba(34, 211, 238, 0.22);
+  color: #e0f2fe;
+}
+
+.holo-agent-icon-btn.is-muted {
+  opacity: 0.68;
+}
+
+/* --- Contextual Floating Holo-Caption Card (Minimized Mode Only) --- */
+.holo-agent-caption {
+  position: fixed;
+  right: 11.4rem;
+  bottom: 3.35rem;
+  width: min(330px, calc(100vw - 13.2rem));
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+  padding: 0.56rem 0.68rem;
+  border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  background: rgba(7, 12, 26, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #f1f5f9;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.holo-agent-caption[hidden] {
+  display: none !important;
+}
+
+.holo-agent-caption__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.holo-agent-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.12rem 0.44rem;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.holo-agent-badge[data-state='listening'] {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(52, 211, 153, 0.15);
+  color: #6ee7b7;
+}
+
+.holo-agent-badge[data-state='thinking'] {
+  border-color: rgba(251, 191, 36, 0.58);
+  background: rgba(251, 191, 36, 0.15);
+  color: #fde68a;
+}
+
+.holo-agent-badge[data-state='speaking'] {
+  border-color: rgba(34, 211, 238, 0.65);
+  background: rgba(34, 211, 238, 0.18);
+  color: #67e8f9;
+}
+
+.holo-agent-caption__tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+}
+
+.holo-agent-caption__text {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.44;
+  color: rgba(241, 245, 249, 0.94);
+  word-break: break-word;
+}
+
+.holo-word-active {
+  background: rgba(56, 189, 248, 0.32);
+  color: #ffffff;
+  border-radius: 4px;
+  padding: 0.02rem 0.16rem;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+}
+
+/* --- Maximized Holographic Showcase Stage Panel (Right Edge below 3D Bust) --- */
+.holo-agent-panel {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 3.45rem;
+  width: min(358px, calc(100vw - 2rem));
+  max-height: min(48vh, 380px);
+  overflow-y: auto;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.58rem;
+  padding: 0.82rem 0.92rem 0.88rem;
+  border-radius: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  background: rgba(7, 12, 26, 0.91);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.64),
+    0 0 28px rgba(56, 189, 248, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #f1f5f9;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.holo-agent-panel[hidden] {
+  display: none !important;
+}
+
+.holo-agent-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding-bottom: 0.42rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.holo-agent-panel__title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  min-width: 0;
+}
+
+.holo-agent-panel__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #38bdf8;
+}
+
+.holo-agent-panel__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.36rem;
+  flex-wrap: wrap;
+}
+
+.holo-agent-provider {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  color: #94a3b8;
+}
+
+.holo-agent-panel__head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  flex-shrink: 0;
+}
+
+.holo-agent-pill-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.24rem 0.54rem;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.holo-agent-pill-btn:hover,
+.holo-agent-pill-btn:focus-visible {
+  border-color: rgba(56, 189, 248, 0.8);
+  background: rgba(56, 189, 248, 0.18);
+  color: #ffffff;
+  outline: none;
+}
+
+.holo-agent-pill-btn.is-active {
+  border-color: rgba(34, 211, 238, 0.85);
+  background: rgba(34, 211, 238, 0.22);
+  color: #e0f2fe;
+}
+
+.holo-agent-caption-box {
+  padding: 0.54rem 0.66rem;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(4, 8, 19, 0.62);
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+  min-height: 54px;
+}
+
+.holo-agent-caption-box__body {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.46;
+  color: rgba(241, 245, 249, 0.94);
+  word-break: break-word;
+}
+
+.holo-agent-caption-box__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.holo-agent-trace-chip {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 6px;
+  padding: 0.1rem 0.36rem;
+}
+
+.holo-agent-form {
+  display: flex;
+  align-items: center;
+  gap: 0.36rem;
+  padding: 0.32rem 0.42rem 0.32rem 0.56rem;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  background: rgba(4, 8, 19, 0.86);
+}
+
+.holo-agent-form:focus-within {
+  border-color: rgba(56, 189, 248, 0.82);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
+}
+
+.holo-agent-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #f8fafc;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+}
+
+.holo-agent-input::placeholder {
+  color: rgba(148, 163, 184, 0.72);
+}
+
+.holo-agent-send {
+  appearance: none;
+  border: 1px solid rgba(56, 189, 248, 0.58);
+  background: rgba(56, 189, 248, 0.22);
+  color: #e0f2fe;
+  padding: 0.24rem 0.56rem;
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.holo-agent-send:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.36);
+}
+
+.holo-agent-send:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.holo-agent-quick-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.34rem;
+  flex-wrap: wrap;
+}
+
+.holo-agent-quick-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  flex-wrap: wrap;
+}
+
+/* Hover 3D tooltip over minimized bust */
+.holo-agent-3d-tag {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 38;
+  pointer-events: none;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  background: rgba(6, 11, 24, 0.9);
+  color: #f1f5f9;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.14s ease;
+}
+
+/* ==========================================================================
+   Mobile <=860px Clearance (Clear of GlobalNavDock & Bottom Sheets)
+   ========================================================================== */
+@media (max-width: 860px) {
+  .holo-agent-dock {
+    right: 0.75rem;
+    bottom: calc(var(--hud-bottom-dock-safe, 5.5rem) + 0.45rem);
+    padding: 0.2rem 0.3rem 0.2rem 0.42rem;
+  }
+
+  .holo-agent-caption {
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    bottom: calc(var(--hud-bottom-dock-safe, 5.5rem) + 8.1rem);
+  }
+
+  .holo-agent-panel {
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    bottom: calc(var(--hud-bottom-dock-safe, 5.5rem) + 0.45rem);
+    max-height: 44vh;
+  }
+}
+
+/* ==========================================================================
+   Reduced Motion
+   ========================================================================== */
+:root[data-reduced-motion='true'] .holo-agent-dot {
+  animation: none !important;
+}
+
+:root[data-reduced-motion='true'] .holo-agent-dock,
+:root[data-reduced-motion='true'] .holo-agent-caption,
+:root[data-reduced-motion='true'] .holo-agent-3d-tag {
+  transition: none !important;
+}
+
+/* ==========================================================================
+   8-Aesthetic Overrides (Including High-Contrast Drafting Light & Risograph)
+   ========================================================================== */
+:root[data-aesthetic='neon-mesh'] .holo-agent-dock,
+:root[data-aesthetic='neon-mesh'] .holo-agent-caption,
+:root[data-aesthetic='neon-mesh'] .holo-agent-panel,
+:root[data-aesthetic='neon-mesh'] .holo-agent-3d-tag {
+  background: rgba(2, 6, 14, 0.9);
+  border-color: rgba(0, 245, 255, 0.48);
+  box-shadow: 0 0 22px rgba(0, 245, 255, 0.14);
+}
+
+:root[data-aesthetic='synthwave'] .holo-agent-dock,
+:root[data-aesthetic='synthwave'] .holo-agent-caption,
+:root[data-aesthetic='synthwave'] .holo-agent-panel,
+:root[data-aesthetic='synthwave'] .holo-agent-3d-tag {
+  background: rgba(18, 8, 42, 0.9);
+  border-color: rgba(255, 46, 151, 0.54);
+  box-shadow: 0 0 22px rgba(255, 46, 151, 0.18);
+}
+
+:root[data-aesthetic='synthwave'] .holo-agent-panel__eyebrow {
+  color: #ff2e97;
+}
+
+:root[data-aesthetic='bioluminescent'] .holo-agent-dock,
+:root[data-aesthetic='bioluminescent'] .holo-agent-caption,
+:root[data-aesthetic='bioluminescent'] .holo-agent-panel,
+:root[data-aesthetic='bioluminescent'] .holo-agent-3d-tag {
+  background: rgba(3, 18, 24, 0.9);
+  border-color: rgba(0, 245, 160, 0.48);
+}
+
+:root[data-aesthetic='bioluminescent'] .holo-agent-panel__eyebrow {
+  color: #00f5a0;
+}
+
+:root[data-aesthetic='blueprint'] .holo-agent-dock,
+:root[data-aesthetic='blueprint'] .holo-agent-caption,
+:root[data-aesthetic='blueprint'] .holo-agent-panel,
+:root[data-aesthetic='blueprint'] .holo-agent-3d-tag {
+  background: rgba(10, 37, 64, 0.92);
+  border-color: rgba(234, 246, 255, 0.52);
+  color: #eaf6ff;
+}
+
+:root[data-aesthetic='monochrome-noir'] .holo-agent-dock,
+:root[data-aesthetic='monochrome-noir'] .holo-agent-caption,
+:root[data-aesthetic='monochrome-noir'] .holo-agent-panel,
+:root[data-aesthetic='monochrome-noir'] .holo-agent-3d-tag {
+  background: rgba(10, 11, 14, 0.92);
+  border-color: rgba(228, 228, 231, 0.36);
+  color: #f4f4f5;
+}
+
+:root[data-aesthetic='monochrome-noir'] .holo-agent-panel__eyebrow {
+  color: #e4e4e7;
+}
+
+/* Drafting Light (atelier-light) — Crisp Archival Ink on Warm Vellum */
+:root[data-aesthetic='atelier-light'] .holo-agent-dock,
+:root[data-aesthetic='atelier-light'] .holo-agent-caption,
+:root[data-aesthetic='atelier-light'] .holo-agent-panel,
+:root[data-aesthetic='atelier-light'] .holo-agent-3d-tag {
+  background: rgba(248, 245, 238, 0.94);
+  border-color: rgba(15, 23, 42, 0.26);
+  color: #0f172a;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+}
+
+:root[data-aesthetic='atelier-light'] .holo-agent-dock__status,
+:root[data-aesthetic='atelier-light'] .holo-agent-caption__text,
+:root[data-aesthetic='atelier-light'] .holo-agent-caption-box__body,
+:root[data-aesthetic='atelier-light'] .holo-agent-input,
+:root[data-aesthetic='atelier-light'] .holo-agent-icon-btn,
+:root[data-aesthetic='atelier-light'] .holo-agent-pill-btn {
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .holo-agent-panel__eyebrow {
+  color: #0284c7;
+}
+
+:root[data-aesthetic='atelier-light'] .holo-agent-provider,
+:root[data-aesthetic='atelier-light'] .holo-agent-input::placeholder {
+  color: #475569;
+}
+
+:root[data-aesthetic='atelier-light'] .holo-agent-caption-box,
+:root[data-aesthetic='atelier-light'] .holo-agent-form {
+  background: rgba(15, 23, 42, 0.045);
+  border-color: rgba(15, 23, 42, 0.2);
+}
+
+:root[data-aesthetic='atelier-light'] .holo-agent-icon-btn,
+:root[data-aesthetic='atelier-light'] .holo-agent-pill-btn {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.22);
+}
+
+:root[data-aesthetic='atelier-light'] .holo-agent-icon-btn:hover,
+:root[data-aesthetic='atelier-light'] .holo-agent-pill-btn:hover {
+  background: rgba(2, 132, 199, 0.14);
+  border-color: rgba(2, 132, 199, 0.72);
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .holo-agent-icon-btn.is-active,
+:root[data-aesthetic='atelier-light'] .holo-agent-pill-btn.is-active,
+:root[data-aesthetic='atelier-light'] .holo-agent-send {
+  background: rgba(2, 132, 199, 0.16);
+  border-color: rgba(2, 132, 199, 0.72);
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .holo-agent-badge {
+  background: rgba(2, 132, 199, 0.12);
+  border-color: rgba(2, 132, 199, 0.45);
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .holo-agent-badge[data-state='thinking'] {
+  background: rgba(180, 83, 9, 0.12);
+  border-color: rgba(180, 83, 9, 0.48);
+  color: #92400e;
+}
+
+:root[data-aesthetic='atelier-light'] .holo-agent-badge[data-state='speaking'] {
+  background: rgba(225, 29, 72, 0.12);
+  border-color: rgba(225, 29, 72, 0.48);
+  color: #be123c;
+}
+
+:root[data-aesthetic='atelier-light'] .holo-word-active {
+  background: rgba(2, 132, 199, 0.22);
+  color: #0f172a;
+  box-shadow: none;
+}
+
+:root[data-aesthetic='atelier-light'] .holo-agent-trace-chip {
+  color: #0369a1;
+  background: rgba(2, 132, 199, 0.1);
+  border-color: rgba(2, 132, 199, 0.34);
+}
+
+/* Risograph / E-Ink — High-Contrast Indigo & Vermilion on Warm Newsprint */
+:root[data-aesthetic='risograph'] .holo-agent-dock,
+:root[data-aesthetic='risograph'] .holo-agent-caption,
+:root[data-aesthetic='risograph'] .holo-agent-panel,
+:root[data-aesthetic='risograph'] .holo-agent-3d-tag {
+  background: rgba(245, 241, 230, 0.96);
+  border-color: rgba(29, 53, 87, 0.52);
+  color: #1d3557;
+  box-shadow: 3px 3px 0 rgba(29, 53, 87, 0.24);
+}
+
+:root[data-aesthetic='risograph'] .holo-agent-dock__status,
+:root[data-aesthetic='risograph'] .holo-agent-caption__text,
+:root[data-aesthetic='risograph'] .holo-agent-caption-box__body,
+:root[data-aesthetic='risograph'] .holo-agent-input,
+:root[data-aesthetic='risograph'] .holo-agent-icon-btn,
+:root[data-aesthetic='risograph'] .holo-agent-pill-btn {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .holo-agent-panel__eyebrow {
+  color: #e63946;
+}
+
+:root[data-aesthetic='risograph'] .holo-agent-provider,
+:root[data-aesthetic='risograph'] .holo-agent-input::placeholder {
+  color: #3b5375;
+}
+
+:root[data-aesthetic='risograph'] .holo-agent-caption-box,
+:root[data-aesthetic='risograph'] .holo-agent-form {
+  background: rgba(29, 53, 87, 0.06);
+  border-color: rgba(29, 53, 87, 0.3);
+}
+
+:root[data-aesthetic='risograph'] .holo-agent-icon-btn,
+:root[data-aesthetic='risograph'] .holo-agent-pill-btn {
+  background: rgba(29, 53, 87, 0.06);
+  border-color: rgba(29, 53, 87, 0.34);
+}
+
+:root[data-aesthetic='risograph'] .holo-agent-icon-btn:hover,
+:root[data-aesthetic='risograph'] .holo-agent-pill-btn:hover,
+:root[data-aesthetic='risograph'] .holo-agent-icon-btn.is-active,
+:root[data-aesthetic='risograph'] .holo-agent-pill-btn.is-active,
+:root[data-aesthetic='risograph'] .holo-agent-send {
+  background: rgba(230, 57, 70, 0.14);
+  border-color: #e63946;
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .holo-agent-badge {
+  background: rgba(29, 53, 87, 0.12);
+  border-color: rgba(29, 53, 87, 0.48);
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .holo-agent-badge[data-state='speaking'] {
+  background: rgba(230, 57, 70, 0.14);
+  border-color: #e63946;
+  color: #9b2226;
+}
+
+:root[data-aesthetic='risograph'] .holo-word-active {
+  background: rgba(230, 57, 70, 0.22);
+  color: #1d3557;
+  box-shadow: none;
+}
+
+:root[data-aesthetic='risograph'] .holo-agent-trace-chip {
+  color: #1d3557;
+  background: rgba(29, 53, 87, 0.1);
+  border-color: rgba(29, 53, 87, 0.36);
+}

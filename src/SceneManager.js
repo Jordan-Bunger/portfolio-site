@@ -22,6 +22,7 @@ import { SpatialNavPrompts } from './ui/SpatialNavPrompts.js';
 import { CommandNavigatorHUD } from './ui/CommandNavigatorHUD.js';
 import { ambientSoundtrack } from './audio/ambientSoundtrack.js';
 import { HarmonicResonator3D } from './ui/HarmonicResonator3D.js';
+import { HolographicAgentAvatar } from './ui/HolographicAgentAvatar.js';
 import {
   SUPPORTED_LOCALES,
   i18n,
@@ -217,6 +218,7 @@ export class SceneManager {
         this.aestheticPicker?.setOpen(false);
         this.achievementsHUD?.setOpen(false);
         this.a11yMenu?.setOpen(false);
+        this.holographicAgent?.setMode('minimized');
         this._setLocalePopoverOpen(false);
         this._setMoreMenuOpen(false);
         this._syncResonatorButtonState();
@@ -230,6 +232,28 @@ export class SceneManager {
     this.resonatorRenderPass.clearDepth = true;
     this.resonatorRenderPass.enabled = false;
     this.composer.addPass(this.resonatorRenderPass);
+
+    // Persistent Minimizable/Maximizable 3D Holographic Live Agent Avatar Overlay (P6.4)
+    this.holographicAgent = new HolographicAgentAvatar(this.canvas, {
+      onOpenCommandPalette: () => this.commandHUD?.open(),
+      onMaximize: () => {
+        this.spacetimeHUD?.setOpen(false);
+        this.aestheticPicker?.setOpen(false);
+        this.achievementsHUD?.setOpen(false);
+        this.a11yMenu?.setOpen(false);
+        this.harmonicResonator?.setOpen(false);
+        this._setLocalePopoverOpen(false);
+        this._setMoreMenuOpen(false);
+        this._syncResonatorButtonState();
+      },
+    });
+    this.avatarRenderPass = new RenderPass(
+      this.holographicAgent.scene,
+      this.holographicAgent.camera
+    );
+    this.avatarRenderPass.clear = false;
+    this.avatarRenderPass.clearDepth = true;
+    this.composer.addPass(this.avatarRenderPass);
 
     // ⌘K / Ctrl+K Natural-Language & Agentic Navigator Modal
     this.commandHUD = new CommandNavigatorHUD({
@@ -274,6 +298,7 @@ export class SceneManager {
         this.aestheticPicker?.setOpen(false);
         this.achievementsHUD?.setOpen(false);
         this.a11yMenu?.setOpen(false);
+        this.holographicAgent?.setMode('minimized');
         this._setLocalePopoverOpen(false);
         this.harmonicResonator?.setOpen(false);
         this._syncResonatorButtonState();
@@ -285,6 +310,7 @@ export class SceneManager {
         this.spacetimeHUD?.setOpen(false);
         this.achievementsHUD?.setOpen(false);
         this.a11yMenu?.setOpen(false);
+        this.holographicAgent?.setMode('minimized');
         this._setLocalePopoverOpen(false);
         this.harmonicResonator?.setOpen(false);
         this._syncResonatorButtonState();
@@ -296,6 +322,7 @@ export class SceneManager {
         this.spacetimeHUD?.setOpen(false);
         this.aestheticPicker?.setOpen(false);
         this.a11yMenu?.setOpen(false);
+        this.holographicAgent?.setMode('minimized');
         this._setLocalePopoverOpen(false);
         this.harmonicResonator?.setOpen(false);
         this._syncResonatorButtonState();
@@ -307,6 +334,7 @@ export class SceneManager {
         this.spacetimeHUD?.setOpen(false);
         this.aestheticPicker?.setOpen(false);
         this.achievementsHUD?.setOpen(false);
+        this.holographicAgent?.setMode('minimized');
         this._setLocalePopoverOpen(false);
         this.harmonicResonator?.setOpen(false);
         this._syncResonatorButtonState();
@@ -324,10 +352,12 @@ export class SceneManager {
     this.aestheticEngine._applyBloomPreset();
     ambientSoundtrack.setAesthetic(this.aestheticEngine.currentId);
     this.harmonicResonator.setAesthetic(this.aestheticEngine.currentId);
+    this.holographicAgent.setAesthetic(this.aestheticEngine.currentId);
     this._unsubAestheticAudio = this.aestheticEngine.subscribe((aesthetic) => {
       const id = aesthetic?.id || this.aestheticEngine.currentId;
       ambientSoundtrack.setAesthetic(id);
       this.harmonicResonator?.setAesthetic(id);
+      this.holographicAgent?.setAesthetic(id);
       this._syncReducedMotionBloom();
     });
     this._unsubA11y = a11yService.subscribe(() => {
@@ -967,6 +997,8 @@ export class SceneManager {
     this.navDock.setVisible(!hideChrome);
     if (this.navRenderPass) this.navRenderPass.enabled = !hideChrome;
     if (this.promptsRenderPass) this.promptsRenderPass.enabled = !hideChrome;
+    if (this.avatarRenderPass) this.avatarRenderPass.enabled = !hideChrome;
+    this.holographicAgent?.setVisible(!hideChrome);
     if (this.spatialPrompts?.labelsLayer) {
       this.spatialPrompts.labelsLayer.hidden = hideChrome;
     }
@@ -1017,6 +1049,7 @@ export class SceneManager {
     this.navDock.resize(width, height);
     this.spatialPrompts?.resize(width, height);
     this.harmonicResonator?.resize(width, height);
+    this.holographicAgent?.resize(width, height);
 
     if (this.activeScene && typeof this.activeScene.resize === 'function') {
       this.activeScene.resize(width, height);
@@ -1029,7 +1062,8 @@ export class SceneManager {
     // Ignore clicks on interactive HTML overlays (HUD buttons, nav links, inputs)
     if (event && event.target !== this.canvas) return;
 
-    // Suppress click if pointer gesture was a camera Orbit / Pan / Fly drag or 3D Resonator ring drag
+    // Suppress click if pointer gesture was a camera Orbit / Pan / Fly drag or 3D overlay click
+    if (this.holographicAgent?.consumeClickSuppression()) return;
     if (this.harmonicResonator?.consumeClickSuppression()) return;
     if (this.spacetime.consumeDragClickSuppression()) return;
 
@@ -1145,6 +1179,11 @@ export class SceneManager {
       return;
     }
 
+    if (this.holographicAgent?.isMaximized()) {
+      this.holographicAgent.setMode('minimized');
+      return;
+    }
+
     if (this._moreMenuOpen) {
       this._setMoreMenuOpen(false);
       return;
@@ -1195,6 +1234,7 @@ export class SceneManager {
         this.spatialPrompts?.update(rawDeltaTime, simElapsedTime);
       }
       const resonatorHovered = this.harmonicResonator?.update(rawDeltaTime, simElapsedTime, this.mouse);
+      const avatarHovered = this.holographicAgent?.update(rawDeltaTime, simElapsedTime, this.mouse);
 
       if (this.activeScene.camera) {
         this.raycaster.setFromCamera(this.mouse, this.activeScene.camera);
@@ -1205,7 +1245,7 @@ export class SceneManager {
         simElapsedTime,
         simDeltaTime,
         this.renderer,
-        navHovered || resonatorHovered ? null : this.raycaster,
+        navHovered || resonatorHovered || avatarHovered ? null : this.raycaster,
         true
       );
 
@@ -1214,7 +1254,7 @@ export class SceneManager {
         this.aestheticEngine.syncDynamicMeshes(this.activeScene.scene);
       }
 
-      if ((navHovered || resonatorHovered) && !isTransitioning) {
+      if ((navHovered || resonatorHovered || avatarHovered) && !isTransitioning) {
         document.body.style.cursor = 'pointer';
       }
 

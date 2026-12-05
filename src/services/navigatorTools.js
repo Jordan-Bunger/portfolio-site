@@ -162,6 +162,10 @@ export class NavigatorToolRuntime {
     this.chatHistory = []; // Rolling client-side multi-turn window (last 6 messages)
     this.mode = 'live'; // 'live' | 'local' | 'gemini'
     this._agentApiUrlOverride = null;
+    this._thinking = false;
+    this._listening = false;
+    this._lastResponseText = '';
+    this._lastResponseAt = 0;
     this.listeners = new Set();
   }
 
@@ -171,6 +175,39 @@ export class NavigatorToolRuntime {
     this.tourAgent = tourAgent || null;
   }
 
+  getStateSnapshot() {
+    return {
+      mode: this.mode,
+      thinking: this._thinking,
+      listening: this._listening,
+      traces: this.agentTraces.slice(-12),
+      historyLength: this.chatHistory.length,
+      lastResponseText: this._lastResponseText,
+      lastResponseAt: this._lastResponseAt,
+    };
+  }
+
+  setListening(listening) {
+    const next = Boolean(listening);
+    if (next === this._listening) return;
+    this._listening = next;
+    this._notify();
+  }
+
+  _setThinking(thinking) {
+    const next = Boolean(thinking);
+    if (next === this._thinking) return;
+    this._thinking = next;
+    this._notify();
+  }
+
+  _recordResponseText(text) {
+    const clean = String(text || '').trim();
+    if (!clean) return;
+    this._lastResponseText = clean;
+    this._lastResponseAt = Date.now();
+  }
+
   subscribe(fn) {
     if (typeof fn !== 'function') return () => {};
     this.listeners.add(fn);
@@ -178,13 +215,10 @@ export class NavigatorToolRuntime {
   }
 
   _notify() {
+    const snap = this.getStateSnapshot();
     for (const fn of this.listeners) {
       try {
-        fn({
-          mode: this.mode,
-          traces: this.agentTraces.slice(-12),
-          historyLength: this.chatHistory.length,
-        });
+        fn(snap);
       } catch {
         // ignore listener errors
       }
@@ -467,25 +501,36 @@ export class NavigatorToolRuntime {
     const trimmed = String(promptText || '').trim();
     if (!trimmed) return { ok: false, message: 'Enter a prompt or command.', toolTraces: [], results: [] };
 
-    if (this.mode === 'live') {
-      return this._runCloudRunAgent(trimmed);
-    }
-
-    if (this.mode === 'gemini') {
-      const apiKey = this.getSessionGeminiKey();
-      if (!apiKey) {
-        return {
-          ok: false,
-          provider: 'gemini',
-          message: 'Paste a session Gemini API key above, or switch to Live Agent / Local Symbolic mode.',
-          toolTraces: [],
-          results: [],
-        };
+    this._setThinking(true);
+    try {
+      let res;
+      if (this.mode === 'live') {
+        res = await this._runCloudRunAgent(trimmed);
+      } else if (this.mode === 'gemini') {
+        const apiKey = this.getSessionGeminiKey();
+        if (!apiKey) {
+          res = {
+            ok: false,
+            provider: 'gemini',
+            message: 'Paste a session Gemini API key above, or switch to Live Agent / Local Symbolic mode.',
+            toolTraces: [],
+            results: [],
+          };
+        } else {
+          res = await this._runGeminiBYOK(trimmed, apiKey);
+        }
+      } else {
+        res = this._runLocalSymbolic(trimmed, { fallback: false });
       }
-      return this._runGeminiBYOK(trimmed, apiKey);
-    }
 
-    return this._runLocalSymbolic(trimmed, { fallback: false });
+      if (res?.answer || res?.message) {
+        this._recordResponseText(res.answer || res.message);
+      }
+      return res;
+    } finally {
+      this._thinking = false;
+      this._notify();
+    }
   }
 
   _runLocalSymbolic(trimmed, { fallback = false, fallbackReason = '' } = {}) {

@@ -127,6 +127,15 @@ export const ACHIEVEMENT_CATALOG = [
     desc: 'Launch a multilingual Web Speech guided audio tour with automatic ambient ducking.',
     target: 1,
   },
+  {
+    id: 'holographic-agent',
+    category: 'Exploration',
+    tier: 'rare',
+    icon: '◈',
+    title: 'Holographic Envoy',
+    desc: 'Summon and converse with the 3D Holographic Live Agent avatar.',
+    target: 1,
+  },
 
   // Combinatorics
   {
@@ -578,6 +587,10 @@ class AchievementsService {
 
   recordSpokenTour() {
     this._unlock('spoken-guide');
+  }
+
+  recordHolographicAgent() {
+    this._unlock('holographic-agent');
   }
 
   recordSpacetimeTimeBend() {

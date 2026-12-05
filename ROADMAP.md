@@ -24,8 +24,8 @@ flowchart LR
   P0P3["P0–P3 · Shipped\nHygiene · Live Cloud Run AI/SQL ·\n3D Site Atlas + 9V·6E Arch · Ambient Audio"]
   P4["P4 · Games Hub Shipped\n/games + 12-Stage 3D Puzzle Hub\n(P4.4 Private Prototype Active)"]
   P5["P5 · UX & Reach Shipped\nHypergraph Breadcrumbs +\nWCAG a11y & Reduced Motion"]
-  P6["P6 · Global & Embodied\n8-Locale i18n & Spoken Tour (P6.1–P6.3 Shipped) +\nP6.4 3D Holographic Agent"]
-  P7["P7 · Interactive Audio\n3D Synth / DJ Deck +\nCopyright-Safe AI Steering"]
+  P6["P6 · Global & Embodied Shipped\n8-Locale i18n · Spoken Tours +\n3D Holographic Live Agent"]
+  P7["P7 · Interactive Audio (Active)\n3D Synth / DJ Deck +\nCopyright-Safe AI Steering"]
   P8["P8 · Data Structures Suite\nMulti-Structure 3D AudioViz +\n3D Tables & Grammar of Graphics"]
   BACKLOG["Creative Backlog\nGeoJSON Globe + Timeline ·\nWebGPURenderer/TSL · PDF/Blender"]
 
@@ -185,8 +185,9 @@ Expand global reach with 8-locale internationalization, multilingual spoken acce
 - [x] **P6.3 — Multilingual Spoken Accessibility & Guided Audio Tours** *(completed locally)*
   - Built zero-asset Web Speech API narrator ([`src/services/speechNarrator.js`](src/services/speechNarrator.js)) with BCP-47 voice matching across all 8 locales, wired into [`audioEngine.js`](src/services/audioEngine.js) master mute kill-switch and [`ambientSoundtrack.js`](src/audio/ambientSoundtrack.js) automatic `-14 dB` speech ducking (`setSpeechDucking`).
   - Upgraded [`src/services/tourAgent.js`](src/services/tourAgent.js) with localized 8-locale spoken guided tour narration, Voice/Replay/Pause/Next controls, and graceful timer fallback when voices are unavailable.
-- [ ] **P6.4 — 3D Animated Holographic Live Agent Avatar**
-  - Represent the live Cloud Run Gemini agent as a maximizable/minimizable 3D animated holographic stylized humanoid sprite rendered cleanly within `SceneManager`'s `EffectComposer` pipeline, synchronized to P6.3 multilingual TTS with audio-reactive visual modulation and live captions.
+- [x] **P6.4 — 3D Animated Holographic Live Agent Avatar** *(completed locally)*
+  - Built a minimizable/maximizable procedural **3D Faceted Hypergraph Construct Bust** ([`src/ui/HolographicAgentAvatar.js`](src/ui/HolographicAgentAvatar.js), [`src/math/holographicAgentState.js`](src/math/holographicAgentState.js), [`src/styles/holographic-agent.css`](src/styles/holographic-agent.css)) rendered cleanly inside [`SceneManager.js`](src/SceneManager.js)'s unified `EffectComposer` pipeline via a dedicated transparent `RenderPass` with custom Fresnel scanline GLSL shading, crisp geometric wireframe cage, orbital halo rings, and high-contrast ink/jewel-acrylic palettes across all 8 aesthetics (especially `atelier-light` & `risograph`).
+  - Synchronized `idle`, `listening`, `thinking`, and `speaking` states across [`CommandNavigatorHUD.js`](src/ui/CommandNavigatorHUD.js), [`navigatorTools.js`](src/services/navigatorTools.js), [`tourAgent.js`](src/services/tourAgent.js), and [`speechNarrator.js`](src/services/speechNarrator.js) (including live `onboundary` word-highlighted localized captions, audio-reactive cyber-visor waveform modulation, opt-in voice with `-14 dB` ambient ducking, `a11yService.isReducedMotion()` calming, 1-click minimize/maximize/mute controls with `<=860px` mobile clearance, and the `Holographic Envoy` achievement).
 
 ### P7 — 3D Interactive Synthesizer / DJ Deck & Copyright-Safe Prompt-Steered Music
 Evolve the P3 ambient engine from passive background soundscape into a playable 3D instrument with natural-language modulation.

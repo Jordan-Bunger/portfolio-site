@@ -83,7 +83,9 @@ class SpeechNarratorService {
     this._enabled = readSavedEnabled();
     this._speaking = false;
     this._lastText = '';
+    this._charIndex = -1;
     this._listeners = new Set();
+    this._boundaryListeners = new Set();
     this._safetyTimer = null;
     this._utteranceSeq = 0;
 
@@ -120,6 +122,7 @@ class SpeechNarratorService {
       muted: audioEngine.isMuted(),
       locale: getLocale(),
       lastText: this._lastText,
+      charIndex: this._charIndex,
     };
   }
 
@@ -127,6 +130,22 @@ class SpeechNarratorService {
     if (typeof fn !== 'function') return () => {};
     this._listeners.add(fn);
     return () => this._listeners.delete(fn);
+  }
+
+  subscribeBoundary(fn) {
+    if (typeof fn !== 'function') return () => {};
+    this._boundaryListeners.add(fn);
+    return () => this._boundaryListeners.delete(fn);
+  }
+
+  _emitBoundary(payload) {
+    for (const fn of this._boundaryListeners) {
+      try {
+        fn(payload);
+      } catch {
+        // isolate subscriber errors
+      }
+    }
   }
 
   _emit() {
@@ -171,9 +190,11 @@ class SpeechNarratorService {
     }
     if (this._speaking) {
       this._speaking = false;
+      this._charIndex = -1;
       ambientSoundtrack.setSpeechDucking(false);
       this._emit();
     } else {
+      this._charIndex = -1;
       ambientSoundtrack.setSpeechDucking(false);
     }
   }
@@ -221,6 +242,7 @@ class SpeechNarratorService {
         clearTimeout(this._safetyTimer);
         this._safetyTimer = null;
         this._speaking = false;
+        this._charIndex = -1;
         ambientSoundtrack.setSpeechDucking(false);
         this._emit();
         onEnd?.();
@@ -230,8 +252,17 @@ class SpeechNarratorService {
         if (seq !== this._utteranceSeq) return;
         this._speaking = true;
         this._lastText = clean;
+        this._charIndex = 0;
         ambientSoundtrack.setSpeechDucking(true);
         this._emit();
+        this._emitBoundary({ charIndex: 0, charLength: 0, text: clean, seq });
+      };
+      utter.onboundary = (event) => {
+        if (seq !== this._utteranceSeq) return;
+        const idx = Number.isFinite(event?.charIndex) ? event.charIndex : this._charIndex;
+        const len = Number.isFinite(event?.charLength) ? event.charLength : 0;
+        this._charIndex = idx;
+        this._emitBoundary({ charIndex: idx, charLength: len, text: clean, seq });
       };
       utter.onend = finish;
       utter.onerror = finish;

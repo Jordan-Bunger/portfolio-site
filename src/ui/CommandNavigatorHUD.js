@@ -20,6 +20,8 @@ import {
 import { navigatorTools } from '../services/navigatorTools.js';
 import { createFocusTrap } from '../services/a11yService.js';
 import { subscribeLocale, t } from '../services/i18n.js';
+import { speechNarrator } from '../services/speechNarrator.js';
+import { sanitizeCaptionText } from '../math/holographicAgentState.js';
 
 export const RECRUITER_STARTER_PROMPTS = [
   {
@@ -217,6 +219,7 @@ export class CommandNavigatorHUD {
     if (this._open) return;
     this._open = true;
     this.backdropEl.hidden = false;
+    navigatorTools.setListening(true);
     this._syncModeUI();
     this._renderAnswer();
     this._renderSuggestions();
@@ -232,6 +235,7 @@ export class CommandNavigatorHUD {
     if (!this._open) return;
     this._open = false;
     this.backdropEl.hidden = true;
+    navigatorTools.setListening(false);
     this.inputEl?.blur();
     this._focusTrap?.deactivate({ restoreFocus: true });
   }
@@ -608,6 +612,10 @@ export class CommandNavigatorHUD {
     if (res.ok) {
       this._lastResponse = res;
       this._renderAnswer();
+      const spokenReply = sanitizeCaptionText(res.answer || res.message || '');
+      if (spokenReply && speechNarrator.isEnabled()) {
+        speechNarrator.speak(spokenReply);
+      }
       this._setStatus(
         true,
         res.fallback

@@ -149,13 +149,45 @@ export class TourAndHunterAgent {
     this._tourTimer = null;
 
     this._huntTimer = null;
+    this._isHunting = false;
+    this._activeCaption = '';
+    this._listeners = new Set();
     this.bannerEl = null;
 
     this._unsubLocale = subscribeLocale(() => {
       if (this.activeTour) {
         this._renderTourBanner();
+        this._emit();
       }
     });
+  }
+
+  getState() {
+    return {
+      activeTour: this.activeTour ? { id: this.activeTour.id, label: this.activeTour.label } : null,
+      tourIndex: this.tourIndex,
+      tourPaused: this.tourPaused,
+      tourSpoken: this.tourSpoken,
+      isHunting: this._isHunting,
+      activeCaption: this._activeCaption,
+    };
+  }
+
+  subscribe(fn) {
+    if (typeof fn !== 'function') return () => {};
+    this._listeners.add(fn);
+    return () => this._listeners.delete(fn);
+  }
+
+  _emit() {
+    const snap = this.getState();
+    for (const fn of this._listeners) {
+      try {
+        fn(snap);
+      } catch {
+        // isolate subscriber errors
+      }
+    }
   }
 
   bind({ sceneManager, sceneRegistry }) {
@@ -185,8 +217,11 @@ export class TourAndHunterAgent {
     this.activeTour = null;
     this.tourPaused = false;
     this.tourSpoken = false;
+    this._isHunting = false;
+    this._activeCaption = '';
     speechNarrator.stop();
     this._hideBanner();
+    this._emit();
   }
 
   _resolveStopCaption(tour, idx) {
@@ -239,8 +274,10 @@ export class TourAndHunterAgent {
     }
 
     const caption = this._resolveStopCaption(this.activeTour, idx);
+    this._activeCaption = caption;
     a11yService.announce(caption);
     this._renderTourBanner();
+    this._emit();
     clearTimeout(this._tourTimer);
     speechNarrator.stop();
 
@@ -343,6 +380,8 @@ export class TourAndHunterAgent {
 
     const banner = this._ensureBanner();
     banner.hidden = false;
+    this._isHunting = true;
+    this._emit();
 
     const milestones = result.milestones;
     let step = 0;
@@ -352,6 +391,11 @@ export class TourAndHunterAgent {
       if (!m) return;
       const isFinal = step === milestones.length - 1;
       conjScene.setHypergraph(m.hg, { conjectureId: result.recommendedTab, twinMode: false });
+      this._isHunting = !isFinal;
+      this._activeCaption = isFinal
+        ? result.summary
+        : `Scanning ${result.evaluatedCount} structures… Best so far: ${m.hg.name} (score ${m.score})`;
+      this._emit();
 
       banner.innerHTML = `
         <div class="agent-tour-banner__body">

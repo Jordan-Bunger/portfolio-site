@@ -21,7 +21,7 @@ Work is organized into two explicit execution tiers so daily progress stays cons
 ```mermaid
 flowchart LR
   PAST["PAST · Shipped\nStreaming Pipeline +\n3D Hypergraph Workbench +\nPPR & ⌘K Navigator"]
-  P0P3["P0–P3 · Local Complete\nHygiene · Live AI/SQL (P1.5 deploy) ·\n3D Site Atlas + 9V·6E Arch · Ambient Audio"]
+  P0P3["P0–P3 · Shipped\nHygiene · Live Cloud Run AI/SQL ·\n3D Site Atlas + 9V·6E Arch · Ambient Audio"]
   P4["P4 · Games Hub Shipped\n/games + 12-Stage 3D Puzzle Hub\n(P4.4 Private Prototype Active)"]
   P5["P5 · UX & Reach Shipped\nHypergraph Breadcrumbs +\nWCAG a11y & Reduced Motion"]
   P6["P6 · Global & Embodied\n8-Locale i18n & Spoken Tour (P6.1–P6.3 Shipped) +\nP6.4 3D Holographic Agent"]
@@ -122,8 +122,8 @@ Upgrade the existing frontend ⌘K navigator from BYOK-only Gemini to a **zero-k
   - Added `live` ("Cloud Run Live Agent") as the default zero-API-key provider alongside `local` (Local Symbolic) and `gemini` (BYOK) in [`src/services/navigatorTools.js`](src/services/navigatorTools.js) and [`src/ui/CommandNavigatorHUD.js`](src/ui/CommandNavigatorHUD.js), sharing all 7 client 3D tool declarations plus server-side BigQuery/profile tools, client-side 6-message conversation window, 3 recruiter-ready starter prompts, and seamless offline fallback to Local Symbolic.
 - [x] **P1.4 — `"Tool called: ..."` Transparency Pills & SQL Inspector** *(completed locally)*
   - Rendered explicit `"Tool called: <name>()"` transparency pills with latency/row/bytes badges and collapsible BigQuery SQL & arguments inspectors inside [`src/ui/CommandNavigatorHUD.js`](src/ui/CommandNavigatorHUD.js) and [`src/ui/HistoryHUD.js`](src/ui/HistoryHUD.js) (`HistoryScene` agent traces), verified with pytest ([`backend/tests/test_agent.py`](backend/tests/test_agent.py)) and `npm run test:math`.
-- [ ] **P1.5 — Production Cloud Run Deploy & GitHub Variable Cutover** *(30 min)*
-  - Provision `portfolio-agent-sa` (`roles/bigquery.jobUser`, `roles/bigquery.dataViewer`, `roles/secretmanager.secretAccessor`), store `gemini-api-key` in Secret Manager, deploy `backend/agent/` to Cloud Run (`--min-instances=0`, `15/minute` per-IP + `250/day` global cap, `thinkingBudget: 0`), and set `VITE_AGENT_API_URL` in GitHub Actions Repository Variables (workflows already pre-wired).
+- [x] **P1.5 — Production Cloud Run Deploy & GitHub Variable Cutover** *(shipped)*
+  - Provisioned `portfolio-agent-sa` (`roles/bigquery.jobUser`, `roles/bigquery.dataViewer`, `roles/secretmanager.secretAccessor`), enabled Secret Manager with `gemini-api-key`, deployed `backend/agent/` to Cloud Run (`us-east1`, `--min-instances=0`, `15/minute` per-IP + `250/day` global cap, `thinkingBudget: 0`, CORS locked to `jordanbunger.info` + `localhost`), configured `VITE_AGENT_API_URL` in GitHub Actions Repository Variables, and verified live `/health`, read-only BigQuery summary, 3D navigation, and P6.2 `locale: "ja"` responses.
 
 ### P2 — Interactive 3D Site Atlas, Full-Site Architecture & Living Docs
 Turn `ROADMAP.md`, `/docs/`, and the site's growing systems topology into a navigable 3D hypergraph directly inside the portfolio.

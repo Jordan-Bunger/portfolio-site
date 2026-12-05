@@ -18,6 +18,7 @@ import {
   getAtlasHyperedgesForNode,
   getAtlasStats,
 } from '../data/siteAtlas.js';
+import { subscribeLocale, t } from '../services/i18n.js';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -54,6 +55,20 @@ export class SiteAtlasHUD {
     this._userToggledCollapse = false;
     this._lastState = null;
     this._stats = getAtlasStats();
+    this._unsubLocale = subscribeLocale(() => {
+      if (this._mounted && this._lastState) {
+        this._syncStaticHeader();
+        this.render(this._lastState);
+      }
+    });
+  }
+
+  _syncStaticHeader() {
+    if (!this.root) return;
+    const ey = this.root.querySelector('.atlas-panel__eyebrow');
+    const ti = this.root.querySelector('.atlas-panel__title');
+    if (ey) ey.textContent = t('atlas.eyebrow', null, 'PAST · PRESENT · FUTURE');
+    if (ti) ti.textContent = t('atlas.title', null, '3D Site Atlas');
   }
 
   mount() {
@@ -102,6 +117,7 @@ export class SiteAtlasHUD {
     });
 
     this._mounted = true;
+    this._syncStaticHeader();
     if (this._lastState) {
       this.render(this._lastState);
     }
@@ -138,9 +154,16 @@ export class SiteAtlasHUD {
       this.countEl.textContent = `${filteredNodes.length}/${this._stats.all} nodes`;
     }
 
+    const filterKeyMap = {
+      all: 'atlas.filterAll',
+      shipped: 'atlas.filterShipped',
+      active: 'atlas.filterActive',
+      future: 'atlas.filterFuture',
+    };
     const filterPillsHtml = ATLAS_FILTER_MODES.map((mode) => {
       const count = this._stats[mode.id] ?? 0;
       const isActive = activeFilter === mode.id;
+      const label = t(filterKeyMap[mode.id] || '', null, mode.label);
       return `
         <button
           type="button"
@@ -148,7 +171,7 @@ export class SiteAtlasHUD {
           data-filter="${escapeHtml(mode.id)}"
           aria-pressed="${String(isActive)}"
         >
-          <span>${escapeHtml(mode.label)}</span>
+          <span>${escapeHtml(label)}</span>
           <span class="atlas-pill__count">${count}</span>
         </button>
       `;
@@ -178,8 +201,7 @@ export class SiteAtlasHUD {
       <div class="atlas-tour-row">
         <button type="button" class="atlas-tour-btn" data-action="start-tour">
           <span class="atlas-tour-btn__spark" aria-hidden="true">✦</span>
-          <span>New here? Start 2-min Tour</span>
-          <span class="atlas-tour-btn__arrow" aria-hidden="true">→</span>
+          <span>${escapeHtml(t('atlas.tourCta', null, 'New here? Start 2-min Spoken Tour →'))}</span>
         </button>
       </div>
 
@@ -263,11 +285,11 @@ export class SiteAtlasHUD {
 
         <dl class="atlas-doc-lines">
           <div class="atlas-doc-line">
-            <dt>What it does</dt>
+            <dt>${escapeHtml(t('atlas.whatItDoes', null, 'What it does'))}</dt>
             <dd>${escapeHtml(node.whatItDoes)}</dd>
           </div>
           <div class="atlas-doc-line">
-            <dt>How to interact</dt>
+            <dt>${escapeHtml(t('atlas.howToInteract', null, 'How to interact'))}</dt>
             <dd>${escapeHtml(node.howToInteract)}</dd>
           </div>
         </dl>
@@ -297,7 +319,7 @@ export class SiteAtlasHUD {
           Array.isArray(node.deliverables) && node.deliverables.length > 0
             ? `
           <details class="atlas-card__details">
-            <summary>ROADMAP checklist (${node.deliverables.length})</summary>
+            <summary>${escapeHtml(t('atlas.roadmapChecklist', null, 'ROADMAP Deliverables'))} (${node.deliverables.length})</summary>
             <ul>
               ${node.deliverables.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}
             </ul>
@@ -311,7 +333,7 @@ export class SiteAtlasHUD {
             hasTeleport
               ? `
             <button type="button" class="atlas-btn atlas-btn--teleport" data-action="teleport">
-              Teleport Live &rarr;
+              ${escapeHtml(t('atlas.teleportLive', null, 'Teleport Live →'))}
             </button>
           `
               : `

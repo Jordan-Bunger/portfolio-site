@@ -32,6 +32,7 @@ import {
 } from './deepLinkRouter.js';
 import { hypergraphAudio } from '../audio/hypergraphAudio.js';
 import { achievements } from './achievements.js';
+import { getLocale, i18n } from './i18n.js';
 
 const GEMINI_KEY_SESSION_STORAGE = 'portfolio_gemini_byok_session_v1';
 const GEMINI_MODEL_DEFAULT = 'gemini-flash-latest';
@@ -555,6 +556,7 @@ export class NavigatorToolRuntime {
           prompt: promptText,
           history: this.chatHistory.slice(-MAX_CHAT_HISTORY_MESSAGES),
           current_scene: this.sceneManager?.activeScene?.sceneName || null,
+          locale: getLocale(),
         }),
       });
 
@@ -670,8 +672,14 @@ export class NavigatorToolRuntime {
   async _runGeminiBYOK(promptText, apiKey) {
     const started = nowMs();
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL_DEFAULT}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const localeMeta = i18n.getMeta();
+    const localeDirective =
+      localeMeta.code !== 'en'
+        ? ` Respond concisely in ${localeMeta.nativeName} (${localeMeta.code}) while preserving canonical mathematical symbols (ν, τ, Kőnig, Helly, T₀) and exact tool names.`
+        : '';
     const systemText =
-      'You are the 3D Hypergraph Portfolio Navigator for Jordan Bunger (jordanbunger.info). Use the provided tools to pilot the 3D scenes, run Boolean sieves, compute exact invariants, configure Lissajous/Random audio, start Persona Tours, or launch the Counterexample Hunter. Always prefer invoking 1-2 grounded tools over long text replies.';
+      'You are the 3D Hypergraph Portfolio Navigator for Jordan Bunger (jordanbunger.info). Use the provided tools to pilot the 3D scenes, run Boolean sieves, compute exact invariants, configure Lissajous/Random audio, start Persona Tours, or launch the Counterexample Hunter. Always prefer invoking 1-2 grounded tools over long text replies.' +
+      localeDirective;
 
     try {
       const resp = await fetch(endpoint, {

@@ -320,6 +320,43 @@ def test_chat_executes_bigquery_tool_loop_and_returns_sql_trace_and_client_actio
         assert "navigate" in fn_resp_names
 
 
+def test_agent_chat_injects_active_locale_system_instruction():
+    fake_gemini = FakeGeminiGateway(
+        [
+            {
+                "candidates": [
+                    {
+                        "content": {
+                            "role": "model",
+                            "parts": [{"text": "Jordan のデータ＆AIスタックをご案内します。"}],
+                        }
+                    }
+                ]
+            }
+        ]
+    )
+    app = create_app(
+        gemini_gateway=fake_gemini,
+        bq_runner=BigQueryTelemetryRunner(client=None),
+    )
+    with TestClient(app) as client:
+        resp = client.post(
+            "/chat",
+            json={
+                "prompt": "Jordanの技術スタックを教えて",
+                "current_scene": "Home",
+                "locale": "ja",
+            },
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["ok"] is True
+        assert len(fake_gemini.requests) == 1
+        sys_text = fake_gemini.requests[0]["systemInstruction"]["parts"][0]["text"]
+        assert "ACTIVE LOCALE" in sys_text
+        assert "Japanese" in sys_text
+
+
 def test_agent_cors_locks_to_portfolio_and_localhost():
     app = create_app(
         gemini_gateway=FakeGeminiGateway([]),

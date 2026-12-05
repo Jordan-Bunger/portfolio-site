@@ -5,6 +5,7 @@
 import '../styles/visual-proofs-hud.css';
 import { FORMAL_GLOSSARY, PROOF_CATALOG } from '../math/visualProofs.js';
 import { copyTextToClipboard } from '../math/hypergraphExport.js';
+import { subscribeLocale, t } from '../services/i18n.js';
 
 export class VisualProofsHUD {
   constructor(callbacks = {}) {
@@ -15,6 +16,55 @@ export class VisualProofsHUD {
     this._copyNotice = '';
     this.collapsed = window.innerWidth <= 860;
     this._userToggledCollapse = false;
+    this._unsubLocale = subscribeLocale(() => {
+      if (this._mounted) this.render();
+    });
+  }
+
+  _localizeStep(proofId, stepIndex, steps, step, gyoCyclic) {
+    if (proofId === 'gyo-acyclicity') {
+      if (stepIndex === 0) {
+        const edges = step.leftHg?.numEdges ?? 3;
+        const verts = step.leftHg?.numVertices ?? 5;
+        return {
+          title: t('proof.gyo-acyclicity.initTitle', { edges, verts }, step.title),
+          narration: gyoCyclic
+            ? t('proof.gyo-acyclicity.initCyclic', null, step.narration)
+            : t('proof.gyo-acyclicity.initAcyclic', null, step.narration),
+        };
+      }
+      const isFinal = stepIndex === steps.length - 1;
+      if (isFinal) {
+        if (gyoCyclic) {
+          const coreMatch = String(step.narration || '').match(/\{([^}]+)\}/);
+          const core = coreMatch ? `{${coreMatch[1]}}` : '{e1, e2, e3}';
+          return {
+            title: t('proof.gyo-acyclicity.finalCyclicTitle', { num: stepIndex + 1 }, step.title),
+            narration: t('proof.gyo-acyclicity.finalCyclic', { core }, step.narration),
+          };
+        }
+        const totalMatch = String(step.algebra || '').match(/\/(\d+)/);
+        const total = totalMatch ? totalMatch[1] : String(steps.length);
+        return {
+          title: t('proof.gyo-acyclicity.finalAcyclicTitle', { num: stepIndex + 1 }, step.title),
+          narration: t('proof.gyo-acyclicity.finalAcyclic', { total }, step.narration),
+        };
+      }
+      const stepMatch = String(step.algebra || '').match(/Step\s+(\d+)\/(\d+)/i);
+      const stNum = stepMatch ? stepMatch[1] : String(stepIndex);
+      const total = stepMatch ? stepMatch[2] : String(steps.length);
+      const label = step.leftWitness?.title || step.title;
+      return {
+        title: step.title,
+        narration: t('proof.gyo-acyclicity.midNarration', { step: stNum, total, label }, step.narration),
+      };
+    }
+
+    const baseKey = `proof.${proofId}.s${stepIndex}`;
+    return {
+      title: t(`${baseKey}.title`, null, step.title),
+      narration: t(`${baseKey}.narration`, null, step.narration),
+    };
   }
 
   mount() {
@@ -52,11 +102,14 @@ export class VisualProofsHUD {
       )
       .join('');
 
+    const locStep = this._localizeStep(proofId, stepIndex, steps, step, gyoCyclic);
+    const theoremTitle = t(`proof.${meta.id}.title`, null, meta.title);
+
     const gyoToggle =
       proofId === 'gyo-acyclicity'
         ? `
         <label class="hg-checkbox-row">
-          <span>Switch to Cyclic DB Schema (See GYO Halt!)</span>
+          <span>${t('wb.gyoCyclicToggle', null, 'Switch to Cyclic DB Schema (See GYO Halt!)')}</span>
           <input type="checkbox" ${gyoCyclic ? 'checked' : ''} data-action="toggle-gyo-cyclic" />
         </label>
       `
@@ -66,7 +119,7 @@ export class VisualProofsHUD {
       <div class="vp-proof-tabs">${proofTabs}</div>
 
       <div class="vp-theorem-box">
-        <span class="hg-eyebrow hg-eyebrow--violet">${meta.title}</span>
+        <span class="hg-eyebrow hg-eyebrow--violet">${theoremTitle}</span>
         <strong class="vp-theorem-formula">${meta.theorem}</strong>
       </div>
 
@@ -74,28 +127,28 @@ export class VisualProofsHUD {
 
       <div class="vp-step-card">
         <div class="hg-row-between">
-          <span class="hg-eyebrow hg-eyebrow--cyan">Step ${stepIndex + 1} / ${steps.length}</span>
+          <span class="hg-eyebrow hg-eyebrow--cyan">${t('wb.stepCounter', { current: stepIndex + 1, total: steps.length }, `Step ${stepIndex + 1} / ${steps.length}`)}</span>
           ${step.bridgeLabel ? `<span class="hg-word-chip">${step.bridgeLabel}</span>` : ''}
         </div>
-        <h3 class="vp-step-title">${step.title}</h3>
+        <h3 class="vp-step-title">${locStep.title}</h3>
         <div class="vp-algebra-readout">${step.algebra}</div>
-        <p class="vp-step-narration">${step.narration}</p>
+        <p class="vp-step-narration">${locStep.narration}</p>
 
         <div class="vp-step-dots">${stepDots}</div>
 
         <div class="hg-actions-grid">
-          <button type="button" class="hg-btn" data-action="prev-step" ${stepIndex === 0 ? 'disabled' : ''}>&larr; Prev</button>
-          <button type="button" class="hg-btn hg-btn--violet" data-action="next-step" ${stepIndex === steps.length - 1 ? 'disabled' : ''}>Next &rarr;</button>
+          <button type="button" class="hg-btn" data-action="prev-step" ${stepIndex === 0 ? 'disabled' : ''}>${t('wb.prevStep', null, '← Prev')}</button>
+          <button type="button" class="hg-btn hg-btn--violet" data-action="next-step" ${stepIndex === steps.length - 1 ? 'disabled' : ''}>${t('wb.nextStep', null, 'Next →')}</button>
           <button type="button" class="hg-btn hg-btn--cyan hg-btn--full ${autoPlaying ? 'is-active' : ''}" data-action="toggle-auto">
-            ${autoPlaying ? '■ Pause Walkthrough' : '▶ Auto-Play 3D Proof'}
+            ${autoPlaying ? t('wb.pauseWalkthrough', null, '■ Pause Walkthrough') : t('wb.autoPlayProof', null, '▶ Auto-Play 3D Proof')}
           </button>
         </div>
       </div>
 
       <div class="hg-actions-grid">
-        <button type="button" class="hg-btn" data-action="open-enc">Inspect in Encyclopedia &rarr;</button>
-        <button type="button" class="hg-btn hg-btn--gold" data-action="open-conj">Conjectures Lab &rarr;</button>
-        <button type="button" class="hg-btn hg-btn--full" data-action="copy-link">${this._copyNotice || 'Copy Canonical Proof Link'}</button>
+        <button type="button" class="hg-btn" data-action="open-enc">${t('wb.openEncyclopedia', null, 'Inspect in Encyclopedia →')}</button>
+        <button type="button" class="hg-btn hg-btn--gold" data-action="open-conj">${t('wb.openConjectures', null, 'Conjectures Lab →')}</button>
+        <button type="button" class="hg-btn hg-btn--full" data-action="copy-link">${this._copyNotice || t('wb.copyProofLink', null, 'Copy Canonical Proof Link')}</button>
       </div>
     `;
   }
@@ -111,15 +164,15 @@ export class VisualProofsHUD {
           <div class="vp-glossary-def">${item.formalDef}</div>
           <p class="vp-glossary-int">${item.intuition}</p>
           <div class="vp-glossary-actions">
-            <button type="button" class="hg-pill is-active" data-gloss-witness="${idx}">3D Witness &rarr;</button>
+            <button type="button" class="hg-pill is-active" data-gloss-witness="${idx}">${t('wb.witness3d', null, '3D Witness →')}</button>
             ${
               item.galleryId || item.booleanQuery
-                ? `<button type="button" class="hg-pill" data-gloss-grid="${idx}">3D Property Grid &rarr;</button>`
+                ? `<button type="button" class="hg-pill" data-gloss-grid="${idx}">${t('wb.propertyGrid3d', null, '3D Property Grid →')}</button>`
                 : ''
             }
             ${
               item.proofId
-                ? `<button type="button" class="hg-pill" data-gloss-proof="${item.proofId}">Visual Proof &rarr;</button>`
+                ? `<button type="button" class="hg-pill" data-gloss-proof="${item.proofId}">${t('wb.visualProofBtn', null, 'Visual Proof →')}</button>`
                 : ''
             }
           </div>
@@ -128,7 +181,7 @@ export class VisualProofsHUD {
     ).join('');
 
     return `
-      <p class="vp-step-narration" style="margin:0;">Click any formal definition to jump directly to its live 3D witness or matching 3D Property Grid.</p>
+      <p class="vp-step-narration" style="margin:0;">${t('wb.glossaryIntro', null, 'Click any formal definition to jump directly to its live 3D witness or matching 3D Property Grid.')}</p>
       <div class="vp-glossary-list">${itemsHtml}</div>
     `;
   }
@@ -141,8 +194,8 @@ export class VisualProofsHUD {
       <aside class="visual-proofs-panel ${this.collapsed ? 'is-collapsed' : ''}" aria-label="Interactive Definitions and Visual Proofs Atlas">
         <div class="hg-row-between">
           <div class="hg-title-group">
-            <span class="hg-eyebrow hg-eyebrow--violet">VISUAL-PROOF ATLAS</span>
-            <h2 class="hg-title">${hudMode === 'glossary' ? 'Formal Definitions Glossary' : 'Animated 3D Theorems'}</h2>
+            <span class="hg-eyebrow hg-eyebrow--violet">${t('wb.visualProofsEyebrow', null, 'VISUAL-PROOF ATLAS')}</span>
+            <h2 class="hg-title">${hudMode === 'glossary' ? t('wb.glossaryTitle', null, 'Formal Definitions Glossary') : t('wb.visualProofsTitle', null, 'Animated 3D Theorems')}</h2>
           </div>
           <button type="button" class="hypergraph-mini-btn" data-action="toggle-collapse" aria-expanded="${String(!this.collapsed)}" title="${this.collapsed ? 'Expand Atlas' : 'Collapse Atlas'}">${this.collapsed ? '+' : '−'}</button>
         </div>
@@ -152,8 +205,8 @@ export class VisualProofsHUD {
             ? ''
             : `
         <div class="hg-actions-grid">
-          <button type="button" class="hg-btn ${hudMode === 'proofs' ? 'hg-btn--violet is-active' : ''}" data-hud-mode="proofs">3D Proofs (4)</button>
-          <button type="button" class="hg-btn ${hudMode === 'glossary' ? 'hg-btn--cyan is-active' : ''}" data-hud-mode="glossary">Definitions (${FORMAL_GLOSSARY.length})</button>
+          <button type="button" class="hg-btn ${hudMode === 'proofs' ? 'hg-btn--violet is-active' : ''}" data-hud-mode="proofs">${t('wb.proofsTab', null, '3D Proofs (4)')}</button>
+          <button type="button" class="hg-btn ${hudMode === 'glossary' ? 'hg-btn--cyan is-active' : ''}" data-hud-mode="glossary">${t('wb.glossaryTab', { count: FORMAL_GLOSSARY.length }, `Definitions (${FORMAL_GLOSSARY.length})`)}</button>
         </div>
 
         ${hudMode === 'glossary' ? this._renderGlossaryBody() : this._renderProofsBody()}`

@@ -1,4 +1,5 @@
 import '../styles/visitors-hud.css';
+import { subscribeLocale, t } from '../services/i18n.js';
 
 const SCENE_COLORS = {
   Home: '#88ccff',
@@ -14,9 +15,9 @@ export const VISITORS_ARCH_STAGES = [
     id: 'frontend',
     step: '01 · EMIT',
     name: 'Three.js Frontend',
-    sub: 'SceneManager + VisitorsScene',
-    desc: 'Emits anonymized navigation events via visitorStream.recordLocalEvent() and renders real-time Firestore onSnapshot pulses.',
-    hyperedges: ['Edge Ingest', 'Hot Path Loop'],
+    sub: 'SceneManager + ⌘K Agent',
+    desc: 'Emits anonymized navigation events via visitorStream.recordLocalEvent(), renders Firestore onSnapshot pulses, and sends natural-language prompts from ⌘K to Cloud Run /chat.',
+    hyperedges: ['Edge Ingest', 'Hot Path Loop', 'AI Analyst & Guardrails'],
     accent: '#38bdf8',
   },
   {
@@ -72,9 +73,29 @@ export const VISITORS_ARCH_STAGES = [
     step: '05b · COLD PATH',
     name: 'BigQuery',
     sub: 'clickstream_events',
-    desc: 'Analytical warehouse archiving historical clickstreams for SQL cohort & funnel analytics.',
-    hyperedges: ['Cold Path Archive'],
+    desc: 'Partitioned analytical warehouse archiving historical clickstreams and serving AST-guarded read-only SQL queries from the ⌘K Gemini analyst.',
+    hyperedges: ['Cold Path Archive', 'AI Analyst & Guardrails'],
     accent: '#f97316',
+  },
+  {
+    id: 'geminiAgent',
+    step: '06a · AI AGENT',
+    name: 'Cloud Run Gemini /chat',
+    shortLabel: 'Gemini /chat',
+    sub: 'FastAPI · 15/m · 250/day',
+    desc: 'Scale-to-zero Cloud Run FastAPI orchestrator calling Gemini Flash with grounded bio context, locale instructions, and 3D tool piloting.',
+    hyperedges: ['AI Analyst & Guardrails'],
+    accent: '#c084fc',
+  },
+  {
+    id: 'sqlGuardrails',
+    step: '06b · AST GUARD',
+    name: 'sqlglot AST Guardrails',
+    shortLabel: 'sqlglot AST',
+    sub: 'SELECT-Only · 50 MB Cap',
+    desc: 'Parses BigQuery Standard SQL via sqlglot AST to enforce single-SELECT/CTE read-only queries, strict table allowlist, timestamp partition filters, and a 50 MB billing cap.',
+    hyperedges: ['AI Analyst & Guardrails'],
+    accent: '#f472b6',
   },
 ];
 
@@ -95,6 +116,16 @@ export class VisitorsHUD {
     this._cleanupFns = [];
 
     this._buildDOM();
+    this._unsubLocale = subscribeLocale(() => {
+      if (this.toggleArchBtn) {
+        this.toggleArchBtn.textContent = this.archOpen
+          ? t('wb.exitArchitecture', null, 'Exit 3D Architecture')
+          : t('wb.viewArchitecture', null, 'View 3D Architecture');
+      }
+      if (!this._selectedStageId) {
+        this.inspectStage(null);
+      }
+    });
   }
 
   _buildDOM() {
@@ -195,16 +226,16 @@ export class VisitorsHUD {
       </aside>
 
       <!-- Non-blocking glassmorphic inspector for Embedded 3D Hypergraph Architecture -->
-      <aside class="visitors-arch-inspector" data-arch-inspector hidden aria-label="3D Hypergraphical Pipeline Inspector">
+      <aside class="visitors-arch-inspector" data-arch-inspector hidden aria-label="Full-Site 3D Hypergraphical Architecture Inspector">
         <div class="visitors-arch-inspector__head">
           <div>
-            <span class="visitors-arch-inspector__eyebrow" data-insp-eyebrow>3D HYPERGRAPH PIPELINE · 7V · 5E</span>
-            <h3 class="visitors-arch-inspector__title" data-insp-title>Click or hover any 3D pipeline node</h3>
+            <span class="visitors-arch-inspector__eyebrow" data-insp-eyebrow>${t('wb.archEyebrow', null, 'FULL-SITE 3D ARCHITECTURE · 9V · 6E')}</span>
+            <h3 class="visitors-arch-inspector__title" data-insp-title>${t('wb.archPrompt', null, 'Click or hover any 3D system node')}</h3>
           </div>
           <button type="button" class="visitors-arch-close" data-action="close-arch" aria-label="Exit 3D Architecture">&times;</button>
         </div>
         <p class="visitors-arch-inspector__desc" data-insp-desc>
-          5 translucent 3D hyperedge envelopes wrap multi-stage subsystems: Edge Ingest, Stream Broker Core, Scheduled Trigger (emerald), Hot Path Loop (cyan), and Cold Path Archive (gold).
+          ${t('wb.archSummary', null, '6 translucent 3D hyperedge envelopes unify both pipelines: Edge Ingest, Stream Broker Core, Scheduled Trigger, Hot Path Loop, Cold Path Archive, and the Cloud Run Gemini /chat + sqlglot AST Guardrails path.')}
         </p>
         <div class="visitors-arch-inspector__chips" data-insp-chips>
           ${VISITORS_ARCH_STAGES.map(
@@ -300,14 +331,17 @@ export class VisitorsHUD {
 
     if (!stage) {
       if (this.inspEyebrowEl) {
-        this.inspEyebrowEl.textContent = '3D HYPERGRAPH PIPELINE · 7V · 5E';
+        this.inspEyebrowEl.textContent = t('wb.archEyebrow', null, 'FULL-SITE 3D ARCHITECTURE · 9V · 6E');
       }
       if (this.inspTitleEl) {
-        this.inspTitleEl.textContent = 'Click or hover any 3D pipeline node';
+        this.inspTitleEl.textContent = t('wb.archPrompt', null, 'Click or hover any 3D system node');
       }
       if (this.inspDescEl) {
-        this.inspDescEl.textContent =
-          '5 translucent 3D hyperedge envelopes wrap multi-stage subsystems: Edge Ingest, Stream Broker Core, Scheduled Trigger (emerald), Hot Path Loop (cyan), and Cold Path Archive (gold).';
+        this.inspDescEl.textContent = t(
+          'wb.archSummary',
+          null,
+          '6 translucent 3D hyperedge envelopes unify both pipelines: Edge Ingest, Stream Broker Core, Scheduled Trigger, Hot Path Loop, Cold Path Archive, and the Cloud Run Gemini /chat + sqlglot AST Guardrails path.'
+        );
       }
       return;
     }
@@ -369,8 +403,8 @@ export class VisitorsHUD {
     this.archOpen = next;
     this.archInspectorEl.hidden = !this.archOpen;
     this.toggleArchBtn.textContent = this.archOpen
-      ? 'Hide 3D Architecture'
-      : 'View 3D Architecture';
+      ? t('wb.exitArchitecture', null, 'Hide 3D Architecture')
+      : t('wb.viewArchitecture', null, 'View 3D Architecture');
 
     if (!this.archOpen) {
       this.inspectStage(null);

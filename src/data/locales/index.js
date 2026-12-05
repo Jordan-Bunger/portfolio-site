@@ -9,6 +9,9 @@
  * are preserved across all locales with localized explanations and UI chrome.
  */
 
+import { P5_P6_CHROME_MESSAGES } from './p5p6Chrome.js';
+import { PROOFS_CONJECTURES_MESSAGES } from './proofsAndConjectures.js';
+
 export const SUPPORTED_LOCALES = Object.freeze([
   { code: 'en', shortLabel: 'EN', nativeName: 'English', dir: 'ltr' },
   { code: 'de', shortLabel: 'DE', nativeName: 'Deutsch', dir: 'ltr' },
@@ -20,7 +23,7 @@ export const SUPPORTED_LOCALES = Object.freeze([
   { code: 'ko', shortLabel: 'KO', nativeName: '한국어', dir: 'ltr' },
 ]);
 
-export const LOCALE_MESSAGES = Object.freeze({
+const BASE_LOCALE_MESSAGES = {
   en: {
     'hud.homeTooltip': 'Home [Shift+H]',
     'hud.commandTooltip': 'Navigator [⌘K / Ctrl+K]',
@@ -948,4 +951,17 @@ export const LOCALE_MESSAGES = Object.freeze({
     'games.sealedDesc': '현재 비공개 개발 중인 미발표 인터랙티브 3D 프로젝트입니다. 공개 텔레메트리, 사양 및 일정은 비공개입니다.',
     'games.clearanceLocked': '접근 권한 잠김',
   },
-});
+};
+
+export const LOCALE_MESSAGES = Object.freeze(
+  Object.fromEntries(
+    SUPPORTED_LOCALES.map(({ code }) => [
+      code,
+      Object.freeze({
+        ...BASE_LOCALE_MESSAGES[code],
+        ...(P5_P6_CHROME_MESSAGES[code] || {}),
+        ...(PROOFS_CONJECTURES_MESSAGES[code] || {}),
+      }),
+    ])
+  )
+);

@@ -70,7 +70,7 @@ export const ACHIEVEMENT_CATALOG = [
     tier: 'rare',
     icon: '⬡',
     title: '3D Systems Architect',
-    desc: 'Inspect the embedded 3D Hypergraphical Clickstream Architecture inside Visitors.',
+    desc: 'Inspect the Full-Site 3D Systems Architecture (9V · 6E) uniting Kafka, BigQuery & Cloud Run Gemini.',
     target: 1,
   },
   {
@@ -107,6 +107,24 @@ export const ACHIEVEMENT_CATALOG = [
     icon: '◈',
     title: 'Arcade Cartographer',
     desc: 'Enter the 3D Games Hub hypergraph (/games) from the PROJECTS cluster.',
+    target: 1,
+  },
+  {
+    id: 'polyglot-explorer',
+    category: 'Exploration',
+    tier: 'common',
+    icon: '🌐',
+    title: 'Polyglot Navigator',
+    desc: 'Explore the 3D portfolio in another language via the 8-locale switcher.',
+    target: 1,
+  },
+  {
+    id: 'spoken-guide',
+    category: 'Acoustics',
+    tier: 'common',
+    icon: '♫',
+    title: 'Guided Audio Voyager',
+    desc: 'Launch a multilingual Web Speech guided audio tour with automatic ambient ducking.',
     target: 1,
   },
 
@@ -550,6 +568,16 @@ class AchievementsService {
 
   recordBookmarkAdded() {
     this._unlock('quasicrystal-keeper');
+  }
+
+  recordLocaleSwitch(localeCode) {
+    if (localeCode && localeCode !== 'en') {
+      this._unlock('polyglot-explorer');
+    }
+  }
+
+  recordSpokenTour() {
+    this._unlock('spoken-guide');
   }
 
   recordSpacetimeTimeBend() {

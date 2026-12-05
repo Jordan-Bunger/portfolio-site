@@ -32,6 +32,7 @@ import {
 import { navigatorTools } from './services/navigatorTools.js';
 import { tourAgent } from './services/tourAgent.js';
 import { achievements } from './services/achievements.js';
+import { detectWebGLSupport, mountWebGLFallback } from './ui/WebGLFallback.js';
 
 let canvas = document.querySelector('canvas.webgl');
 if (!canvas) {
@@ -40,8 +41,21 @@ if (!canvas) {
   document.body.appendChild(canvas);
 }
 
-// 1. Create the manager (initializes EffectComposer + persistent GlobalNavDock + UnrealBloomPass)
-const sceneManager = new SceneManager(canvas);
+function bootPortfolio() {
+  if (!detectWebGLSupport()) {
+    mountWebGLFallback();
+    return;
+  }
+
+  let sceneManager;
+  try {
+    // 1. Create the manager (initializes EffectComposer + persistent GlobalNavDock + UnrealBloomPass)
+    sceneManager = new SceneManager(canvas);
+  } catch (err) {
+    console.warn('[WebGLFallback] WebGLRenderer failed to initialize:', err);
+    mountWebGLFallback();
+    return;
+  }
 
 // 2. Create all scenes
 const width = window.innerWidth;
@@ -115,6 +129,7 @@ const bindSnapshotSync = (sceneInst) => {
     if (sceneManager.activeScene === sceneInst) {
       syncBrowserUrl(sceneInst.sceneName, snap);
       sceneManager.refreshSpatialPrompts?.();
+      sceneManager.breadcrumbHUD?.setScene(sceneInst.sceneName, snap);
     }
   };
 };
@@ -186,6 +201,9 @@ sceneManager.setHomeScene(homeScene);
 sceneManager.setHistoryScene(historyScene);
 sceneManager.setAtlasScene(siteAtlasScene);
 homeScene.onNavigate = navigate;
+homeScene.onOpenArchitecture = () =>
+  sceneManager.navigateByCanonicalQuery('?scene=visitors&arch=1');
+bindSnapshotSync(visitorsScene);
 
 // Infinite Droste fractal self-portal completion hook (honors 'preserve' vs 'reset' loop origin mode!)
 homeScene.onRecursiveDiveComplete = ({ resetCamera = false } = {}) => {
@@ -224,7 +242,7 @@ siteAtlasScene.onTeleportQuery = (query) => {
   const target = query ? resolveInitialDeepLink(query, sceneRegistry) : homeScene;
   if (target) sceneManager.navigateTo(target);
 };
-siteAtlasScene.onStartTour = () => tourAgent.startTour('hiring-manager');
+siteAtlasScene.onStartTour = () => tourAgent.startTour('hiring-manager', { spoken: true });
 siteAtlasScene.onCameraFocus = (pos, look, dur) =>
   sceneManager.spacetime.focusCamera(pos, look, dur);
 bindSnapshotSync(siteAtlasScene);
@@ -274,5 +292,8 @@ if (PRIVATE_PROTOTYPE_ENABLED && PRIVATE_PROTOTYPE_ROUTE && initialPath === PRIV
   sceneManager.setScene(initialScene);
 }
 
-// 4. Start the engine
-sceneManager.update();
+  // 4. Start the engine
+  sceneManager.update();
+}
+
+bootPortfolio();

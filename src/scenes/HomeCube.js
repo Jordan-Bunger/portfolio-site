@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { audioEngine, NOTE_FREQUENCIES } from '../services/audioEngine.js';
 import { visitorStream } from '../services/visitorStream.js';
 import { subscribeLocale, t } from '../services/i18n.js';
+import { a11yService } from '../services/a11yService.js';
 
 const PORTAL_EDGE_IDLE_OPACITY = 0.78;
 const PORTAL_EDGE_HOVER_OPACITY = 1.0;
@@ -895,7 +896,7 @@ export class HomeCube {
 
       label.addEventListener('pointerdown', (e) => e.stopPropagation());
       label.addEventListener('click', (e) => {
-        if (e.target.closest('[data-loop-mode-toggle]')) return;
+        if (e.target.closest('[data-loop-mode-toggle]') || e.target.closest('[data-open-arch]')) return;
         e.stopPropagation();
         this._enterPortal(portal, this.onNavigate);
       });
@@ -1166,6 +1167,7 @@ export class HomeCube {
       <span class="portal-label__inf" aria-hidden="true">&infin;</span>
       <span>${siteName}${depthSuffix}</span>
       <button type="button" class="portal-loop-mode-btn ${isPreserve ? 'is-preserve' : ''}" data-loop-mode-toggle title="${modeTitle}" aria-label="${isPreserve ? 'Switch loop mode to Reset Camera' : 'Switch loop mode to From Here'}">${modeLabel}</button>
+      <button type="button" class="portal-loop-mode-btn" data-open-arch title="${t('wb.viewArchitecture', null, 'View 3D Architecture')}" aria-label="${t('wb.viewArchitecture', null, 'View 3D Architecture')}">⬡ ${t('portal.viewArch', null, '3D ARCH')}</button>
     `;
 
     const toggleBtn = labelEl.querySelector('[data-loop-mode-toggle]');
@@ -1173,6 +1175,13 @@ export class HomeCube {
     toggleBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
       this.toggleRecursiveLoopMode();
+    });
+
+    const archBtn = labelEl.querySelector('[data-open-arch]');
+    archBtn?.addEventListener('pointerdown', (e) => e.stopPropagation());
+    archBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.onOpenArchitecture?.();
     });
   }
 
@@ -1228,6 +1237,31 @@ export class HomeCube {
 
     const startPortalScale = this.recursiveHomePortal.scale.x;
     const state = { t: 0 };
+
+    // Reduced-motion mode completes the Droste strange-loop step cleanly without rapid zoom dive
+    if (a11yService.isReducedMotion()) {
+      this.recursionDepth += 1;
+      this._syncRecursiveLabel();
+      if (preserveViewpoint) {
+        this.camera.position.copy(startCam);
+        this.camera.quaternion.copy(startQuat);
+      } else {
+        this.camera.position.copy(canonicalCam);
+        this.camera.lookAt(canonicalLook);
+      }
+      this.camera.updateMatrixWorld();
+      this._isTransitioning = false;
+      this.interactables.forEach((obj) => {
+        obj.userData.isInteractable = true;
+        this._resetHoverState(obj);
+      });
+      this.onRecursiveDiveComplete?.({
+        depth: this.recursionDepth,
+        resetCamera: !preserveViewpoint,
+      });
+      this._updatePortalLabels();
+      return;
+    }
 
     if (this._diveTween) this._diveTween.kill();
     this._diveTween = gsap.to(state, {
@@ -1338,6 +1372,17 @@ export class HomeCube {
     const lookTarget = { x: 0, y: -0.05, z: 0 };
     gsap.killTweensOf(this.camera.position);
 
+    if (a11yService.isReducedMotion()) {
+      navFn(clickedObj.userData.targetScene);
+      this.camera.position.set(0, -0.05, this.baseCameraZ);
+      this.camera.lookAt(0, -0.05, 0);
+      this._isTransitioning = false;
+      this.interactables.forEach((obj) => {
+        obj.userData.isInteractable = true;
+      });
+      return;
+    }
+
     const timeline = gsap.timeline({
       onComplete: () => {
         navFn(clickedObj.userData.targetScene);
@@ -1428,18 +1473,19 @@ export class HomeCube {
       renderer.setRenderTarget(null);
     }
 
-    // Continuous idle rotation across all primary portals (synced across fractal depths!)
-    this.cube.rotation.x = elapsedTime * 0.2;
-    this.cube.rotation.y = elapsedTime * 0.3;
-    this.icosa.rotation.x = elapsedTime * -0.15;
-    this.icosa.rotation.y = elapsedTime * -0.25;
-    this.visitorsPortal.rotation.x = elapsedTime * 0.18;
-    this.visitorsPortal.rotation.y = elapsedTime * -0.22;
-    this.hypergraphsPortal.rotation.y = elapsedTime * 0.34;
-    this.hypergraphsPortal.rotation.x = Math.sin(elapsedTime * 0.5) * 0.18;
+    // Continuous idle rotation across all primary portals (calmed under reduced motion)
+    const rotTime = a11yService.isReducedMotion() ? 0.35 : elapsedTime;
+    this.cube.rotation.x = rotTime * 0.2;
+    this.cube.rotation.y = rotTime * 0.3;
+    this.icosa.rotation.x = rotTime * -0.15;
+    this.icosa.rotation.y = rotTime * -0.25;
+    this.visitorsPortal.rotation.x = rotTime * 0.18;
+    this.visitorsPortal.rotation.y = rotTime * -0.22;
+    this.hypergraphsPortal.rotation.y = rotTime * 0.34;
+    this.hypergraphsPortal.rotation.x = Math.sin(rotTime * 0.5) * 0.18;
     if (this.gamesPortal) {
-      this.gamesPortal.rotation.y = elapsedTime * 0.32;
-      this.gamesPortal.rotation.x = elapsedTime * 0.16;
+      this.gamesPortal.rotation.y = rotTime * 0.32;
+      this.gamesPortal.rotation.x = rotTime * 0.16;
     }
 
     for (const layer of this._fractalAnimLayers) {
@@ -1450,14 +1496,14 @@ export class HomeCube {
         layer.miniGames.rotation.copy(this.gamesPortal.rotation);
       }
       layer.miniHg.rotation.copy(this.hypergraphsPortal.rotation);
-      layer.nextRing.rotation.z = -elapsedTime * 0.42;
+      layer.nextRing.rotation.z = -rotTime * 0.42;
     }
 
     if (this._recursiveAperture) {
       // Billboard portal aperture rings & void disc toward camera from any 360° angle
       this._recursiveAperture.billboard.lookAt(this.camera.position);
-      this._recursiveAperture.outerRing.rotation.z = elapsedTime * 0.28;
-      this._recursiveAperture.innerRing.rotation.z = -elapsedTime * 0.46;
+      this._recursiveAperture.outerRing.rotation.z = rotTime * 0.28;
+      this._recursiveAperture.innerRing.rotation.z = -rotTime * 0.46;
     }
 
     let isAnythingHovered = false;

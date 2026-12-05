@@ -426,8 +426,18 @@
     <header class="topbar">
       <span class="eyebrow">JORDANBUNGER.INFO // LIVING DOCS &amp; ROADMAP INDEX</span>
       <nav class="topbar-links" aria-label="Primary links">
-        <a class="nav-btn nav-btn--primary" href="../">← Launch 3D Portfolio</a>
-        <a class="nav-btn nav-btn--primary" href="../?scene=atlas">3D Site Atlas →</a>
+        <select id="docs-locale-select" class="nav-btn" aria-label="Select Language" style="cursor:pointer;background:rgba(11,18,33,0.92);">
+          <option value="en">EN · English</option>
+          <option value="de">DE · Deutsch</option>
+          <option value="es">ES · Español</option>
+          <option value="fr">FR · Français</option>
+          <option value="pt-BR">PT · Português (BR)</option>
+          <option value="ja">JA · 日本語</option>
+          <option value="zh-Hans">中文 · 简体中文</option>
+          <option value="ko">KO · 한국어</option>
+        </select>
+        <a class="nav-btn nav-btn--primary" id="docs-launch-link" href="../">← Launch 3D Portfolio</a>
+        <a class="nav-btn nav-btn--primary" id="docs-atlas-link" href="../?scene=atlas">3D Site Atlas →</a>
         <a class="nav-btn" href="https://github.com/Jordan-Bunger/portfolio-site/blob/main/ROADMAP.md" target="_blank" rel="noopener noreferrer">ROADMAP.md ↗</a>
         <a class="nav-btn" href="https://github.com/Jordan-Bunger/portfolio-site/blob/main/README.md" target="_blank" rel="noopener noreferrer">README.md ↗</a>
         <a class="nav-btn" href="https://github.com/Jordan-Bunger/portfolio-site/blob/main/backend/README.md" target="_blank" rel="noopener noreferrer">Backend Runbook ↗</a>
@@ -435,9 +445,9 @@
     </header>
 
     <section class="hero">
-      <span class="eyebrow">PAST · PRESENT · FUTURE ATLAS</span>
-      <h1>Interactive Site Atlas &amp; Living Documentation</h1>
-      <p>
+      <span class="eyebrow" id="docs-hero-eyebrow">PAST · PRESENT · FUTURE ATLAS</span>
+      <h1 id="docs-hero-title">Interactive Site Atlas &amp; Living Documentation</h1>
+      <p id="docs-hero-lead">
         Filter shipped systems, repeating release tasks, prioritized 1 hr/day roadmap phases (P0–P8), and
         2–3 hr/day creative engineering explorations—or jump directly into any live 3D scene via its 1:1 canonical URL.
       </p>
@@ -730,26 +740,27 @@
       // --- P5–P8: PLANNED PHASES ---
       {
         id: 'p5-a11y-breadcrumbs',
-        title: 'P5: Spatial Hypergraph Breadcrumbs & WCAG Accessibility Pass',
-        phase: 'next',
-        phaseLabel: 'P5 · Planned',
-        kind: 'roadmap',
-        cadence: '1 hr/day slices',
-        desc: 'Add semantic site-hierarchy breadcrumbs complementing HistoryScene, wire prefers-reduced-motion into Three.js animation/Droste loops, add semantic ARIA portal mirrors & live scene announcements, modal focus traps, colorblind-safe encoding across all 8 aesthetics, and a WebGL-unavailable HTML fallback.',
-        tags: ['Accessibility', 'WCAG', 'Reduced Motion', 'Breadcrumbs'],
+        title: 'P5.1–P5.2: Hypergraphical Site-Hierarchy Breadcrumbs & WCAG Accessibility Pass',
+        phase: 'shipped',
+        phaseLabel: 'P5 · Shipped Locally',
+        kind: 'scene',
+        cadence: 'P5.1 & P5.2 complete',
+        desc: 'Semantic site-hierarchy breadcrumbs with interactive NAV_HYPEREDGES peer popovers across all 8 aesthetics and <=860px mobile, prefers-reduced-motion 3D integration (camera swoops, Droste loops, bloom), unified Accessibility popover + semantic ARIA portal mirror, modal focus traps, WCAG 2.1.4 single-key gating, and clean HTML WebGL fallback.',
+        tags: ['Accessibility', 'WCAG', 'Reduced Motion', 'Breadcrumbs', 'WebGL Fallback'],
         links: [
+          { label: 'Full-Site 3D Architecture (P2.4)', href: '../?scene=visitors&arch=1' },
           { label: 'P5 Spec in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p5--spatial-hypergraph-breadcrumbs--accessibility-a11y`, external: true },
         ],
       },
       {
         id: 'p6-i18n-holographic-agent',
         title: 'P6: 8-Locale Site i18n, Spoken Accessibility & 3D Holographic Live Agent (P6.1–P6.4)',
-        phase: 'next',
-        phaseLabel: 'P6 · P6.1 Shipped',
+        phase: 'shipped',
+        phaseLabel: 'P6 · P6.1–P6.3 Shipped (P6.4 Next)',
         kind: 'roadmap',
-        cadence: '4 × 1 hr/day slices',
-        desc: 'Phased across 4 slices: P6.1 zero-dependency 8-locale i18n core (en, de, es, fr, pt-BR, ja, zh-Hans, ko) with reactive 3D portal/dock sprite labels; P6.2 Living Docs, Workbench & ⌘K localization; P6.3 multilingual Web Speech API accessibility & guided audio tours with ambient auto-ducking; P6.4 3D animated holographic live agent avatar synced to multilingual TTS & captions.',
-        tags: ['i18n', '8 Locales', '3D Sprites', 'Spoken a11y', '3D Hologram'],
+        cadence: 'P6.1–P6.3 done · P6.4 planned',
+        desc: 'P6.1 zero-dependency 8-locale i18n core + reactive 3D portal/dock labels; P6.2 full localization across /docs/, SiteAtlasHUD, ⌘K Navigator + Cloud Run /chat, Workbench headers, and complete Visual Proofs & Conjectures prose; P6.3 zero-asset Web Speech multilingual narrator & 2-min guided audio tour with -14 dB ambient ducking; P6.4 3D animated holographic live agent avatar up next.',
+        tags: ['i18n', '8 Locales', 'Visual Proofs i18n', 'Spoken a11y', 'Audio Tour'],
         links: [
           { label: 'P6 Spec in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p6--site-wide-internationalization-i18n-spoken-accessibility--3d-holographic-live-agent`, external: true },
         ],
@@ -925,10 +936,11 @@
         return haystack.includes(q);
       });
 
-      resultCount.textContent = `${filtered.length} / ${ATLAS_ENTRIES.length} items`;
+      const locDict = (typeof DOCS_I18N !== 'undefined' && DOCS_I18N[activeLocale]) || { itemsLabel: 'items', empty: 'No matching docs or roadmap items.' };
+      resultCount.textContent = `${filtered.length} / ${ATLAS_ENTRIES.length} ${locDict.itemsLabel}`;
 
       if (filtered.length === 0) {
-        cardsGrid.innerHTML = `<div class="empty">No matching docs or roadmap items — try clearing filters or searching "Kafka", "Frankl", or "P1".</div>`;
+        cardsGrid.innerHTML = `<div class="empty">${escapeHtml(locDict.empty)}</div>`;
         return;
       }
 
@@ -960,6 +972,151 @@
         .join('');
     }
 
+    const DOCS_I18N = {
+      en: {
+        launch: '← Launch 3D Portfolio',
+        atlas: '3D Site Atlas →',
+        eyebrow: 'PAST · PRESENT · FUTURE ATLAS',
+        title: 'Interactive Site Atlas & Living Documentation',
+        lead: 'Filter shipped systems, repeating release tasks, prioritized 1 hr/day roadmap phases (P0–P8), and 2–3 hr/day creative engineering explorations—or jump directly into any live 3D scene via its 1:1 canonical URL.',
+        searchPlaceholder: 'Search scenes, roadmap deliverables, Kafka, BigQuery, Frankl, Lissajous, soundtrack…',
+        itemsLabel: 'items',
+        empty: 'No matching docs or roadmap items — try clearing filters or searching "Kafka", "Frankl", or "P5".',
+      },
+      de: {
+        launch: '← 3D-Portfolio starten',
+        atlas: '3D-Seitenatlas →',
+        eyebrow: 'VERGANGENHEIT · GEGENWART · ZUKUNFT',
+        title: 'Interaktiver Seitenatlas & Dokumentation',
+        lead: 'Filtern Sie fertige Systeme, Release-Checklisten, 1-Std./Tag-Roadmap-Phasen (P0–P8) und kreative Tiefenprojekte — oder springen Sie per kanonischer URL direkt in jede 3D-Szene.',
+        searchPlaceholder: 'Szenen, Roadmap, Kafka, BigQuery, Frankl, Lissajous durchsuchen…',
+        itemsLabel: 'Einträge',
+        empty: 'Keine passenden Einträge gefunden — Filter zurücksetzen oder nach „Kafka“, „Frankl“ oder „P5“ suchen.',
+      },
+      es: {
+        launch: '← Abrir Portafolio 3D',
+        atlas: 'Atlas 3D del Sitio →',
+        eyebrow: 'PASADO · PRESENTE · FUTURO',
+        title: 'Atlas Interactivo y Documentación Viva',
+        lead: 'Filtra sistemas publicados, tareas de lanzamiento, fases de hoja de ruta (P0–P8) y exploraciones creativas — o salta directamente a cualquier escena 3D mediante su URL canónica.',
+        searchPlaceholder: 'Buscar escenas, entregas, Kafka, BigQuery, Frankl, Lissajous…',
+        itemsLabel: 'elementos',
+        empty: 'Sin coincidencias — limpia los filtros o busca "Kafka", "Frankl" o "P5".',
+      },
+      fr: {
+        launch: '← Ouvrir le Portfolio 3D',
+        atlas: 'Atlas 3D du Site →',
+        eyebrow: 'PASSÉ · PRÉSENT · FUTUR',
+        title: 'Atlas Interactif & Documentation Vivante',
+        lead: 'Filtrez les systèmes en ligne, la checklist de publication, les phases de feuille de route (P0–P8) et les explorations créatives — ou accédez directement à chaque scène 3D via son URL canonique.',
+        searchPlaceholder: 'Rechercher scènes, feuille de route, Kafka, BigQuery, Frankl…',
+        itemsLabel: 'éléments',
+        empty: 'Aucun résultat — effacez les filtres ou cherchez « Kafka », « Frankl » ou « P5 ».',
+      },
+      'pt-BR': {
+        launch: '← Abrir Portfólio 3D',
+        atlas: 'Atlas 3D do Site →',
+        eyebrow: 'PASSADO · PRESENTE · FUTURO',
+        title: 'Atlas Interativo e Documentação Viva',
+        lead: 'Filtre sistemas publicados, tarefas recorrentes, fases do roadmap (P0–P8) e explorações criativas — ou salte diretamente para qualquer cena 3D via URL canônica.',
+        searchPlaceholder: 'Pesquisar cenas, entregas, Kafka, BigQuery, Frankl, Lissajous…',
+        itemsLabel: 'itens',
+        empty: 'Nenhum item encontrado — limpe os filtros ou pesquise "Kafka", "Frankl" ou "P5".',
+      },
+      ja: {
+        launch: '← 3Dポートフォリオを開く',
+        atlas: '3Dサイトアトラス →',
+        eyebrow: '過去 · 現在 · 未来 アトラス',
+        title: 'インタラクティブ・サイトアトラス＆ドキュメント',
+        lead: '公開済みシステム、リリースチェックリスト、ロードマップ（P0–P8）、クリエイティブ実験を検索・絞り込み、1:1正準URLから各3Dシーンへ直接移動できます。',
+        searchPlaceholder: 'シーン、ロードマップ、Kafka、BigQuery、Frankl、Lissajousを検索…',
+        itemsLabel: '件',
+        empty: '一致する項目がありません。フィルタを解除するか「Kafka」「Frankl」「P5」で検索してください。',
+      },
+      'zh-Hans': {
+        launch: '← 启动 3D 作品集',
+        atlas: '3D 站点图谱 →',
+        eyebrow: '过去 · 现在 · 未来 图谱',
+        title: '交互式站点图谱与实时文档索引',
+        lead: '按已上线系统、发布检查清单、路线图阶段（P0–P8）与创意实验筛选，并通过 1:1 规范链接直达任意 3D 场景。',
+        searchPlaceholder: '搜索场景、路线图交付物、Kafka、BigQuery、Frankl、Lissajous…',
+        itemsLabel: '项',
+        empty: '暂无匹配项 — 请清除筛选或搜索 "Kafka"、"Frankl" 或 "P5"。',
+      },
+      ko: {
+        launch: '← 3D 포트폴리오 열기',
+        atlas: '3D 사이트 아틀라스 →',
+        eyebrow: '과거 · 현재 · 미래 아틀라스',
+        title: '인터랙티브 사이트 아틀라스 및 라이브 문서',
+        lead: '배포된 시스템, 릴리스 체크리스트, 로드맵 단계(P0–P8), 크리에이티브 실험을 필터링하고 1:1 정규 URL로 모든 3D 씬으로 바로 이동하세요.',
+        searchPlaceholder: '씬, 로드맵 항목, Kafka, BigQuery, Frankl, Lissajous 검색…',
+        itemsLabel: '개 항목',
+        empty: '일치하는 항목이 없습니다 — 필터를 초기화하거나 "Kafka", "Frankl", "P5"를 검색해 보세요.',
+      },
+    };
+
+    const LOCALE_STORAGE_KEY = 'portfolio_locale_v1';
+    const localeSelect = document.getElementById('docs-locale-select');
+
+    function resolveDocsLocale() {
+      try {
+        const qs = new URLSearchParams(window.location.search || '');
+        const fromUrl = qs.get('lang');
+        if (fromUrl && DOCS_I18N[fromUrl]) return fromUrl;
+      } catch {}
+      try {
+        const saved = window.localStorage?.getItem(LOCALE_STORAGE_KEY);
+        if (saved && DOCS_I18N[saved]) return saved;
+      } catch {}
+      return 'en';
+    }
+
+    let activeLocale = resolveDocsLocale();
+
+    function applyDocsLocale(code, { persist = true, syncUrl = true } = {}) {
+      activeLocale = DOCS_I18N[code] ? code : 'en';
+      const dict = DOCS_I18N[activeLocale] || DOCS_I18N.en;
+      document.documentElement.lang = activeLocale;
+      if (localeSelect) localeSelect.value = activeLocale;
+      const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+      setTxt('docs-launch-link', dict.launch);
+      setTxt('docs-atlas-link', dict.atlas);
+      setTxt('docs-hero-eyebrow', dict.eyebrow);
+      setTxt('docs-hero-title', dict.title);
+      setTxt('docs-hero-lead', dict.lead);
+      if (searchInput) searchInput.placeholder = dict.searchPlaceholder;
+
+      const launchLink = document.getElementById('docs-launch-link');
+      const atlasLink = document.getElementById('docs-atlas-link');
+      const langSuffix = activeLocale === 'en' ? '' : `?lang=${encodeURIComponent(activeLocale)}`;
+      if (launchLink) launchLink.href = `../${langSuffix}`;
+      if (atlasLink) {
+        atlasLink.href = activeLocale === 'en'
+          ? '../?scene=atlas'
+          : `../?scene=atlas&lang=${encodeURIComponent(activeLocale)}`;
+      }
+
+      if (persist) {
+        try { window.localStorage?.setItem(LOCALE_STORAGE_KEY, activeLocale); } catch {}
+      }
+      if (syncUrl && window.history?.replaceState) {
+        try {
+          const url = new URL(window.location.href);
+          if (activeLocale === 'en') url.searchParams.delete('lang');
+          else url.searchParams.set('lang', activeLocale);
+          window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+        } catch {}
+      }
+      renderCards();
+    }
+
+    localeSelect?.addEventListener('change', (ev) => {
+      applyDocsLocale(ev.target.value);
+    });
+
     searchInput.addEventListener('input', (ev) => {
       searchTerm = ev.target.value;
       renderCards();
@@ -967,7 +1124,7 @@
 
     renderStats();
     renderFilterPills();
-    renderCards();
+    applyDocsLocale(activeLocale, { persist: false, syncUrl: false });
   </script>
 </body>
 </html>

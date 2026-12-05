@@ -3,6 +3,7 @@
  */
 
 import { audioEngine } from '../services/audioEngine.js';
+import { a11yService, createFocusTrap } from '../services/a11yService.js';
 
 export class AestheticPicker {
   constructor(aestheticEngine, { onOpen = null } = {}) {
@@ -13,6 +14,10 @@ export class AestheticPicker {
     this._buildPopover();
     this._bindTrigger();
     this._bindKeyboard();
+    this._focusTrap = createFocusTrap(this.popoverEl, {
+      onEscape: () => this.setOpen(false),
+      returnFocusEl: this.toggleBtn,
+    });
 
     this._unsub = this.engine.subscribe((cur) => this._syncUI(cur));
     this._syncUI(this.engine.getCurrent());
@@ -87,11 +92,7 @@ export class AestheticPicker {
 
   _bindKeyboard() {
     this._onKeyDown = (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const tag = e.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
-        return;
-      }
+      if (!a11yService.canHandleSingleKey(e)) return;
       if (e.key.toLowerCase() === 'v') {
         e.preventDefault();
         audioEngine.unlock();
@@ -103,11 +104,16 @@ export class AestheticPicker {
   }
 
   setOpen(open) {
-    this.isOpen = Boolean(open);
+    const next = Boolean(open);
+    if (next === this.isOpen) return;
+    this.isOpen = next;
     this.popoverEl.hidden = !this.isOpen;
     this.toggleBtn?.setAttribute('aria-pressed', String(this.isOpen));
     if (this.isOpen) {
       this.onOpen?.();
+      this._focusTrap?.activate(this.toggleBtn);
+    } else {
+      this._focusTrap?.deactivate({ restoreFocus: true });
     }
   }
 

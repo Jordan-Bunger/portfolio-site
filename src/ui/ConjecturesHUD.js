@@ -18,6 +18,7 @@ import {
   FRANKL_BOUNDS,
 } from '../math/conjectures.js';
 import { copyTextToClipboard } from '../math/hypergraphExport.js';
+import { subscribeLocale, t } from '../services/i18n.js';
 
 export class ConjecturesHUD {
   constructor(callbacks = {}) {
@@ -28,6 +29,9 @@ export class ConjecturesHUD {
     this._copyNotice = '';
     this.collapsed = window.innerWidth <= 860;
     this._userToggledCollapse = false;
+    this._unsubLocale = subscribeLocale(() => {
+      if (this._mounted) this.render();
+    });
   }
 
   mount() {
@@ -290,12 +294,15 @@ export class ConjecturesHUD {
         `<option value="${h.id}" ${hypergraph?.id === h.id ? 'selected' : ''}>${h.name} (${h.numEdges}E·${h.numVertices}V)</option>`
     ).join('');
 
+    const activeTitle = t(`conj.${activeTab.id}.title`, null, activeTab.title);
+    const activeStatement = t(`conj.${activeTab.id}.statement`, null, activeTab.statement);
+
     this.root.innerHTML = `
       <aside class="conjectures-panel ${this.collapsed ? 'is-collapsed' : ''}" aria-label="Open Problems and Conjectures Lab">
         <div class="hg-row-between">
           <div class="hg-title-group">
-            <span class="hg-eyebrow hg-eyebrow--gold">COUNTEREXAMPLE SIEVE</span>
-            <h2 class="hg-title">${activeTab.title}</h2>
+            <span class="hg-eyebrow hg-eyebrow--gold">${t('wb.conjecturesEyebrow', null, 'COUNTEREXAMPLE SIEVE')}</span>
+            <h2 class="hg-title">${activeTitle}</h2>
           </div>
           <button type="button" class="hypergraph-mini-btn" data-action="toggle-collapse" aria-expanded="${String(!this.collapsed)}" title="${this.collapsed ? 'Expand Lab' : 'Collapse Lab'}">${this.collapsed ? '+' : '−'}</button>
         </div>
@@ -305,10 +312,10 @@ export class ConjecturesHUD {
             ? ''
             : `
         <div class="conj-tabs">${tabBtns}</div>
-        <p class="conj-statement">${activeTab.statement}</p>
+        <p class="conj-statement">${activeStatement}</p>
 
         <div class="hg-section">
-          <span class="hg-eyebrow hg-eyebrow--muted">Extremal Benchmarks (Click to Load)</span>
+          <span class="hg-eyebrow hg-eyebrow--muted">${t('wb.benchmarksLabel', null, 'Extremal Benchmarks')}</span>
           <div class="conj-bench-grid">${benchBtns}</div>
         </div>
 
@@ -340,9 +347,9 @@ export class ConjecturesHUD {
         }
 
         <div class="hg-actions-grid">
-          <button type="button" class="hg-btn hg-btn--cyan" data-action="open-enc">Inspect in Encyclopedia &rarr;</button>
-          <button type="button" class="hg-btn hg-btn--violet" data-action="open-proofs">Visual Proofs &rarr;</button>
-          <button type="button" class="hg-btn hg-btn--full" data-action="copy-link">${this._copyNotice || 'Copy Canonical Deep-Link'}</button>
+          <button type="button" class="hg-btn hg-btn--cyan" data-action="open-enc">${t('wb.openEncyclopedia', null, 'Inspect in Encyclopedia →')}</button>
+          <button type="button" class="hg-btn hg-btn--violet" data-action="open-proofs">${t('wb.visualProofBtn', null, 'Visual Proofs →')}</button>
+          <button type="button" class="hg-btn hg-btn--full" data-action="copy-link">${this._copyNotice || t('wb.copyProofLink', null, 'Copy Canonical Deep-Link')}</button>
         </div>`
         }
       </aside>

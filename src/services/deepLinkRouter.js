@@ -223,6 +223,14 @@ export function buildCanonicalQueryString(sceneName, snap = null) {
     return `?${p.toString()}`;
   }
 
+  if (sceneName === 'Visitors') {
+    p.set('scene', 'visitors');
+    if (snap?.archOpen) {
+      p.set('arch', '1');
+    }
+    return `?${p.toString()}`;
+  }
+
   const slug = SCENE_NAME_TO_SLUG[sceneName];
   if (slug && slug !== 'home') {
     p.set('scene', slug);
@@ -322,6 +330,7 @@ export function parseCanonicalQueryString(inputStr, pathnameOverride = '') {
     stage: p.get('stage') || null,
     tier: p.get('tier') || null,
     project: p.get('project') || null,
+    arch: p.get('arch') === '1' || p.get('arch') === 'true',
   };
 }
 
@@ -459,6 +468,12 @@ export function resolveInitialDeepLink(searchOrPath, registry, pathnameOverride 
       targetScene.restoreHistorySnapshot({
         filter: parsed.filter || 'all',
         nodeId: parsed.node || null,
+      });
+    }
+  } else if (parsed.sceneName === 'Visitors') {
+    if (typeof targetScene.restoreHistorySnapshot === 'function') {
+      targetScene.restoreHistorySnapshot({
+        archOpen: Boolean(parsed.arch),
       });
     }
   }

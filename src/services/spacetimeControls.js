@@ -23,6 +23,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { hypergraphAudio, CANONICAL_AUDIO_DEFAULTS } from '../audio/hypergraphAudio.js';
 import { achievements } from './achievements.js';
+import { a11yService } from './a11yService.js';
 
 export const CONTROL_MODES = {
   orbit: {
@@ -362,11 +363,15 @@ export class SpacetimeController {
         code === 'ShiftLeft' ||
         code === 'ShiftRight'
       ) {
+        if (code !== 'ShiftLeft' && code !== 'ShiftRight' && !a11yService.allowSingleKeyShortcuts()) {
+          return;
+        }
         this._keys.add(code);
         return;
       }
 
       if (lower === 'r') {
+        if (!a11yService.canHandleSingleKey(e)) return;
         e.preventDefault();
         this.resetCamera(true);
         return;
@@ -375,6 +380,7 @@ export class SpacetimeController {
       if (code === 'Space') {
         // Only intercept Space when not focused on a button
         if (document.activeElement?.tagName === 'BUTTON') return;
+        if (!a11yService.canHandleSingleKey(e)) return;
         e.preventDefault();
         this.toggleFreeze();
       }
@@ -617,7 +623,10 @@ export class SpacetimeController {
 
   _applyBloom() {
     if (!this.bloomPass) return;
-    this.bloomPass.strength = this.state.bloomStrength;
+    const reduced = a11yService.isReducedMotion();
+    this.bloomPass.strength = reduced
+      ? Math.min(this.state.bloomStrength, 0.55)
+      : this.state.bloomStrength;
     this.bloomPass.threshold = this.state.bloomThreshold;
   }
 
@@ -695,7 +704,7 @@ export class SpacetimeController {
     this.camera.fov = targetFov;
     this.camera.updateProjectionMatrix();
 
-    if (!animate) {
+    if (!animate || a11yService.isReducedMotion()) {
       this.camera.position.copy(targetPos);
       this.camera.lookAt(targetLook);
       this._syncInternalFromCamera(targetLook);
@@ -757,7 +766,7 @@ export class SpacetimeController {
     this.defaultPose.target.copy(targetLook);
     this._userModifiedCamera = false;
 
-    if (!duration || duration <= 0) {
+    if (!duration || duration <= 0 || a11yService.isReducedMotion()) {
       this.camera.position.copy(targetPos);
       this.camera.lookAt(targetLook);
       this._syncInternalFromCamera(targetLook);
@@ -830,12 +839,14 @@ export class SpacetimeController {
     const safeRawDt = Math.min(Math.max(rawDeltaTime || 0.016, 0), 0.1);
 
     // 1. Advance virtual Spacetime clock (supports reverse, freeze, slow-mo, hyper-time, & step scrub)
+    const reducedMotion = a11yService.isReducedMotion();
     let simDeltaTime = 0;
     if (this._pendingStepDelta) {
       simDeltaTime = this._pendingStepDelta;
       this._pendingStepDelta = 0;
     } else if (!this.state.frozen) {
-      simDeltaTime = safeRawDt * this.state.timeScale;
+      const motionMult = reducedMotion ? 0.14 : 1.0;
+      simDeltaTime = safeRawDt * this.state.timeScale * motionMult;
       this.simElapsedTime += simDeltaTime;
     }
 
@@ -884,8 +895,8 @@ export class SpacetimeController {
       }
     }
 
-    // 4. Cinematic auto-orbit sweep
-    if (this.state.mode === 'cinematic') {
+    // 4. Cinematic auto-orbit sweep (suppressed under reduced-motion preference)
+    if (this.state.mode === 'cinematic' && !reducedMotion) {
       this._userModifiedCamera = true;
       this.desiredSpherical.theta += this.state.autoOrbitSpeed * safeRawDt;
     }

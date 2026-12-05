@@ -46,15 +46,17 @@ const GUIDE_LINKS = [
   ['Home', 'Visitors'],
 ];
 
-// Embedded 3D Hypergraphical Architecture topology (7 stage vertices, 5 translucent 3D hyperedge envelopes)
+// Embedded Full-Site 3D Hypergraphical Architecture topology (9 stage vertices, 6 translucent 3D hyperedge envelopes)
 const ARCH_STAGE_POSITIONS = {
-  frontend: [-2.45, 0.85, 0.25],
-  fastapi: [-0.85, 1.32, 0.1],
-  kafka: [0.85, 1.15, 0.2],
-  scheduler: [2.45, 0.82, -0.05],
-  consumer: [1.45, -0.22, 0.15],
-  firestore: [-0.72, -0.88, 0.35],
-  bigquery: [2.25, -1.18, -0.18],
+  frontend: [-2.6, 0.85, 0.25],
+  fastapi: [-0.95, 1.38, 0.1],
+  kafka: [0.85, 1.2, 0.2],
+  scheduler: [2.5, 0.85, -0.05],
+  consumer: [1.5, -0.15, 0.15],
+  firestore: [-0.72, -0.78, 0.35],
+  bigquery: [2.3, -1.22, -0.18],
+  geminiAgent: [-2.05, -0.92, -0.25],
+  sqlGuardrails: [0.32, -1.48, -0.22],
 };
 
 const ARCH_HYPEREDGES = [
@@ -82,6 +84,11 @@ const ARCH_HYPEREDGES = [
     name: 'Cold Path Archive',
     members: ['consumer', 'bigquery'],
     colorHex: 0xf97316,
+  },
+  {
+    name: 'AI Analyst & Guardrails',
+    members: ['frontend', 'geminiAgent', 'sqlGuardrails', 'bigquery'],
+    colorHex: 0xc084fc,
   },
 ];
 
@@ -180,6 +187,10 @@ export class VisitorsScene {
       }),
       emeraldHeadMat: new THREE.MeshBasicMaterial({
         color: new THREE.Color(0.35, 1.75, 1.1),
+        toneMapped: false,
+      }),
+      violetHeadMat: new THREE.MeshBasicMaterial({
+        color: new THREE.Color(1.55, 0.72, 2.2),
         toneMapped: false,
       }),
     };
@@ -307,9 +318,11 @@ export class VisitorsScene {
       const geo =
         stage.id === 'kafka'
           ? new THREE.DodecahedronGeometry(0.28, 0)
-          : stage.id === 'scheduler'
-            ? new THREE.IcosahedronGeometry(0.23, 0)
-            : new THREE.OctahedronGeometry(0.24, 0);
+          : stage.id === 'scheduler' || stage.id === 'geminiAgent'
+            ? new THREE.IcosahedronGeometry(0.24, 0)
+            : stage.id === 'sqlGuardrails'
+              ? new THREE.BoxGeometry(0.34, 0.34, 0.34)
+              : new THREE.OctahedronGeometry(0.24, 0);
       const mat = new THREE.MeshStandardMaterial({
         color: color.clone(),
         emissive: color.clone(),
@@ -381,6 +394,12 @@ export class VisitorsScene {
       triggerMid,
       pt('consumer'),
     ]);
+    const aiAnalystCurve = new THREE.CatmullRomCurve3([
+      pt('frontend'),
+      pt('geminiAgent'),
+      pt('sqlGuardrails'),
+      pt('bigquery'),
+    ]);
 
     this.archGroup.add(
       new THREE.Line(
@@ -400,6 +419,12 @@ export class VisitorsScene {
         new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.62 })
       )
     );
+    this.archGroup.add(
+      new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(aiAnalystCurve.getPoints(48)),
+        new THREE.LineBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.64 })
+      )
+    );
 
     const pulseSpecs = [
       { curve: hotCurve, offset: 0, speed: 0.18, kind: 'hot' },
@@ -407,6 +432,8 @@ export class VisitorsScene {
       { curve: coldCurve, offset: 0.15, speed: 0.32, kind: 'cold' },
       { curve: coldCurve, offset: 0.65, speed: 0.32, kind: 'cold' },
       { curve: triggerCurve, offset: 0.1, speed: 0.42, kind: 'trigger' },
+      { curve: aiAnalystCurve, offset: 0.05, speed: 0.24, kind: 'ai' },
+      { curve: aiAnalystCurve, offset: 0.55, speed: 0.24, kind: 'ai' },
     ];
     for (const s of pulseSpecs) {
       const geo =
@@ -416,14 +443,33 @@ export class VisitorsScene {
           ? this._sharedAssets.goldHeadMat
           : s.kind === 'trigger'
             ? this._sharedAssets.emeraldHeadMat
-            : this._sharedAssets.cyanHeadMat;
+            : s.kind === 'ai'
+              ? this._sharedAssets.violetHeadMat
+              : this._sharedAssets.cyanHeadMat;
       const dot = new THREE.Mesh(geo, mat);
       this.archGroup.add(dot);
       this.archPulseParticles.push({ ...s, mesh: dot });
     }
   }
 
+  getHistorySnapshot() {
+    return {
+      archOpen: Boolean(this.hud?.isArchitectureOpen?.()),
+    };
+  }
+
+  restoreHistorySnapshot(snap) {
+    if (!snap) return;
+    if (typeof snap.archOpen === 'boolean') {
+      this.hud?.setArchitectureOpen(snap.archOpen);
+    }
+  }
+
   _setArchitectureMode(open) {
+    this.onStateSnapshot?.(
+      this.getHistorySnapshot(),
+      open ? 'Visitors · 3D Architecture' : 'Visitors'
+    );
     gsap.killTweensOf(this.constellationGroup.scale);
     gsap.killTweensOf(this.archGroup.scale);
 

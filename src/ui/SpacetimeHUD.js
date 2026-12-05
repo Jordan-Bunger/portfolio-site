@@ -9,6 +9,7 @@
 
 import '../styles/spacetime-hud.css';
 import { CONTROL_MODES } from '../services/spacetimeControls.js';
+import { a11yService, createFocusTrap } from '../services/a11yService.js';
 
 export class SpacetimeHUD {
   constructor(spacetimeController, { aestheticEngine = null, onOpen = null } = {}) {
@@ -21,6 +22,10 @@ export class SpacetimeHUD {
     this._buildDOM();
     this._bindTopToggleButton();
     this._bindGlobalShortcut();
+    this._focusTrap = createFocusTrap(this.drawerEl, {
+      onEscape: () => this.setOpen(false),
+      returnFocusEl: this.topBtn,
+    });
 
     this._unsub = this.controller.subscribe((snap) => this._syncUI(snap));
     this._unsubAesthetic = this.aestheticEngine?.subscribe((cur) => this._syncAestheticUI(cur));
@@ -304,11 +309,7 @@ export class SpacetimeHUD {
 
   _bindGlobalShortcut() {
     this._onKeyDown = (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const tag = e.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
-        return;
-      }
+      if (!a11yService.canHandleSingleKey(e)) return;
       if (e.key.toLowerCase() === 't') {
         e.preventDefault();
         this.setOpen(!this.isOpen);
@@ -330,13 +331,18 @@ export class SpacetimeHUD {
   }
 
   setOpen(open) {
-    this.isOpen = Boolean(open);
+    const next = Boolean(open);
+    if (next === this.isOpen) return;
+    this.isOpen = next;
     this.drawerEl.hidden = !this.isOpen;
     this.drawerToggleBtn?.classList.toggle('is-active', this.isOpen);
     this.topBtn?.setAttribute('aria-pressed', String(this.isOpen));
     if (this.isOpen) {
       this.onOpen?.();
       this._syncTelemetry(this.controller.getSnapshot());
+      this._focusTrap?.activate(this.topBtn);
+    } else {
+      this._focusTrap?.deactivate({ restoreFocus: true });
     }
   }
 

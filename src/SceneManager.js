@@ -29,6 +29,11 @@ import {
   subscribeLocale,
   t,
 } from './services/i18n.js';
+import { BreadcrumbHUD } from './ui/BreadcrumbHUD.js';
+import { A11yMenu } from './ui/A11yMenu.js';
+import { a11yService, createFocusTrap } from './services/a11yService.js';
+import { speechNarrator } from './services/speechNarrator.js';
+import { tourAgent } from './services/tourAgent.js';
 
 const SCENE_METADATA = {
   Home: {
@@ -211,6 +216,8 @@ export class SceneManager {
         this.spacetimeHUD?.setOpen(false);
         this.aestheticPicker?.setOpen(false);
         this.achievementsHUD?.setOpen(false);
+        this.a11yMenu?.setOpen(false);
+        this._setLocalePopoverOpen(false);
         this._setMoreMenuOpen(false);
         this._syncResonatorButtonState();
       },
@@ -266,6 +273,8 @@ export class SceneManager {
       onOpen: () => {
         this.aestheticPicker?.setOpen(false);
         this.achievementsHUD?.setOpen(false);
+        this.a11yMenu?.setOpen(false);
+        this._setLocalePopoverOpen(false);
         this.harmonicResonator?.setOpen(false);
         this._syncResonatorButtonState();
         this._setMoreMenuOpen(false);
@@ -275,6 +284,8 @@ export class SceneManager {
       onOpen: () => {
         this.spacetimeHUD?.setOpen(false);
         this.achievementsHUD?.setOpen(false);
+        this.a11yMenu?.setOpen(false);
+        this._setLocalePopoverOpen(false);
         this.harmonicResonator?.setOpen(false);
         this._syncResonatorButtonState();
         this._setMoreMenuOpen(false);
@@ -284,10 +295,31 @@ export class SceneManager {
       onOpen: () => {
         this.spacetimeHUD?.setOpen(false);
         this.aestheticPicker?.setOpen(false);
+        this.a11yMenu?.setOpen(false);
+        this._setLocalePopoverOpen(false);
         this.harmonicResonator?.setOpen(false);
         this._syncResonatorButtonState();
         this._setMoreMenuOpen(false);
       },
+    });
+    this.a11yMenu = new A11yMenu({
+      onOpen: () => {
+        this.spacetimeHUD?.setOpen(false);
+        this.aestheticPicker?.setOpen(false);
+        this.achievementsHUD?.setOpen(false);
+        this._setLocalePopoverOpen(false);
+        this.harmonicResonator?.setOpen(false);
+        this._syncResonatorButtonState();
+        this._setMoreMenuOpen(false);
+      },
+      onNavigateQuery: (query) => this.navigateByCanonicalQuery(query),
+      onStartAudioTour: () => {
+        speechNarrator.setEnabled(true, { fromGesture: true });
+        tourAgent.startTour('hiring-manager', { spoken: true });
+      },
+    });
+    this.breadcrumbHUD = new BreadcrumbHUD({
+      onNavigateQuery: (query) => this.navigateByCanonicalQuery(query),
     });
     this.aestheticEngine._applyBloomPreset();
     ambientSoundtrack.setAesthetic(this.aestheticEngine.currentId);
@@ -296,7 +328,12 @@ export class SceneManager {
       const id = aesthetic?.id || this.aestheticEngine.currentId;
       ambientSoundtrack.setAesthetic(id);
       this.harmonicResonator?.setAesthetic(id);
+      this._syncReducedMotionBloom();
     });
+    this._unsubA11y = a11yService.subscribe(() => {
+      this._syncReducedMotionBloom();
+    });
+    this._syncReducedMotionBloom();
 
     this.clock = new THREE.Clock();
     this.activeScene = null;
@@ -351,6 +388,32 @@ export class SceneManager {
 
   setSceneRegistry(registry) {
     this.sceneRegistry = registry || {};
+  }
+
+  navigateByCanonicalQuery(query = '') {
+    const q = String(query || '').trim();
+    if (!q) {
+      this.goHome();
+      return;
+    }
+    const target = resolveInitialDeepLink(
+      q.startsWith('?') ? q : '',
+      this.sceneRegistry,
+      q.startsWith('/') ? q : '/'
+    );
+    if (target) {
+      this._navigateTo(target);
+    }
+  }
+
+  _syncReducedMotionBloom() {
+    if (!this.bloomPass) return;
+    const baseStrength = this.spacetime?.state?.bloomStrength ?? 1.5;
+    if (a11yService.isReducedMotion()) {
+      this.bloomPass.strength = Math.min(baseStrength, 0.55);
+    } else {
+      this.bloomPass.strength = baseStrength;
+    }
   }
 
   _handleSpatialPromptSelect(dest) {
@@ -525,10 +588,17 @@ export class SceneManager {
   }
 
   _setLocalePopoverOpen(open) {
-    this._localeMenuOpen = Boolean(open);
+    const next = Boolean(open);
+    if (next === this._localeMenuOpen) return;
+    this._localeMenuOpen = next;
     if (this.localePopover) this.localePopover.hidden = !this._localeMenuOpen;
     if (this.localeToggleBtn) {
       this.localeToggleBtn.setAttribute('aria-expanded', String(this._localeMenuOpen));
+    }
+    if (this._localeMenuOpen) {
+      this._localeFocusTrap?.activate(this.localeToggleBtn);
+    } else {
+      this._localeFocusTrap?.deactivate({ restoreFocus: true });
     }
   }
 
@@ -538,6 +608,10 @@ export class SceneManager {
     this.localePopover = document.getElementById('locale-popover');
     this._localeMenuOpen = false;
     if (!this.localeToggleBtn || !this.localePopover) return;
+    this._localeFocusTrap = createFocusTrap(this.localePopover, {
+      onEscape: () => this._setLocalePopoverOpen(false),
+      returnFocusEl: this.localeToggleBtn,
+    });
 
     const renderOptions = () => {
       const current = i18n.getLocale();
@@ -563,6 +637,7 @@ export class SceneManager {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           setLocale(btn.dataset.localeCode);
+          achievements.recordLocaleSwitch?.(btn.dataset.localeCode);
           this._setLocalePopoverOpen(false);
           this._setMoreMenuOpen(false);
         });
@@ -579,6 +654,7 @@ export class SceneManager {
         this.spacetimeHUD?.setOpen(false);
         this.aestheticPicker?.setOpen(false);
         this.achievementsHUD?.setOpen(false);
+        this.a11yMenu?.setOpen(false);
       }
       this._setLocalePopoverOpen(next);
     });
@@ -600,6 +676,7 @@ export class SceneManager {
     setTip('atlas-toggle', 'hud.atlasTooltip');
     setTip('spacetime-toggle', 'hud.spacetimeTooltip');
     setTip('achievements-toggle', 'hud.achievementsTooltip');
+    setTip('a11y-toggle', 'hud.a11yTooltip');
     setTip('hud-more-toggle', 'hud.moreTooltip');
   }
 
@@ -916,6 +993,18 @@ export class SceneManager {
     if (!isPrivateDev) {
       achievements.recordSceneVisit(toSceneName);
       this.refreshSpatialPrompts();
+      this.breadcrumbHUD?.setScene(toSceneName, currentSnap);
+      this.a11yMenu?.setActiveScene(toSceneName);
+      const announcedTitle = t(`scene.${toSceneName}.title`, null, toSceneName);
+      const announcedSub = t(`scene.${toSceneName}.subtitle`, null, '');
+      a11yService.announce(
+        announcedSub
+          ? t('a11y.sceneEnteredWithSub', { title: announcedTitle, subtitle: announcedSub }, `Entered ${announcedTitle}. ${announcedSub}`)
+          : t('a11y.sceneEntered', { title: announcedTitle }, `Entered ${announcedTitle}`)
+      );
+      if (fromSceneName && fromSceneName !== toSceneName && !tourAgent.activeTour) {
+        speechNarrator.announceScene(toSceneName, announcedTitle, announcedSub);
+      }
     }
   }
 
@@ -1012,6 +1101,7 @@ export class SceneManager {
     }
 
     if (!event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'm') {
+      if (!a11yService.canHandleSingleKey(event)) return;
       event.preventDefault();
       audioEngine.unlock();
       ambientSoundtrack.onUserGestureUnlock();
@@ -1020,10 +1110,13 @@ export class SceneManager {
     }
 
     if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (!a11yService.canHandleSingleKey(event)) return;
       event.preventDefault();
       this.spacetimeHUD?.setOpen(false);
       this.aestheticPicker?.setOpen(false);
       this.achievementsHUD?.setOpen(false);
+      this.a11yMenu?.setOpen(false);
+      this._setLocalePopoverOpen(false);
       this.harmonicResonator?.setOpen(false);
       this._syncResonatorButtonState();
       this._setMoreMenuOpen(false);
@@ -1032,6 +1125,20 @@ export class SceneManager {
     }
 
     if (event.key !== 'Escape') return;
+
+    if (this.breadcrumbHUD?.closePopover()) {
+      return;
+    }
+
+    if (this._localeMenuOpen) {
+      this._setLocalePopoverOpen(false);
+      return;
+    }
+
+    if (this.a11yMenu?.isOpen) {
+      this.a11yMenu.setOpen(false);
+      return;
+    }
 
     if (this.harmonicResonator?.isOpen) {
       this.openHarmonicResonator(false);

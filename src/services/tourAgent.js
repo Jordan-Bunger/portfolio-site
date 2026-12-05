@@ -20,6 +20,10 @@ import { CONJECTURE_BENCHMARKS } from '../math/conjectures.js';
 import { getN4SliceGallery } from '../math/hypergraphSlices4.js';
 import { HUNTER_GOALS, PERSONA_TOURS } from '../math/nlNavigator.js';
 import { resolveInitialDeepLink } from './deepLinkRouter.js';
+import { speechNarrator } from './speechNarrator.js';
+import { a11yService } from './a11yService.js';
+import { subscribeLocale, t } from './i18n.js';
+import { achievements } from './achievements.js';
 
 /**
  * Pure-JS synchronous Counterexample Hunter (deterministic & testable in Node!).
@@ -141,10 +145,17 @@ export class TourAndHunterAgent {
     this.activeTour = null;
     this.tourIndex = 0;
     this.tourPaused = false;
+    this.tourSpoken = false;
     this._tourTimer = null;
 
     this._huntTimer = null;
     this.bannerEl = null;
+
+    this._unsubLocale = subscribeLocale(() => {
+      if (this.activeTour) {
+        this._renderTourBanner();
+      }
+    });
   }
 
   bind({ sceneManager, sceneRegistry }) {
@@ -173,17 +184,44 @@ export class TourAndHunterAgent {
     this._huntTimer = null;
     this.activeTour = null;
     this.tourPaused = false;
+    this.tourSpoken = false;
+    speechNarrator.stop();
     this._hideBanner();
   }
 
-  startTour(personaId = 'hiring-manager') {
+  _resolveStopCaption(tour, idx) {
+    const stop = tour?.stops?.[idx];
+    if (!stop) return '';
+    if (tour.id === 'hiring-manager') {
+      return t(`tour.stop.hiring.${idx}`, null, stop.caption);
+    }
+    return stop.caption;
+  }
+
+  startTour(personaId = 'hiring-manager', { spoken = null } = {}) {
     this.stopAll();
-    const tour = PERSONA_TOURS.find((t) => t.id === personaId) || PERSONA_TOURS[0];
+    const tour = PERSONA_TOURS.find((tr) => tr.id === personaId) || PERSONA_TOURS[0];
     this.activeTour = tour;
     this.tourIndex = 0;
     this.tourPaused = false;
+    this.tourSpoken = spoken === null ? speechNarrator.isEnabled() : Boolean(spoken);
+    if (this.tourSpoken) {
+      speechNarrator.setEnabled(true, { fromGesture: true, persist: false });
+      achievements.recordSpokenTour?.();
+    }
     this._goToTourStop(0);
-    return { label: tour.label, firstScene: tour.stops[0]?.query || '' };
+    return { label: tour.label, firstScene: tour.stops[0]?.query || '', spoken: this.tourSpoken };
+  }
+
+  _scheduleNextStop(delayMs) {
+    clearTimeout(this._tourTimer);
+    if (!this.activeTour || this.tourPaused) return;
+    if (this.tourIndex >= this.activeTour.stops.length - 1) return;
+    this._tourTimer = setTimeout(() => {
+      if (this.activeTour && !this.tourPaused) {
+        this._goToTourStop(this.tourIndex + 1);
+      }
+    }, delayMs);
   }
 
   _goToTourStop(idx) {
@@ -200,43 +238,87 @@ export class TourAndHunterAgent {
       this.sceneManager.navigateTo(targetScene);
     }
 
+    const caption = this._resolveStopCaption(this.activeTour, idx);
+    a11yService.announce(caption);
     this._renderTourBanner();
     clearTimeout(this._tourTimer);
-    if (!this.tourPaused && idx < stops.length - 1) {
-      this._tourTimer = setTimeout(() => {
-        if (this.activeTour && !this.tourPaused) {
-          this._goToTourStop(this.tourIndex + 1);
-        }
-      }, 6500);
+    speechNarrator.stop();
+
+    if (this.tourPaused) return;
+
+    if (this.tourSpoken) {
+      const started = speechNarrator.speak(caption, {
+        force: true,
+        onEnd: () => {
+          if (this.activeTour && !this.tourPaused && this.tourIndex === idx) {
+            this._scheduleNextStop(1600);
+          }
+        },
+      });
+      if (!started) {
+        this._scheduleNextStop(6800);
+      }
+    } else {
+      this._scheduleNextStop(6500);
     }
   }
 
   _renderTourBanner() {
     if (!this.activeTour) return;
     const banner = this._ensureBanner();
-    const stop = this.activeTour.stops[this.tourIndex];
+    const caption = this._resolveStopCaption(this.activeTour, this.tourIndex);
     const isLast = this.tourIndex >= this.activeTour.stops.length - 1;
+    const eyebrowText = t(
+      'tour.eyebrow',
+      { label: this.activeTour.shortLabel.toUpperCase() },
+      `AGENT TOUR · ${this.activeTour.shortLabel.toUpperCase()}`
+    );
 
     banner.hidden = false;
+    banner.setAttribute('role', 'region');
+    banner.setAttribute('aria-label', eyebrowText);
     banner.innerHTML = `
       <div class="agent-tour-banner__body">
-        <span class="agent-tour-banner__eyebrow" style="color:${this.activeTour.accent};">✦ AGENT TOUR · ${this.activeTour.shortLabel.toUpperCase()}</span>
-        <span class="agent-tour-banner__caption">${stop.caption}</span>
+        <span class="agent-tour-banner__eyebrow" style="color:${this.activeTour.accent};">✦ ${eyebrowText}${this.tourSpoken ? ` · ${t('tour.spokenBadge', null, 'VOICE')}` : ''}</span>
+        <span class="agent-tour-banner__caption">${caption}</span>
       </div>
       <div class="agent-tour-banner__controls">
-        <button type="button" class="hg-pill" data-tour-act="toggle-pause">${this.tourPaused ? '▶ Resume' : '❚❚ Pause'}</button>
-        ${!isLast ? `<button type="button" class="hg-pill is-active" data-tour-act="next">Next &rarr;</button>` : ''}
-        <button type="button" class="hg-pill" data-tour-act="stop">Take Over &times;</button>
+        <button type="button" class="hg-pill ${this.tourSpoken ? 'is-active' : ''}" data-tour-act="toggle-voice">${this.tourSpoken ? t('tour.muteVoice', null, 'Mute Voice') : t('tour.speakVoice', null, 'Speak')}</button>
+        ${this.tourSpoken ? `<button type="button" class="hg-pill" data-tour-act="replay">${t('tour.replay', null, 'Replay')}</button>` : ''}
+        <button type="button" class="hg-pill" data-tour-act="toggle-pause">${this.tourPaused ? t('tour.resume', null, '▶ Resume') : t('tour.pause', null, '❚❚ Pause')}</button>
+        ${!isLast ? `<button type="button" class="hg-pill is-active" data-tour-act="next">${t('tour.next', null, 'Next →')}</button>` : ''}
+        <button type="button" class="hg-pill" data-tour-act="stop">${t('tour.takeOver', null, 'Take Over ×')}</button>
       </div>
     `;
 
+    banner.querySelector('[data-tour-act="toggle-voice"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.tourSpoken = !this.tourSpoken;
+      if (this.tourSpoken) {
+        speechNarrator.setEnabled(true, { fromGesture: true, persist: false });
+        achievements.recordSpokenTour?.();
+        const curCap = this._resolveStopCaption(this.activeTour, this.tourIndex);
+        speechNarrator.speak(curCap, { force: true });
+      } else {
+        speechNarrator.stop();
+      }
+      this._renderTourBanner();
+    });
+    banner.querySelector('[data-tour-act="replay"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const curCap = this._resolveStopCaption(this.activeTour, this.tourIndex);
+      speechNarrator.speak(curCap, { force: true });
+    });
     banner.querySelector('[data-tour-act="toggle-pause"]')?.addEventListener('click', (e) => {
       e.stopPropagation();
       this.tourPaused = !this.tourPaused;
       clearTimeout(this._tourTimer);
+      if (this.tourPaused) {
+        speechNarrator.stop();
+      }
       this._renderTourBanner();
       if (!this.tourPaused && this.tourIndex < this.activeTour.stops.length - 1) {
-        this._tourTimer = setTimeout(() => this._goToTourStop(this.tourIndex + 1), 4500);
+        this._scheduleNextStop(4500);
       }
     });
     banner.querySelector('[data-tour-act="next"]')?.addEventListener('click', (e) => {

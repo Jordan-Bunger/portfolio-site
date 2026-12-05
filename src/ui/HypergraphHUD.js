@@ -55,6 +55,7 @@ import {
   puzzleProgress,
   subscribePuzzleProgress,
 } from '../data/puzzleLadder.js';
+import { subscribeLocale, t } from '../services/i18n.js';
 
 function buildAlignedMatrixHTML(matrix, { activeRow = -1, activeVertices = [], edgeColors = true } = {}) {
   const { numCols, rows } = formatMatrixAlignedRows(matrix);
@@ -259,16 +260,16 @@ export class HypergraphHUD {
       <aside class="hypergraph-panel ${this.collapsed ? 'is-collapsed' : ''}" data-panel aria-label="Hypergraph Encyclopedia and Controls">
         <div class="hypergraph-panel__topbar">
           <div class="hypergraph-mode-tabs" role="tablist">
-            <button type="button" class="hypergraph-tab-btn is-active" data-tab="encyclopedia">Encyclopedia</button>
-            <button type="button" class="hypergraph-tab-btn" data-tab="puzzle">Puzzle</button>
-            <button type="button" class="hypergraph-tab-btn" data-tab="database">DB Engine</button>
+            <button type="button" class="hypergraph-tab-btn is-active" data-tab="encyclopedia">${t('crumb.hypergraphs', null, 'Encyclopedia')}</button>
+            <button type="button" class="hypergraph-tab-btn" data-tab="puzzle">${t('wb.puzzleMode', null, 'Puzzle')}</button>
+            <button type="button" class="hypergraph-tab-btn" data-tab="database">${t('wb.dbUpload', null, 'DB Engine')}</button>
           </div>
           <span class="hypergraph-collapsed-summary" data-collapsed-summary ${this.collapsed ? '' : 'hidden'}></span>
           <div class="hypergraph-topbar-actions">
             <button type="button" class="hypergraph-mini-btn hypergraph-collapsed-play" data-action="collapsed-play" title="Play / Stop Sound" ${this.collapsed ? '' : 'hidden'}>▶</button>
-            <button type="button" class="hypergraph-mini-btn hypergraph-topbar-nav" data-action="go-cube" title="Open 3D (D/O/S) Relation Cube Hypergraph">Cube</button>
-            <button type="button" class="hypergraph-mini-btn hypergraph-topbar-nav" data-action="go-ops" title="Open Combinatorial Operations Engine">Ops</button>
-            <button type="button" class="hypergraph-mini-btn hypergraph-topbar-nav" data-action="go-favs" data-fav-btn title="Open Favorites Gallery">★ 0</button>
+            <button type="button" class="hypergraph-mini-btn hypergraph-topbar-nav" data-action="go-cube" title="${t('crumb.relationCube', null, 'Relation Cube')}">${t('crumb.relationCube', null, 'Cube')}</button>
+            <button type="button" class="hypergraph-mini-btn hypergraph-topbar-nav" data-action="go-ops" title="${t('crumb.ops', null, 'Operations')}">${t('crumb.ops', null, 'Ops')}</button>
+            <button type="button" class="hypergraph-mini-btn hypergraph-topbar-nav" data-action="go-favs" data-fav-btn title="${t('crumb.favorites', null, 'Favorites')}">★ 0</button>
             <button type="button" class="hypergraph-mini-btn" data-action="toggle-collapse" aria-expanded="${String(!this.collapsed)}" title="${this.collapsed ? 'Expand Panel' : 'Collapse Panel'}">${this.collapsed ? '+' : '−'}</button>
           </div>
         </div>
@@ -336,6 +337,20 @@ export class HypergraphHUD {
         this._updateCurvePreviewInPlace(params);
         return;
       }
+      this._renderBody();
+    });
+
+    this._unsubLocale = subscribeLocale(() => {
+      if (!this._mounted || !this.root) return;
+      const setBtn = (sel, key, fb) => {
+        const el = this.root.querySelector(sel);
+        if (el) el.textContent = t(key, null, fb);
+      };
+      setBtn('[data-tab="encyclopedia"]', 'crumb.hypergraphs', 'Encyclopedia');
+      setBtn('[data-tab="puzzle"]', 'wb.puzzleMode', 'Puzzle');
+      setBtn('[data-tab="database"]', 'wb.dbUpload', 'DB Engine');
+      setBtn('[data-action="go-cube"]', 'crumb.relationCube', 'Cube');
+      setBtn('[data-action="go-ops"]', 'crumb.ops', 'Ops');
       this._renderBody();
     });
 

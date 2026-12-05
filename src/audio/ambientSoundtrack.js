@@ -85,6 +85,7 @@ class AmbientSoundtrackEngine {
       isPlaying: Boolean(hypergraphAudio.isPlaying),
       ...hypergraphAudio.getParams(),
     };
+    this._speechDucked = false;
 
     this.harmony = this._computeHarmony();
     this._listeners = new Set();
@@ -155,7 +156,8 @@ class AmbientSoundtrackEngine {
       density: this.density,
       aestheticId: this.aestheticId,
       harmony: this.harmony,
-      isDucked: Boolean(this.harmony?.harmonicLocked),
+      isDucked: Boolean(this.harmony?.harmonicLocked || this._speechDucked),
+      isSpeechDucked: Boolean(this._speechDucked),
       harmonicLocked: Boolean(this.harmony?.harmonicLocked),
     };
   }
@@ -277,6 +279,24 @@ class AmbientSoundtrackEngine {
     if (!aestheticId || aestheticId === this.aestheticId) return;
     this.aestheticId = aestheticId;
     this._recomputeAndSync({ reason: 'aesthetic' });
+  }
+
+  /**
+   * Smoothly ducks the ambient bed (~ -14 dB) and pauses generative motifs
+   * while P6.3 multilingual Web Speech API narration is active.
+   */
+  setSpeechDucking(active) {
+    const next = Boolean(active);
+    if (next === this._speechDucked) return next;
+    this._speechDucked = next;
+    if (next) {
+      this._clearMotifTimer();
+    } else if (this.enabled && !audioEngine.isMuted() && this._graph && this.harmony.motifsAllowed) {
+      this._scheduleNextMotif(1800);
+    }
+    this._syncAudioParams({ immediate: false, reason: next ? 'duck-lock' : 'duck-release' });
+    this._emit();
+    return this._speechDucked;
   }
 
   _recomputeAndSync({ reason = 'scene' } = {}) {
@@ -507,7 +527,8 @@ class AmbientSoundtrackEngine {
 
     // Target master gain combines user volume, enabled toggle, master kill-switch, and smart ducking
     const userGainCurve = Math.pow(clamp01(this.volume, 0.58), 1.35) * 0.24;
-    const targetMaster = this.enabled && !muted ? userGainCurve * h.duckGain : 0;
+    const speechMult = this._speechDucked ? 0.2 : 1.0;
+    const targetMaster = this.enabled && !muted ? userGainCurve * h.duckGain * speechMult : 0;
 
     let gainTc = 0.22;
     if (reason === 'mute' || reason === 'disable') gainTc = 0.08;
@@ -582,7 +603,7 @@ class AmbientSoundtrackEngine {
   }
 
   _triggerGenerativeMotif() {
-    if (!this.enabled || audioEngine.isMuted() || !this.harmony.motifsAllowed) return;
+    if (!this.enabled || audioEngine.isMuted() || !this.harmony.motifsAllowed || this._speechDucked) return;
     if (this.density < 0.08) return;
     if (!this._graph || !this._ctx || this._ctx.state !== 'running') return;
 

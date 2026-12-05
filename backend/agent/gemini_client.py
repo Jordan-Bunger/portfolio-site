@@ -35,6 +35,32 @@ Rules:
 4. CONCISE STYLE: Keep answers crisp, recruiter-friendly, and scannable (2-5 short sentences or tight bullets). Do not dump raw JSON unless asked."""
 
 
+LOCALE_NAMES: dict[str, str] = {
+    "en": "English",
+    "de": "German (Deutsch)",
+    "es": "Spanish (Español)",
+    "fr": "French (Français)",
+    "pt-br": "Brazilian Portuguese (Português do Brasil)",
+    "ja": "Japanese (日本語)",
+    "zh-hans": "Simplified Chinese (简体中文)",
+    "ko": "Korean (한국어)",
+}
+
+
+def build_system_instruction(locale: Optional[str] = None) -> str:
+    """Append an active-locale response directive when the visitor selected a non-English locale."""
+    clean = (locale or "").strip().lower().replace("_", "-")
+    if not clean or clean == "en" or clean.startswith("en-"):
+        return SYSTEM_INSTRUCTION
+    lang_name = LOCALE_NAMES.get(clean) or LOCALE_NAMES.get(clean.split("-")[0]) or clean
+    return (
+        f"{SYSTEM_INSTRUCTION}\n"
+        f"5. ACTIVE LOCALE: Respond naturally and concisely in {lang_name}, while preserving "
+        f"canonical mathematical symbols (ν, τ, Kőnig, Helly, T₀), proper product names "
+        f"(Confluent Kafka, Firestore, BigQuery, Cloud Run), and exact SQL/tool names."
+    )
+
+
 class GeminiGatewayError(RuntimeError):
     """Raised when the upstream Gemini API request fails."""
 
@@ -129,6 +155,7 @@ class PortfolioAgentOrchestrator:
         prompt: str,
         history: Optional[list[dict[str, str]]] = None,
         current_scene: Optional[str] = None,
+        locale: Optional[str] = None,
     ) -> AgentTurnResult:
         started = time.perf_counter()
         contents: list[dict[str, Any]] = []
@@ -149,9 +176,11 @@ class PortfolioAgentOrchestrator:
         client_actions: list[dict[str, Any]] = []
         final_text_parts: list[str] = []
 
+        effective_system_instruction = build_system_instruction(locale)
+
         for _round in range(self.max_tool_rounds):
             payload = {
-                "systemInstruction": {"parts": [{"text": SYSTEM_INSTRUCTION}]},
+                "systemInstruction": {"parts": [{"text": effective_system_instruction}]},
                 "contents": contents,
                 "tools": [{"functionDeclarations": self.tool_declarations}],
                 "generationConfig": {

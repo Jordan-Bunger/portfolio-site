@@ -18,19 +18,24 @@ import {
   PERSONA_TOURS,
 } from '../math/nlNavigator.js';
 import { navigatorTools } from '../services/navigatorTools.js';
+import { createFocusTrap } from '../services/a11yService.js';
+import { subscribeLocale, t } from '../services/i18n.js';
 
 export const RECRUITER_STARTER_PROMPTS = [
   {
+    labelKey: 'cmd.starterSql',
     label: 'Summarize live BigQuery traffic',
     prompt: 'Summarize live BigQuery traffic',
     badge: 'SQL',
   },
   {
+    labelKey: 'cmd.starterBio',
     label: "Show Jordan's Data & AI stack",
     prompt: "Show Jordan's Data & AI stack",
     badge: 'BIO',
   },
   {
+    labelKey: 'cmd.starterFly',
     label: 'Fly to Visitors',
     prompt: 'Fly to Visitors',
     badge: '3D',
@@ -102,7 +107,7 @@ export function renderToolTransparencyPillsHtml(toolTraces = []) {
           if (trace.sql) {
             detailParts.push(`
               <div class="cmd-nav-inspector-block">
-                <div class="cmd-nav-inspector-label">READ-ONLY BIGQUERY STANDARD SQL</div>
+                <div class="cmd-nav-inspector-label">${escapeHtml(t('cmd.sqlLabel', null, 'READ-ONLY BIGQUERY STANDARD SQL'))}</div>
                 <pre class="cmd-nav-sql-pre"><code>${escapeHtml(trace.sql)}</code></pre>
               </div>
             `);
@@ -110,7 +115,7 @@ export function renderToolTransparencyPillsHtml(toolTraces = []) {
           if (argsJson) {
             detailParts.push(`
               <div class="cmd-nav-inspector-block">
-                <div class="cmd-nav-inspector-label">ARGUMENTS</div>
+                <div class="cmd-nav-inspector-label">${escapeHtml(t('cmd.argsLabel', null, 'ARGUMENTS'))}</div>
                 <pre class="cmd-nav-sql-pre"><code>${escapeHtml(argsJson)}</code></pre>
               </div>
             `);
@@ -121,10 +126,11 @@ export function renderToolTransparencyPillsHtml(toolTraces = []) {
             );
           }
 
+          const calledPrefix = escapeHtml(t('cmd.toolCalled', null, 'Tool called:'));
           if (detailParts.length === 0) {
             return `
               <div class="cmd-nav-tool-pill ${statusClass}">
-                <span class="cmd-nav-tool-pill__title">Tool called: <code>${toolName}()</code></span>
+                <span class="cmd-nav-tool-pill__title">${calledPrefix} <code>${toolName}()</code></span>
                 ${latencyTag}${rowsTag}
               </div>
             `;
@@ -133,7 +139,7 @@ export function renderToolTransparencyPillsHtml(toolTraces = []) {
           return `
             <details class="cmd-nav-tool-pill ${statusClass}">
               <summary class="cmd-nav-tool-pill__summary">
-                <span class="cmd-nav-tool-pill__title">Tool called: <code>${toolName}()</code></span>
+                <span class="cmd-nav-tool-pill__title">${calledPrefix} <code>${toolName}()</code></span>
                 <span class="cmd-nav-tool-pill__badges">${sqlTag}${rowsTag}${bytesTag}${latencyTag}</span>
               </summary>
               <div class="cmd-nav-tool-pill__body">
@@ -158,12 +164,49 @@ export class CommandNavigatorHUD {
     this._lastResponse = null; // Last structured agent answer + toolTraces
 
     this._buildDOM();
+    this._focusTrap = createFocusTrap(this.modalEl, {
+      onEscape: () => this.close(),
+      returnFocusEl: document.getElementById('command-nav-toggle'),
+    });
     this._unsubscribe = navigatorTools.subscribe(() => {
       if (this._open) {
         this._syncModeUI();
         this._renderTraces();
       }
     });
+    this._unsubLocale = subscribeLocale(() => {
+      this._syncLocalizedLabels();
+      if (this._open) {
+        this._syncModeUI();
+        this._renderAnswer();
+        this._renderSuggestions();
+        this._renderTraces();
+      }
+    });
+    this._syncLocalizedLabels();
+  }
+
+  _syncLocalizedLabels() {
+    if (!this.backdropEl) return;
+    const setText = (sel, key, fallback) => {
+      const el = this.backdropEl.querySelector(sel);
+      if (el) el.textContent = t(key, null, fallback);
+    };
+    setText('.cmd-nav-eyebrow', 'cmd.eyebrow', '✦ PORTFOLIO AGENT & NAVIGATOR');
+    setText('[data-mode="live"]', 'cmd.modeLive', '☁ Live Agent');
+    setText('[data-mode="local"]', 'cmd.modeLocal', '⚡ Local Symbolic');
+    setText('[data-mode="gemini"]', 'cmd.modeGemini', '✦ Gemini BYOK');
+    setText('[data-byok-save]', 'cmd.byokSave', 'Save');
+    setText('[data-byok-clear]', 'cmd.byokClear', 'Clear');
+    setText('[data-tours-heading]', 'cmd.toursHeading', 'AUTONOMOUS PERSONA TOURS (4-STOP 3D FLIGHT)');
+    setText('[data-hunter-heading]', 'cmd.hunterHeading', 'COUNTEREXAMPLE HUNTER (LIVE EVOLUTIONARY SEARCH)');
+    if (this.byokInputEl) {
+      this.byokInputEl.placeholder = t(
+        'cmd.byokPlaceholder',
+        null,
+        'Paste Gemini API key (sessionStorage only — cleared when tab closes)…'
+      );
+    }
   }
 
   isOpen() {
@@ -178,6 +221,7 @@ export class CommandNavigatorHUD {
     this._renderAnswer();
     this._renderSuggestions();
     this._renderTraces();
+    this._focusTrap?.activate(document.getElementById('command-nav-toggle'));
     requestAnimationFrame(() => {
       this.inputEl?.focus();
       this.inputEl?.select();
@@ -189,6 +233,7 @@ export class CommandNavigatorHUD {
     this._open = false;
     this.backdropEl.hidden = true;
     this.inputEl?.blur();
+    this._focusTrap?.deactivate({ restoreFocus: true });
   }
 
   toggle() {
@@ -251,11 +296,11 @@ export class CommandNavigatorHUD {
 
         <div class="cmd-nav-quick-grid">
           <div class="cmd-nav-section">
-            <div class="cmd-nav-section-label">AUTONOMOUS PERSONA TOURS (4-STOP 3D FLIGHT)</div>
+            <div class="cmd-nav-section-label" data-tours-heading>AUTONOMOUS PERSONA TOURS (4-STOP 3D FLIGHT)</div>
             <div class="cmd-nav-chip-row" data-tours-row></div>
           </div>
           <div class="cmd-nav-section">
-            <div class="cmd-nav-section-label">COUNTEREXAMPLE HUNTER (LIVE EVOLUTIONARY SEARCH)</div>
+            <div class="cmd-nav-section-label" data-hunter-heading>COUNTEREXAMPLE HUNTER (LIVE EVOLUTIONARY SEARCH)</div>
             <div class="cmd-nav-chip-row" data-hunter-row></div>
           </div>
         </div>
@@ -411,27 +456,38 @@ export class CommandNavigatorHUD {
     const isLive = mode === 'live';
     this.byokBarEl.hidden = !isGemini;
     const hasKey = Boolean(navigatorTools.getSessionGeminiKey());
-    this.byokStatusEl.textContent = hasKey ? 'Key Active (Session)' : 'No Key Set';
+    this.byokStatusEl.textContent = hasKey
+      ? t('cmd.byokActive', null, 'Key Active (Session)')
+      : t('cmd.byokNone', null, 'No Key Set');
     this.byokStatusEl.classList.toggle('is-ready', hasKey);
 
     if (isLive) {
-      this.inputEl.placeholder =
-        "Ask about BigQuery traffic, Jordan's stack, or pilot 3D scenes (e.g. 'Summarize live BigQuery traffic', 'Fly to Visitors')…";
+      this.inputEl.placeholder = t(
+        'cmd.placeholderLive',
+        null,
+        "Ask about BigQuery traffic, Jordan's stack, or pilot 3D scenes…"
+      );
     } else if (isGemini) {
-      this.inputEl.placeholder =
-        "Ask Gemini BYOK to pilot 3D scenes, run Boolean sieves, or compute invariants…";
+      this.inputEl.placeholder = t(
+        'cmd.placeholderGemini',
+        null,
+        'Ask Gemini BYOK to pilot 3D scenes, run Boolean sieves, or compute invariants…'
+      );
     } else {
-      this.inputEl.placeholder =
-        "Jump, sieve, compose, or hunt: e.g. 'NOT Helly AND |Aut(H)| >= 6', '5:4 Lissajous', 'start math tour'…";
+      this.inputEl.placeholder = t(
+        'cmd.placeholderLocal',
+        null,
+        "Jump, sieve, compose, or hunt: e.g. 'NOT Helly AND |Aut(H)| >= 6', '5:4 Lissajous'…"
+      );
     }
 
     this.submitBtn.textContent = this._busy
-      ? 'Thinking…'
+      ? t('cmd.thinking', null, 'Thinking…')
       : isLive
-      ? 'Ask Agent ↵'
+      ? t('cmd.submitLive', null, 'Ask Agent ↵')
       : isGemini
-      ? 'Ask Gemini ↵'
-      : 'Run ↵';
+      ? t('cmd.submitGemini', null, 'Ask Gemini ↵')
+      : t('cmd.submitLocal', null, 'Run ↵');
     this.submitBtn.disabled = this._busy;
     this._renderStatus();
   }
@@ -480,8 +536,8 @@ export class CommandNavigatorHUD {
           ${resp.fallbackReason ? `<span class="cmd-nav-answer__note">${escapeHtml(resp.fallbackReason)}</span>` : ''}
         </div>
         <div class="cmd-nav-answer__actions">
-          ${historyCount > 0 ? '<button type="button" class="cmd-nav-answer__reset" data-action="reset-chat" title="Clear multi-turn conversation memory">New chat</button>' : ''}
-          <button type="button" class="cmd-nav-answer__reset" data-action="dismiss-answer" title="Hide response">Clear</button>
+          ${historyCount > 0 ? `<button type="button" class="cmd-nav-answer__reset" data-action="reset-chat" title="Clear multi-turn conversation memory">${escapeHtml(t('cmd.newChat', null, 'New chat'))}</button>` : ''}
+          <button type="button" class="cmd-nav-answer__reset" data-action="dismiss-answer" title="Hide response">${escapeHtml(t('cmd.clear', null, 'Clear'))}</button>
         </div>
       </div>
       ${answerText ? `<div class="cmd-nav-answer__body">${formatInlineMarkdown(answerText)}</div>` : ''}
@@ -588,25 +644,26 @@ export class CommandNavigatorHUD {
       const modeHint =
         navigatorTools.mode === 'live'
           ? liveConfigured
-            ? 'Zero-API-key Cloud Run Gemini + read-only BigQuery SQL (50 MB cap)'
-            : 'Local/offline preview — Cloud Run URL unset, falls back gracefully to Local Symbolic'
+            ? t('cmd.modeHintLive', null, 'Zero-API-key Cloud Run Gemini + read-only BigQuery SQL (50 MB cap)')
+            : t('cmd.modeHintOffline', null, 'Local/offline preview — Cloud Run URL unset, falls back gracefully to Local Symbolic')
           : navigatorTools.mode === 'gemini'
-          ? 'SessionStorage BYOK Gemini API'
-          : 'Sub-millisecond deterministic Local Symbolic compiler';
+          ? t('cmd.modeHintGemini', null, 'SessionStorage BYOK Gemini API')
+          : t('cmd.modeHintLocal', null, 'Sub-millisecond deterministic Local Symbolic compiler');
 
       this.resultsEl.innerHTML = `
-        <div class="cmd-nav-examples-label">RECRUITER STARTER PROMPTS · <span class="cmd-nav-mode-sub">${escapeHtml(modeHint)}</span></div>
+        <div class="cmd-nav-examples-label">${escapeHtml(t('cmd.starterHeading', null, 'RECRUITER STARTER PROMPTS'))} · <span class="cmd-nav-mode-sub">${escapeHtml(modeHint)}</span></div>
         <div class="cmd-nav-starter-row">
-          ${RECRUITER_STARTER_PROMPTS.map(
-            (st) => `
-              <button type="button" class="cmd-nav-starter-pill" data-starter="${escapeHtml(st.prompt)}">
+          ${RECRUITER_STARTER_PROMPTS.map((st) => {
+            const locLabel = st.labelKey ? t(st.labelKey, null, st.label) : st.label;
+            return `
+              <button type="button" class="cmd-nav-starter-pill" data-starter="${escapeHtml(locLabel)}">
                 <span class="cmd-nav-starter-badge">${escapeHtml(st.badge)}</span>
-                <span>${escapeHtml(st.label)}</span>
+                <span>${escapeHtml(locLabel)}</span>
               </button>
-            `
-          ).join('')}
+            `;
+          }).join('')}
         </div>
-        <div class="cmd-nav-examples-label cmd-nav-examples-label--sub">WORKBENCH COMMANDS &amp; BOOLEAN SIEVES</div>
+        <div class="cmd-nav-examples-label cmd-nav-examples-label--sub">${escapeHtml(t('cmd.examplesHeading', null, 'WORKBENCH COMMANDS & BOOLEAN SIEVES'))}</div>
         <div class="cmd-nav-example-pills">
           ${EXAMPLE_PROMPTS.map(
             (ex) =>
@@ -715,7 +772,7 @@ export class CommandNavigatorHUD {
     }
     this.tracesEl.hidden = false;
     this.tracesEl.innerHTML = `
-      <span class="cmd-nav-traces-label">RECENT AGENT TRACES:</span>
+      <span class="cmd-nav-traces-label">${escapeHtml(t('cmd.recentTraces', null, 'RECENT AGENT TRACES:'))}</span>
       ${traces
         .map((tr) => {
           const toolTag = tr.tools?.length ? ` · ${tr.tools.join('→')}()` : '';
@@ -730,6 +787,8 @@ export class CommandNavigatorHUD {
 
   dispose() {
     this._unsubscribe?.();
+    this._unsubLocale?.();
+    this._focusTrap?.deactivate({ restoreFocus: false });
     if (this.backdropEl?.parentNode) {
       this.backdropEl.parentNode.removeChild(this.backdropEl);
     }

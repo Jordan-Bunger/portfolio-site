@@ -4,6 +4,7 @@
 
 import '../styles/achievements-hud.css';
 import { achievements } from '../services/achievements.js';
+import { a11yService, createFocusTrap } from '../services/a11yService.js';
 
 export class AchievementsHUD {
   constructor({ onOpen = null } = {}) {
@@ -16,6 +17,10 @@ export class AchievementsHUD {
     this._buildDOM();
     this._bindTrigger();
     this._bindKeyboard();
+    this._focusTrap = createFocusTrap(this.popoverEl, {
+      onEscape: () => this.setOpen(false),
+      returnFocusEl: this.toggleBtn,
+    });
 
     this._unsubSnap = achievements.subscribe((snap) => this._render(snap));
     this._unsubUnlock = achievements.onUnlock((def) => this._enqueueToast(def));
@@ -119,11 +124,7 @@ export class AchievementsHUD {
 
   _bindKeyboard() {
     this._onKeyDown = (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const tag = e.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
-        return;
-      }
+      if (!a11yService.canHandleSingleKey(e)) return;
       if (e.key.toLowerCase() === 'k') {
         e.preventDefault();
         this.setOpen(!this.isOpen);
@@ -133,12 +134,17 @@ export class AchievementsHUD {
   }
 
   setOpen(open) {
-    this.isOpen = Boolean(open);
+    const next = Boolean(open);
+    if (next === this.isOpen) return;
+    this.isOpen = next;
     this.popoverEl.hidden = !this.isOpen;
     this.toggleBtn?.setAttribute('aria-pressed', String(this.isOpen));
     if (this.isOpen) {
       this.onOpen?.();
       this._render(achievements.getSnapshot());
+      this._focusTrap?.activate(this.toggleBtn);
+    } else {
+      this._focusTrap?.deactivate({ restoreFocus: true });
     }
   }
 

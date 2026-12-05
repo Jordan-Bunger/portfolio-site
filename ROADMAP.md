@@ -21,10 +21,10 @@ Work is organized into two explicit execution tiers so daily progress stays cons
 ```mermaid
 flowchart LR
   PAST["PAST · Shipped\nStreaming Pipeline +\n3D Hypergraph Workbench +\nPPR & ⌘K Navigator"]
-  P0P3["P0–P3 · Local Complete\nHygiene · Live AI/SQL (P1.5 deploy) ·\n3D Site Atlas (P2.4 arch) · Ambient Audio"]
+  P0P3["P0–P3 · Local Complete\nHygiene · Live AI/SQL (P1.5 deploy) ·\n3D Site Atlas + 9V·6E Arch · Ambient Audio"]
   P4["P4 · Games Hub Shipped\n/games + 12-Stage 3D Puzzle Hub\n(P4.4 Private Prototype Active)"]
-  P5["P5 · UX & Reach\nHypergraph Breadcrumbs +\nWCAG a11y & Reduced Motion"]
-  P6["P6 · Global & Embodied\nSite i18n (8 Locales · P6.1 Shipped) +\nSpoken Audio & 3D Holographic Agent"]
+  P5["P5 · UX & Reach Shipped\nHypergraph Breadcrumbs +\nWCAG a11y & Reduced Motion"]
+  P6["P6 · Global & Embodied\n8-Locale i18n & Spoken Tour (P6.1–P6.3 Shipped) +\nP6.4 3D Holographic Agent"]
   P7["P7 · Interactive Audio\n3D Synth / DJ Deck +\nCopyright-Safe AI Steering"]
   P8["P8 · Data Structures Suite\nMulti-Structure 3D AudioViz +\n3D Tables & Grammar of Graphics"]
   BACKLOG["Creative Backlog\nGeoJSON Globe + Timeline ·\nWebGPURenderer/TSL · PDF/Blender"]
@@ -134,8 +134,9 @@ Turn `ROADMAP.md`, `/docs/`, and the site's growing systems topology into a navi
   - Built [`src/scenes/SiteAtlasScene.js`](src/scenes/SiteAtlasScene.js) registered in [`src/SceneManager.js`](src/SceneManager.js) (accessible via the top-right `?` Atlas button, `?` shortcut, `⌘K`, and `?scene=atlas`), rendering Shipped solid luminous polyhedra, Active Sprint pulsing beacons, and Future translucent wireframe ghost nodes inside overlapping PCA 3D hyperedge envelopes across all 8 aesthetics and Spacetime controls.
 - [x] **P2.3 — Live Deep-Link Jumps & Doc Sync** *(completed locally)*
   - Built [`src/ui/SiteAtlasHUD.js`](src/ui/SiteAtlasHUD.js) with `All · Shipped · Active · Future` filter pills, `"New here? Start 2-min Tour"` CTA, crisp 2-line `"What it does / How to interact"` doc cards, collapsible `ROADMAP.md` checklists, 1-click **"Teleport Live →"** jumps via [`deepLinkRouter.js`](src/services/deepLinkRouter.js), and 1:1 URL sync (`?scene=atlas&filter=&node=`).
-- [ ] **P2.4 — Full-Site 3D Systems Architecture & Home Hypergraph Evolution** *(1 hr)*
-  - Extend the embedded 3D architecture view beyond the Visitors clickstream pipeline to model the full expanding platform (Frontend + `⌘K` Agent → Cloud Run Gemini `/chat` + `sqlglot` AST Guardrails → BigQuery Read-Only Analyst, alongside Kafka/Cloud Scheduler/Firestore), add a **"View Architecture"** entry point accessible from Home / the Droste `jordanbunger.info` self-portal, and establish a scalable hypergraph taxonomy for Home vs. `SiteAtlasScene` as new projects ship.
+- [x] **P2.4 — Full-Site 3D Systems Architecture & Home Hypergraph Evolution** *(completed locally)*
+  - Extended [`src/scenes/VisitorsScene.js`](src/scenes/VisitorsScene.js) and [`src/ui/VisitorsHUD.js`](src/ui/VisitorsHUD.js) from `7V · 5E` to **`9V · 6E`**, uniting the Kafka/Scheduler/Firestore/BigQuery clickstream pipeline with the **Cloud Run Gemini `/chat` Agent** and **`sqlglot` AST Guardrails** inside a 6th violet `AI Analyst & Guardrails` 3D hyperedge envelope with live pulse splines.
+  - Added canonical `?scene=visitors&arch=1` deep-link round-tripping in [`src/services/deepLinkRouter.js`](src/services/deepLinkRouter.js) and a localized `⬡ 3D ARCH` entry point directly on [`HomeCube.js`](src/scenes/HomeCube.js)'s recursive Droste `jordanbunger.info` self-portal.
 
 ### P3 — Global Hypergraph-Aligned Ambient Soundtrack
 Introduce an opt-in, harmonically cohesive global soundscape that reacts to your position in the navigation hypergraph without ever competing with foreground mathematical audio.
@@ -166,12 +167,11 @@ Promote playable interactive projects into a dedicated `/games` 3D hub inside th
 ### P5 — Spatial Hypergraph Breadcrumbs & Accessibility (a11y)
 Make the 3D hypergraphical portfolio effortless to orient in, keyboard-navigable, and inclusive across assistive technologies and motion preferences.
 
-- [ ] **P5.1 — Hypergraphical Site-Hierarchy Breadcrumbs**
-  - Add a compact, unobtrusive hierarchy breadcrumb bar/widget reflecting semantic site taxonomy (e.g., `Home › Projects › Games › Puzzle Hub`) plus active hyperedge memberships—complementing linear session history (`HistoryScene`) and the 3D `GlobalNavDock`.
-- [ ] **P5.2 — WCAG Accessibility & Reduced-Motion 3D Pass**
-  - Wire `prefers-reduced-motion: reduce` into Three.js animation, camera swoop, bloom pulse, and Droste dive loops.
-  - Add a semantic DOM/ARIA navigation mirror for 3D scene portals + `aria-live` scene transition announcements for screen-reader and keyboard-only visitors.
-  - Enforce modal focus trapping (`⌘K`, Achievements, Aesthetic Picker), WCAG 2.1.4-safe single-key shortcut handling, colorblind-safe shape/label redundancy across all 8 aesthetics, and a clean HTML fallback when WebGL is unavailable.
+- [x] **P5.1 — Hypergraphical Site-Hierarchy Breadcrumbs** *(completed locally)*
+  - Built pure-JS [`src/math/siteHierarchy.js`](src/math/siteHierarchy.js) and aesthetic-aware [`src/ui/BreadcrumbHUD.js`](src/ui/BreadcrumbHUD.js) tucked beneath `#ui-subtitle` across all 8 aesthetics and mobile `<=860px` viewports, displaying semantic site taxonomy (`Home › Projects › Games › Puzzle Hub` + sub-state leaves) alongside interactive `NAV_HYPEREDGES` membership chips with 1-click peer jumps, wired to `i18n.js` and complementing `HistoryScene` + `GlobalNavDock`.
+- [x] **P5.2 — WCAG Accessibility & Reduced-Motion 3D Pass** *(completed locally)*
+  - Built [`src/services/a11yService.js`](src/services/a11yService.js), unified top-right [`src/ui/A11yMenu.js`](src/ui/A11yMenu.js), and [`src/ui/WebGLFallback.js`](src/ui/WebGLFallback.js) wiring `prefers-reduced-motion: reduce` + manual `Auto / Reduced / Full` override into `SceneManager`, `spacetimeControls`, `HomeCube` Droste loops, camera swoops, and bloom pulses.
+  - Added skip-to-navigation link, semantic DOM/ARIA 3D portal jump mirror, polite `aria-live` scene transition announcements, keyboard focus trapping across `⌘K`, Achievements, Aesthetic Picker, Spacetime, Locale Picker, and A11y popovers, WCAG 2.1.4 single-key shortcut gating (`V/T/K/M/?/WASD`), and a clean HTML fallback when WebGL is unavailable.
 
 ### P6 — Site-Wide Internationalization (i18n), Spoken Accessibility & 3D Holographic Live Agent
 Expand global reach with 8-locale internationalization, multilingual spoken accessibility tours, and an expressive, embodied 3D presence for the live portfolio assistant.
@@ -179,10 +179,12 @@ Expand global reach with 8-locale internationalization, multilingual spoken acce
 - [x] **P6.1 — Zero-Dependency i18n Core, 8 Locales & Reactive 3D Sprite Labels** *(completed locally)*
   - Build a zero-dependency locale engine ([`src/services/i18n.js`](src/services/i18n.js) + `src/data/locales/`) supporting **8 core locales upfront** — **English (`en`, default), German (`de`), Spanish (`es`), French (`fr`), Brazilian Portuguese (`pt-BR`), Japanese (`ja`), Simplified Chinese (`zh-Hans`), and Korean (`ko`)** — with system CJK font stacks (zero webfont bloat), `localStorage` + `?lang=` URL sync, `<html lang>` / `dir` attributes (structured for future RTL), and a compact top-right locale picker across all 8 aesthetics and mobile overflow.
   - Localize Global Chrome (`SceneManager.js` headers & top bar), `AboutHUD`, `ContactHUD`, `GamesHUD`, and **3D canvas portal/dock sprite labels** (`HomeCube.js`, `GlobalNavDock.js` re-rendered cleanly on locale switch without rebuilding geometry), while preserving canonical mathematical symbols & proper names (`ν`, `τ`, `Kőnig`, `Helly`, `T₀`, `BigQuery`, `Kafka`).
-- [ ] **P6.2 — Living Docs (`/docs/` + `SiteAtlasHUD`), Hypergraph Workbench HUDs & `⌘K` Navigator Localization**
-  - Externalize remaining Workbench HUD strings, interactive `/docs/` index & `SiteAtlasHUD` cards, and `⌘K` Navigator starter prompts, tool-transparency labels, and Gemini locale instructions so visitors can converse and explore documentation seamlessly in their chosen language.
-- [ ] **P6.3 — Multilingual Spoken Accessibility & Guided Audio Tours**
-  - Add opt-in zero-asset Web Speech API narration in the active locale for scene introductions, `aria-live` transition announcements, and the guided 2-minute portfolio tour, wired into [`audioEngine.js`](src/services/audioEngine.js) master mute and [`ambientSoundtrack.js`](src/audio/ambientSoundtrack.js) automatic ducking.
+- [x] **P6.2 — Living Docs (`/docs/` + `SiteAtlasHUD`), Hypergraph Workbench HUDs & `⌘K` Navigator Localization** *(completed locally)*
+  - Extended [`src/data/locales/`](src/data/locales/index.js) (`p5p6Chrome.js` + `proofsAndConjectures.js`, 100% 8-locale parity) to localize `SiteAtlasHUD`, `/docs/index.html` (synced via `?lang=` & `localStorage`), `CommandNavigatorHUD` (starter prompts, mode hints, tool transparency pills), core Workbench HUD headers, and full Visual Proofs step narrations + Conjectures theorem statements while preserving canonical math notation (`ν, τ, Kőnig, Helly, T₀`).
+  - Added active-locale propagation from [`src/services/navigatorTools.js`](src/services/navigatorTools.js) to Cloud Run `/chat` ([`backend/agent/main.py`](backend/agent/main.py) & [`backend/agent/gemini_client.py`](backend/agent/gemini_client.py)) and BYOK Gemini system prompts.
+- [x] **P6.3 — Multilingual Spoken Accessibility & Guided Audio Tours** *(completed locally)*
+  - Built zero-asset Web Speech API narrator ([`src/services/speechNarrator.js`](src/services/speechNarrator.js)) with BCP-47 voice matching across all 8 locales, wired into [`audioEngine.js`](src/services/audioEngine.js) master mute kill-switch and [`ambientSoundtrack.js`](src/audio/ambientSoundtrack.js) automatic `-14 dB` speech ducking (`setSpeechDucking`).
+  - Upgraded [`src/services/tourAgent.js`](src/services/tourAgent.js) with localized 8-locale spoken guided tour narration, Voice/Replay/Pause/Next controls, and graceful timer fallback when voices are unavailable.
 - [ ] **P6.4 — 3D Animated Holographic Live Agent Avatar**
   - Represent the live Cloud Run Gemini agent as a maximizable/minimizable 3D animated holographic stylized humanoid sprite rendered cleanly within `SceneManager`'s `EffectComposer` pipeline, synchronized to P6.3 multilingual TTS with audio-reactive visual modulation and live captions.
 

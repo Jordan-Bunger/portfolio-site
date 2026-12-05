@@ -181,6 +181,23 @@ export function compileNaturalLanguagePrompt(rawText) {
     });
   }
 
+  // 2b. 3D Site Atlas & Living Docs intents
+  if (/\b(atlas|roadmap|site\s*map|living\s*docs?|past.*present.*future|what does this site do|feature\s*map)\b/.test(lower)) {
+    const filterParam = /\b(future|planned|backlog|upcoming|next)\b/.test(lower)
+      ? '&filter=future'
+      : /\b(active|sprint|present|in flight)\b/.test(lower)
+      ? '&filter=active'
+      : /\b(shipped|past|live)\b/.test(lower)
+      ? '&filter=shipped'
+      : '';
+    plans.push({
+      title: 'Open 3D Site Atlas & Living Docs',
+      subtitle: 'Explore Past · Present · Future milestones in 3D and teleport live to any scene',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: `?scene=atlas${filterParam}` } }],
+    });
+  }
+
   // 3. Autonomous Counterexample Hunter intents
   if (/\b(hunt|search for|find a counterexample|evolve|optimize|maximize)\b/.test(lower)) {
     const goalId =

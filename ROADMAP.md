@@ -104,12 +104,12 @@ Upgrade the existing frontend ⌘K navigator from BYOK-only Gemini to a **zero-k
 ### P2 — Interactive 3D Site Atlas, Full-Site Architecture & Living Docs
 Turn `ROADMAP.md`, `/docs/`, and the site's growing systems topology into a navigable 3D hypergraph directly inside the portfolio.
 
-- [ ] **P2.1 — Unified Roadmap & Site Atlas Manifest** *(1 hr)*
-  - Extract the structured Past / Present / Future items shared by `ROADMAP.md` and `public/docs/index.html` into a lightweight ES module manifest (`src/data/siteAtlas.js`) with phase hyperedges, scene routes, and status metadata.
-- [ ] **P2.2 — `SiteAtlasScene` Temporal 3D Hypergraph** *(1 hr)*
-  - Build a dedicated `SiteAtlasScene` registered in [`src/SceneManager.js`](src/SceneManager.js) that renders Past (Shipped), Present (Active Sprint), and Future (P1–P3 + Backlog) as overlapping 3D translucent hyperedge envelopes using existing PCA ellipsoid primitives.
-- [ ] **P2.3 — Live Deep-Link Jumps & Doc Sync** *(1 hr)*
-  - Clicking any 3D atlas vertex previews its deliverable checklist and either launches the corresponding live 3D scene (`deepLinkRouter.js`) or opens its architecture/SQL doc directly.
+- [x] **P2.1 — Unified Roadmap & Site Atlas Manifest** *(completed locally)*
+  - Extracted the structured Past / Present / Future milestones, live scenes, canonical 1:1 deep-link URLs, and 5 semantic architecture hyperedges into [`src/data/siteAtlas.js`](src/data/siteAtlas.js) (`shipped` / `active` / `planned` / `backlog` status taxonomy + PCA ellipsoid envelope computation).
+- [x] **P2.2 — `SiteAtlasScene` Temporal 3D Hypergraph** *(completed locally)*
+  - Built [`src/scenes/SiteAtlasScene.js`](src/scenes/SiteAtlasScene.js) registered in [`src/SceneManager.js`](src/SceneManager.js) (accessible via the top-right `?` Atlas button, `?` shortcut, `⌘K`, and `?scene=atlas`), rendering Shipped solid luminous polyhedra, Active Sprint pulsing beacons, and Future translucent wireframe ghost nodes inside overlapping PCA 3D hyperedge envelopes across all 8 aesthetics and Spacetime controls.
+- [x] **P2.3 — Live Deep-Link Jumps & Doc Sync** *(completed locally)*
+  - Built [`src/ui/SiteAtlasHUD.js`](src/ui/SiteAtlasHUD.js) with `All · Shipped · Active · Future` filter pills, `"New here? Start 2-min Tour"` CTA, crisp 2-line `"What it does / How to interact"` doc cards, collapsible `ROADMAP.md` checklists, 1-click **"Teleport Live →"** jumps via [`deepLinkRouter.js`](src/services/deepLinkRouter.js), and 1:1 URL sync (`?scene=atlas&filter=&node=`).
 - [ ] **P2.4 — Full-Site 3D Systems Architecture & Home Hypergraph Evolution** *(1 hr)*
   - Extend the embedded 3D architecture view beyond the Visitors clickstream pipeline to model the full expanding platform (Frontend + `⌘K` Agent → Cloud Run Gemini `/chat` + `sqlglot` AST Guardrails → BigQuery Read-Only Analyst, alongside Kafka/Cloud Scheduler/Firestore), add a **"View Architecture"** entry point accessible from Home / the Droste `jordanbunger.info` self-portal, and establish a scalable hypergraph taxonomy for Home vs. `SiteAtlasScene` as new projects ship.
 

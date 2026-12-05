@@ -45,6 +45,7 @@ const SCENE_SLUG_TO_NAME = {
   history: 'History',
   conjectures: 'Conjectures',
   proofs: 'VisualProofs',
+  atlas: 'SiteAtlas',
 };
 
 const SCENE_NAME_TO_SLUG = {
@@ -61,6 +62,7 @@ const SCENE_NAME_TO_SLUG = {
   History: 'history',
   Conjectures: 'conjectures',
   VisualProofs: 'proofs',
+  SiteAtlas: 'atlas',
 };
 
 /**
@@ -152,6 +154,17 @@ export function buildCanonicalQueryString(sceneName, snap = null) {
     return `?${p.toString()}`;
   }
 
+  if (sceneName === 'SiteAtlas') {
+    p.set('scene', 'atlas');
+    if (snap?.filter && snap.filter !== 'all') {
+      p.set('filter', snap.filter);
+    }
+    if (snap?.nodeId) {
+      p.set('node', snap.nodeId);
+    }
+    return `?${p.toString()}`;
+  }
+
   const slug = SCENE_NAME_TO_SLUG[sceneName];
   if (slug && slug !== 'home') {
     p.set('scene', slug);
@@ -208,6 +221,8 @@ export function parseCanonicalQueryString(searchStr) {
     cyclic: p.get('cyclic') === '1' || p.get('cyclic') === 'true',
     op: p.get('op') || null,
     operands: p.get('operands') ? p.get('operands').split(',').filter(Boolean) : null,
+    filter: p.get('filter') || null,
+    node: p.get('node') || null,
   };
 }
 
@@ -312,6 +327,13 @@ export function resolveInitialDeepLink(searchStr, registry) {
       opId: parsed.op,
       operandIds: parsed.operands,
     });
+  } else if (parsed.sceneName === 'SiteAtlas') {
+    if (typeof targetScene.restoreHistorySnapshot === 'function') {
+      targetScene.restoreHistorySnapshot({
+        filter: parsed.filter || 'all',
+        nodeId: parsed.node || null,
+      });
+    }
   }
 
   return targetScene;

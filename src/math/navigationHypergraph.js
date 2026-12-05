@@ -209,6 +209,15 @@ export const NAV_NODES = [
     accent: '#a78bfa',
     tags: ['history', 'timeline', 'trail', 'session'],
   },
+  {
+    id: 'atlas',
+    sceneName: 'SiteAtlas',
+    title: '3D Site Atlas & Living Docs',
+    shortDesc: 'Past · Present · Future 3D map synced with ROADMAP.md + 1-click teleport',
+    query: '?scene=atlas',
+    accent: '#38bdf8',
+    tags: ['atlas', 'roadmap', 'docs', 'map', 'help', 'past', 'present', 'future', 'guide'],
+  },
 ];
 
 export const NAV_HYPEREDGES = [
@@ -228,7 +237,7 @@ export const NAV_HYPEREDGES = [
     id: 'trail-systems',
     name: 'Data & Systems Architecture',
     weight: 1.2,
-    members: ['visitors', 'proof-gyo', 'hypergraphs', 'about', 'contact'],
+    members: ['visitors', 'proof-gyo', 'hypergraphs', 'about', 'contact', 'atlas'],
   },
   {
     id: 'trail-topology',
@@ -252,7 +261,7 @@ export const NAV_HYPEREDGES = [
     id: 'trail-overview',
     name: 'Portfolio Highlights',
     weight: 1.0,
-    members: ['home', 'about', 'visitors', 'hypergraphs', 'conj-frankl', 'proof-berge', 'contact'],
+    members: ['home', 'atlas', 'about', 'visitors', 'hypergraphs', 'conj-frankl', 'proof-berge', 'contact'],
   },
 ];
 
@@ -308,6 +317,7 @@ export function resolveCurrentNavNodeId(sceneName, snap = null) {
   if (sceneName === 'RelationCube') return 'cube';
   if (sceneName === 'Favorites') return 'favorites';
   if (sceneName === 'History') return 'history';
+  if (sceneName === 'SiteAtlas') return 'atlas';
 
   if (sceneName === 'Hypergraphs') {
     if (snap?.hypergraphId === 'e3-03') return 'hg-non-helly';

@@ -189,6 +189,7 @@
 :root[data-aesthetic='neon-mesh'] .ops-panel,
 :root[data-aesthetic='neon-mesh'] .favorites-panel,
 :root[data-aesthetic='neon-mesh'] .history-panel,
+:root[data-aesthetic='neon-mesh'] .atlas-panel,
 :root[data-aesthetic='neon-mesh'] .about-card,
 :root[data-aesthetic='neon-mesh'] .visitors-telemetry,
 :root[data-aesthetic='neon-mesh'] .visitors-arch-inspector,
@@ -268,6 +269,7 @@
 :root[data-aesthetic='atelier-light'] .ops-panel,
 :root[data-aesthetic='atelier-light'] .favorites-panel,
 :root[data-aesthetic='atelier-light'] .history-panel,
+:root[data-aesthetic='atelier-light'] .atlas-panel,
 :root[data-aesthetic='atelier-light'] .about-card,
 :root[data-aesthetic='atelier-light'] .contact-card,
 :root[data-aesthetic='atelier-light'] .visitors-telemetry,
@@ -286,6 +288,9 @@
 :root[data-aesthetic='atelier-light'] .st-title,
 :root[data-aesthetic='atelier-light'] .about-card__title,
 :root[data-aesthetic='atelier-light'] .history-panel__title,
+:root[data-aesthetic='atelier-light'] .atlas-panel__title,
+:root[data-aesthetic='atelier-light'] .atlas-card__title,
+:root[data-aesthetic='atelier-light'] .atlas-node-row__title,
 :root[data-aesthetic='atelier-light'] .visitors-arch-inspector__title,
 :root[data-aesthetic='atelier-light'] .visitors-telemetry__topic,
 :root[data-aesthetic='atelier-light'] .visitors-metric__value,
@@ -556,6 +561,7 @@
 :root[data-aesthetic='synthwave'] .ops-panel,
 :root[data-aesthetic='synthwave'] .favorites-panel,
 :root[data-aesthetic='synthwave'] .history-panel,
+:root[data-aesthetic='synthwave'] .atlas-panel,
 :root[data-aesthetic='synthwave'] .about-card,
 :root[data-aesthetic='synthwave'] .visitors-telemetry,
 :root[data-aesthetic='synthwave'] .visitors-arch-inspector,
@@ -596,6 +602,7 @@
 :root[data-aesthetic='blueprint'] .ops-panel,
 :root[data-aesthetic='blueprint'] .favorites-panel,
 :root[data-aesthetic='blueprint'] .history-panel,
+:root[data-aesthetic='blueprint'] .atlas-panel,
 :root[data-aesthetic='blueprint'] .about-card,
 :root[data-aesthetic='blueprint'] .contact-card,
 :root[data-aesthetic='blueprint'] .visitors-telemetry,
@@ -636,6 +643,7 @@
 :root[data-aesthetic='bioluminescent'] .ops-panel,
 :root[data-aesthetic='bioluminescent'] .favorites-panel,
 :root[data-aesthetic='bioluminescent'] .history-panel,
+:root[data-aesthetic='bioluminescent'] .atlas-panel,
 :root[data-aesthetic='bioluminescent'] .about-card,
 :root[data-aesthetic='bioluminescent'] .contact-card,
 :root[data-aesthetic='bioluminescent'] .visitors-telemetry,
@@ -710,6 +718,7 @@
 :root[data-aesthetic='risograph'] .ops-panel,
 :root[data-aesthetic='risograph'] .favorites-panel,
 :root[data-aesthetic='risograph'] .history-panel,
+:root[data-aesthetic='risograph'] .atlas-panel,
 :root[data-aesthetic='risograph'] .about-card,
 :root[data-aesthetic='risograph'] .contact-card,
 :root[data-aesthetic='risograph'] .visitors-telemetry,
@@ -730,6 +739,9 @@
 :root[data-aesthetic='risograph'] .st-title,
 :root[data-aesthetic='risograph'] .about-card__title,
 :root[data-aesthetic='risograph'] .history-panel__title,
+:root[data-aesthetic='risograph'] .atlas-panel__title,
+:root[data-aesthetic='risograph'] .atlas-card__title,
+:root[data-aesthetic='risograph'] .atlas-node-row__title,
 :root[data-aesthetic='risograph'] .visitors-arch-inspector__title,
 :root[data-aesthetic='risograph'] .visitors-telemetry__topic,
 :root[data-aesthetic='risograph'] .visitors-metric__value,
@@ -1789,4 +1801,277 @@
   background: #e63946;
   border-color: #1d3557;
   color: #faf7ef;
+}
+
+/* ==========================================================================
+   Site Atlas HUD — Complete 8-Aesthetic Overrides (esp. Light & Risograph)
+   ========================================================================== */
+
+:root[data-aesthetic='monochrome-noir'] .atlas-panel {
+  background: rgba(10, 11, 14, 0.88);
+  border-color: rgba(226, 232, 240, 0.34);
+}
+
+:root[data-aesthetic='monochrome-noir'] .atlas-card,
+:root[data-aesthetic='monochrome-noir'] .atlas-node-row,
+:root[data-aesthetic='monochrome-noir'] .atlas-pill {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(226, 232, 240, 0.24);
+}
+
+:root[data-aesthetic='blueprint'] .atlas-card,
+:root[data-aesthetic='blueprint'] .atlas-node-row,
+:root[data-aesthetic='blueprint'] .atlas-pill,
+:root[data-aesthetic='blueprint'] .atlas-he-chip {
+  background: rgba(10, 37, 64, 0.72);
+  border-color: rgba(234, 246, 255, 0.36);
+  color: #eaf6ff;
+}
+
+:root[data-aesthetic='blueprint'] .atlas-tour-btn,
+:root[data-aesthetic='blueprint'] .atlas-btn--teleport {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: #eaf6ff;
+  color: #ffffff;
+}
+
+/* Drafting Light (atelier-light) — Crisp Archival Vellum Ink Contrast */
+:root[data-aesthetic='atelier-light'] .hud-icon-btn--atlas.is-current-atlas {
+  background: rgba(2, 132, 199, 0.16);
+  border-color: rgba(2, 132, 199, 0.78);
+  color: #0369a1;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.16);
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-panel__eyebrow,
+:root[data-aesthetic='atelier-light'] .atlas-doc-line dt,
+:root[data-aesthetic='atelier-light'] .atlas-card__details summary,
+:root[data-aesthetic='atelier-light'] .atlas-footer-link {
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-panel__badge {
+  background: rgba(2, 132, 199, 0.12);
+  border-color: rgba(2, 132, 199, 0.38);
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-tour-btn {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.16), rgba(109, 40, 217, 0.14));
+  border-color: rgba(2, 132, 199, 0.62);
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-tour-btn__spark {
+  color: #b45309;
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-pill,
+:root[data-aesthetic='atelier-light'] .atlas-he-chip,
+:root[data-aesthetic='atelier-light'] .atlas-step-btn,
+:root[data-aesthetic='atelier-light'] .atlas-btn--doc,
+:root[data-aesthetic='atelier-light'] .atlas-card__close,
+:root[data-aesthetic='atelier-light'] .atlas-card__edge-tag {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #1e293b;
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-pill.is-active,
+:root[data-aesthetic='atelier-light'] .atlas-he-chip.is-active {
+  background: rgba(2, 132, 199, 0.16);
+  border-color: rgba(2, 132, 199, 0.75);
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-card,
+:root[data-aesthetic='atelier-light'] .atlas-legend,
+:root[data-aesthetic='atelier-light'] .atlas-node-row {
+  background: rgba(241, 237, 229, 0.9);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-node-row--active {
+  background: rgba(217, 119, 6, 0.12);
+  border-color: rgba(180, 83, 9, 0.45);
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-node-row--planned,
+:root[data-aesthetic='atelier-light'] .atlas-node-row--backlog {
+  border-color: rgba(109, 40, 217, 0.36);
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-doc-line dd {
+  color: #1e293b;
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-hint,
+:root[data-aesthetic='atelier-light'] .atlas-card__phase,
+:root[data-aesthetic='atelier-light'] .atlas-node-row__sub,
+:root[data-aesthetic='atelier-light'] .atlas-step-pos,
+:root[data-aesthetic='atelier-light'] .atlas-card__details {
+  color: #475569;
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-node-row__tag {
+  background: rgba(15, 23, 42, 0.08);
+  color: #334155;
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-badge--shipped {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(4, 120, 87, 0.45);
+  color: #065f46;
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-badge--active {
+  background: rgba(217, 119, 6, 0.16);
+  border-color: rgba(180, 83, 9, 0.5);
+  color: #92400e;
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-badge--planned {
+  background: rgba(109, 40, 217, 0.14);
+  border-color: rgba(109, 40, 217, 0.44);
+  color: #5b21b6;
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-badge--backlog {
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.25);
+  color: #334155;
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-btn--teleport {
+  background: rgba(4, 120, 87, 0.16);
+  border-color: rgba(4, 120, 87, 0.65);
+  color: #064e3b;
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-btn--teleport:hover {
+  background: rgba(4, 120, 87, 0.26);
+  color: #022c22;
+}
+
+:root[data-aesthetic='atelier-light'] .atlas-future-note {
+  background: rgba(109, 40, 217, 0.1);
+  border-color: rgba(109, 40, 217, 0.4);
+  color: #5b21b6;
+}
+
+/* Risograph / E-Ink (risograph) — Crisp Newsprint, Indigo & Vermilion Ink */
+:root[data-aesthetic='risograph'] .hud-icon-btn--atlas {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .hud-icon-btn--atlas.is-current-atlas {
+  background: #e63946;
+  border-color: #1d3557;
+  color: #faf7ef;
+  box-shadow: 2px 2px 0 rgba(29, 53, 87, 0.35);
+}
+
+:root[data-aesthetic='risograph'] .atlas-panel {
+  backdrop-filter: none;
+  box-shadow: 4px 4px 0 rgba(29, 53, 87, 0.22);
+}
+
+:root[data-aesthetic='risograph'] .atlas-panel__eyebrow,
+:root[data-aesthetic='risograph'] .atlas-doc-line dt,
+:root[data-aesthetic='risograph'] .atlas-tour-btn__spark {
+  color: #c1121f;
+}
+
+:root[data-aesthetic='risograph'] .atlas-panel__badge,
+:root[data-aesthetic='risograph'] .atlas-node-row__tag,
+:root[data-aesthetic='risograph'] .atlas-badge {
+  background: #efeadd;
+  border: 1px solid #1d3557;
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .atlas-badge--active {
+  background: #e63946;
+  border-color: #1d3557;
+  color: #faf7ef;
+}
+
+:root[data-aesthetic='risograph'] .atlas-tour-btn {
+  background: #efeadd;
+  border: 1.5px solid #1d3557;
+  color: #1d3557;
+  box-shadow: 2px 2px 0 rgba(29, 53, 87, 0.24);
+}
+
+:root[data-aesthetic='risograph'] .atlas-tour-btn:hover {
+  background: #e63946;
+  color: #faf7ef;
+}
+
+:root[data-aesthetic='risograph'] .atlas-tour-btn:hover .atlas-tour-btn__spark {
+  color: #faf7ef;
+}
+
+:root[data-aesthetic='risograph'] .atlas-pill,
+:root[data-aesthetic='risograph'] .atlas-he-chip,
+:root[data-aesthetic='risograph'] .atlas-step-btn,
+:root[data-aesthetic='risograph'] .atlas-btn--doc,
+:root[data-aesthetic='risograph'] .atlas-card__close,
+:root[data-aesthetic='risograph'] .atlas-card__edge-tag {
+  background: #f5f1e6;
+  border: 1px solid rgba(29, 53, 87, 0.55);
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .atlas-pill.is-active,
+:root[data-aesthetic='risograph'] .atlas-he-chip.is-active {
+  background: #1d3557;
+  border-color: #1d3557;
+  color: #faf7ef;
+}
+
+:root[data-aesthetic='risograph'] .atlas-card,
+:root[data-aesthetic='risograph'] .atlas-legend,
+:root[data-aesthetic='risograph'] .atlas-node-row {
+  background: #efeadd;
+  border: 1px solid rgba(29, 53, 87, 0.5);
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .atlas-node-row--planned,
+:root[data-aesthetic='risograph'] .atlas-node-row--backlog {
+  border-style: dashed;
+}
+
+:root[data-aesthetic='risograph'] .atlas-doc-line dd,
+:root[data-aesthetic='risograph'] .atlas-card__details summary,
+:root[data-aesthetic='risograph'] .atlas-footer-link {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .atlas-hint,
+:root[data-aesthetic='risograph'] .atlas-card__phase,
+:root[data-aesthetic='risograph'] .atlas-node-row__sub,
+:root[data-aesthetic='risograph'] .atlas-step-pos,
+:root[data-aesthetic='risograph'] .atlas-card__details {
+  color: #334e68;
+}
+
+:root[data-aesthetic='risograph'] .atlas-btn--teleport {
+  background: #e63946;
+  border: 1.5px solid #1d3557;
+  color: #faf7ef;
+  box-shadow: 2px 2px 0 rgba(29, 53, 87, 0.25);
+}
+
+:root[data-aesthetic='risograph'] .atlas-btn--teleport:hover {
+  background: #1d3557;
+  color: #faf7ef;
+}
+
+:root[data-aesthetic='risograph'] .atlas-future-note {
+  background: #faf7ef;
+  border: 1.5px dashed #1d3557;
+  color: #1d3557;
 }

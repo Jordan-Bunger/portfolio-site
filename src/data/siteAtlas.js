@@ -1,0 +1,602 @@
+/**
+ * Unified 3D Site Atlas & Living Docs Manifest (Pure JS, zero DOM/WebGL deps)
+ *
+ * Single structured data source mirroring ROADMAP.md milestones, live scenes,
+ * canonical 1:1 deep-link URLs, and temporal status ('shipped' | 'active' | 'planned' | 'backlog'),
+ * grouped into semantic architecture hyperedges wrapped by PCA 3D ellipsoids.
+ */
+
+import { fitPCAEllipsoid } from '../math/hypergraphLayout3D.js';
+
+export const REPO_BLOB_BASE = 'https://github.com/Jordan-Bunger/portfolio-site/blob/main';
+
+export const ATLAS_STATUS_META = Object.freeze({
+  shipped: {
+    id: 'shipped',
+    label: 'Shipped',
+    badge: 'SHIPPED',
+    temporalBand: 'past',
+    accent: '#34d399',
+  },
+  active: {
+    id: 'active',
+    label: 'Active Sprint',
+    badge: 'ACTIVE SPRINT',
+    temporalBand: 'present',
+    accent: '#fbbf24',
+  },
+  planned: {
+    id: 'planned',
+    label: 'Planned',
+    badge: 'PLANNED',
+    temporalBand: 'future',
+    accent: '#c084fc',
+  },
+  backlog: {
+    id: 'backlog',
+    label: 'Backlog',
+    badge: 'CREATIVE BACKLOG',
+    temporalBand: 'future',
+    accent: '#94a3b8',
+  },
+});
+
+export const ATLAS_FILTER_MODES = Object.freeze([
+  { id: 'all', label: 'All' },
+  { id: 'shipped', label: 'Shipped' },
+  { id: 'active', label: 'Active' },
+  { id: 'future', label: 'Future' },
+]);
+
+export const ATLAS_TEMPORAL_BANDS = Object.freeze([
+  { id: 'past', label: 'PAST · SHIPPED', x: -2.05, accent: '#34d399' },
+  { id: 'present', label: 'PRESENT · ACTIVE', x: 0.48, accent: '#fbbf24' },
+  { id: 'future', label: 'FUTURE · ROADMAP', x: 2.42, accent: '#c084fc' },
+]);
+
+export const SITE_ATLAS_NODES = [
+  // =========================================================================
+  // PAST — SHIPPED SYSTEMS (Solid Luminous Polyhedra)
+  // =========================================================================
+  {
+    id: 'home-droste',
+    title: 'Home Hyperedges & Droste Self-Portal',
+    shortLabel: 'Home ∞',
+    status: 'shipped',
+    temporalBand: 'past',
+    phase: 'shipped',
+    phaseLabel: 'Shipped · Core 3D',
+    whatItDoes:
+      'Wraps live WebGL render-target portals in 3D PROJECTS & PROFILE hyperedges with an infinite Droste self-portal.',
+    howToInteract:
+      'Hover any portal to hear its harmonic pitch, click to enter, or dive into the recursive jordanbunger.info orb.',
+    deliverables: [
+      'Single-router EffectComposer pipeline owned by SceneManager.js',
+      'Live WebGLRenderTarget portals for About, Contact, Visitors & Hypergraphs',
+      'Recursive Droste fractal portal with preserve/reset loop origin toggle',
+    ],
+    canonicalQuery: '',
+    docUrl: `${REPO_BLOB_BASE}/ROADMAP.md#3d-portfolio-core--global-experience-systems`,
+    docLabel: 'ROADMAP · Core 3D',
+    sceneName: 'Home',
+    shape: 'tetrahedron',
+    accent: '#38bdf8',
+    position: [-3.02, 1.55, 0.36],
+    tags: ['home', 'droste', 'portal', 'hyperedge', 'threejs', 'webgl'],
+  },
+  {
+    id: 'about-profile',
+    title: 'About & Engineering Stack',
+    shortLabel: 'About',
+    status: 'shipped',
+    temporalBand: 'past',
+    phase: 'shipped',
+    phaseLabel: 'Shipped · P0.1',
+    whatItDoes:
+      'Presents Jordan Bunger’s career arc, Data & AI engineering stack, and creative systems on an orbital 3D sphere.',
+    howToInteract:
+      'Click any orbiting topic satellite or press ← / → to cycle experience, stack, creative engineering, and US relocation coordinates.',
+    deliverables: [
+      'Geographic latDeg/lonDeg orbital node rig ready for 3D GeoJSON globe upgrade',
+      'P0.1 aligned Remote · US Relocation (Priority: Seattle, Bay Area, Pittsburgh)',
+    ],
+    canonicalQuery: '?scene=about',
+    docUrl: `${REPO_BLOB_BASE}/README.md`,
+    docLabel: 'README.md',
+    sceneName: 'About',
+    shape: 'box',
+    accent: '#ec4899',
+    position: [-2.28, 2.08, -0.46],
+    tags: ['about', 'career', 'stack', 'resume', 'coordinates'],
+  },
+  {
+    id: 'contact-channels',
+    title: 'Contact & Direct Channels',
+    shortLabel: 'Contact',
+    status: 'shipped',
+    temporalBand: 'past',
+    phase: 'shipped',
+    phaseLabel: 'Shipped · P0.1',
+    whatItDoes:
+      'Provides a 3D icosahedral beacon with direct LinkedIn, GitHub, email, and availability telemetry.',
+    howToInteract:
+      'Orbit the luminous beacon or click any channel card to copy email or jump directly to GitHub and LinkedIn.',
+    deliverables: [
+      'Direct verified channels + 1-click email copy action',
+      'Aligned Remote & US relocation availability across ContactHUD & AboutHUD',
+    ],
+    canonicalQuery: '?scene=contact',
+    docUrl: `${REPO_BLOB_BASE}/ROADMAP.md#2-present--active-sprint-p0-launch-hygiene`,
+    docLabel: 'ROADMAP · P0',
+    sceneName: 'Contact',
+    shape: 'icosahedron',
+    accent: '#818cf8',
+    position: [-1.22, 2.12, 0.28],
+    tags: ['contact', 'email', 'linkedin', 'github', 'hire'],
+  },
+  {
+    id: 'ppr-command-nav',
+    title: '⌘K Navigator, Hypergraph PPR & Global Chrome',
+    shortLabel: '⌘K · Chrome',
+    status: 'shipped',
+    temporalBand: 'past',
+    phase: 'shipped',
+    phaseLabel: 'Shipped · P0.4–P0.5 & P1.3–P1.4',
+    whatItDoes:
+      'Unites ⌘K Live/Symbolic/BYOK command piloting, Hypergraph PPR 3D signposts, 8 aesthetics, Spacetime controls, Achievements & History.',
+    howToInteract:
+      'Press ⌘K to pilot scenes or inspect SQL tool traces, press [V] for 8 aesthetics, [T] for Spacetime, or use the 3D bottom NavDock.',
+    deliverables: [
+      'Zhou–Huang–Schölkopf Hypergraph PPR 3D signposts blended with crowd telemetry',
+      '8 live aesthetics (including Drafting Light & Risograph) + Spacetime time/camera controls',
+      'P0.4 Mobile & Touch QA + P0.5 Progressive-Disclosure collapse pass',
+      'P1.3–P1.4 Zero-key Live Agent mode, offline fallback & SQL transparency pills',
+    ],
+    canonicalQuery: '?scene=history',
+    docUrl: `${REPO_BLOB_BASE}/ROADMAP.md#2-present--active-sprint-p0-launch-hygiene`,
+    docLabel: 'ROADMAP · Chrome & ⌘K',
+    sceneName: 'History',
+    shape: 'octahedron',
+    accent: '#a78bfa',
+    position: [-1.62, 1.05, 0.72],
+    tags: ['command', 'ppr', 'aesthetics', 'spacetime', 'history', 'achievements', 'mobile'],
+  },
+  {
+    id: 'visitors-pipeline',
+    title: 'Live Clickstream Pipeline & 3D Arch (7V · 5E)',
+    shortLabel: 'Visitors 7V·5E',
+    status: 'shipped',
+    temporalBand: 'past',
+    phase: 'shipped',
+    phaseLabel: 'Shipped · P0.2',
+    whatItDoes:
+      'Streams zero-PII navigation arcs live through FastAPI (slowapi 30/min), Confluent Kafka, Cloud Scheduler, Cloud Run Job, Firestore & BigQuery.',
+    howToInteract:
+      'Watch real-time gold/cyan navigation arcs or toggle "3D Architecture" inside Visitors to inspect all 7 pipeline nodes and 5 hyperedges.',
+    deliverables: [
+      'Scale-to-zero $0/mo idle GCP + Confluent Cloud Kafka (3 partitions) pipeline',
+      'Per-IP slowapi rate limiting (30/min via X-Forwarded-For) + zero-PII Pydantic v2',
+      'P0.2 Dedicated Cloud Scheduler 3D vertex + emerald Scheduled Trigger hyperedge',
+    ],
+    canonicalQuery: '?scene=visitors',
+    docUrl: `${REPO_BLOB_BASE}/backend/README.md`,
+    docLabel: 'Backend Runbook ↗',
+    sceneName: 'Visitors',
+    shape: 'dodecahedron',
+    accent: '#22d3ee',
+    position: [-1.96, 0.16, -0.58],
+    tags: ['visitors', 'kafka', 'cloud run', 'scheduler', 'firestore', 'streaming', 'pipeline'],
+  },
+  {
+    id: 'bigquery-sql',
+    title: 'BigQuery Analytics SQL Showcase',
+    shortLabel: 'BigQuery SQL',
+    status: 'shipped',
+    temporalBand: 'past',
+    phase: 'shipped',
+    phaseLabel: 'Shipped · Data Eng',
+    whatItDoes:
+      'Demonstrates production Standard SQL for 30-min sessionization, transition funnels, 7-day rolling active sessions, and Kafka offset skew checks.',
+    howToInteract:
+      'Open the SQL runbook directly or ask the ⌘K Live Agent to summarize live BigQuery clickstream metrics with read-only AST-guarded SQL.',
+    deliverables: [
+      '4 production Standard SQL queries with partition pruning & clustering',
+      'sqlglot AST guardrail validator (SELECT/CTE-only, partition filter, 50 MB billed cap)',
+    ],
+    canonicalQuery: '?scene=visitors',
+    docUrl: `${REPO_BLOB_BASE}/backend/sql/analytics_queries.sql`,
+    docLabel: 'analytics_queries.sql ↗',
+    sceneName: 'Visitors',
+    shape: 'cylinder',
+    accent: '#f97316',
+    position: [-0.84, 0.42, -0.96],
+    tags: ['bigquery', 'sql', 'analytics', 'sessionization', 'partition', 'sqlglot'],
+  },
+  {
+    id: 'hypergraph-encyclopedia',
+    title: 'T₀ Hypergraph Encyclopedia & 3D Witnesses',
+    shortLabel: 'Encyclopedia',
+    status: 'shipped',
+    temporalBand: 'past',
+    phase: 'shipped',
+    phaseLabel: 'Shipped · Workbench',
+    whatItDoes:
+      'Computes exact combinatorial invariants (ν, τ, ν*=τ*, Kőnig, Helly, GYO, VC-dim, |Aut(H)|, Nerve β) with live 3D witness highlighting and DB upload.',
+    howToInteract:
+      'Click 3D spheres to audition canonical audio, toggle Dual H* comparison, illuminate invariant witnesses, or drop a CSV/JSON database.',
+    deliverables: [
+      '34 T₀ catalog hypergraphs + exact LP duality & automorphism orbit solvers',
+      'Side-by-side Dual H* comparison, Hypergraph Puzzle mode & Research Interop export',
+      '1:1 canonical URL deep-linking (?scene=hypergraphs&id=...&witness=...)',
+    ],
+    canonicalQuery: '?scene=hypergraphs&id=e3-03&witness=tau',
+    docUrl: `${REPO_BLOB_BASE}/ROADMAP.md#full-3d-hypergraph-researcher-workbench-13-live-scenes`,
+    docLabel: 'ROADMAP · Workbench',
+    sceneName: 'Hypergraphs',
+    shape: 'dodecahedron',
+    accent: '#ff2a5f',
+    position: [-2.96, -0.56, 0.28],
+    tags: ['hypergraphs', 'encyclopedia', 'invariants', 'witness', 'helly', 'konig', 'dual'],
+  },
+  {
+    id: 'conjectures-hunter',
+    title: 'Conjectures Lab & Counterexample Hunter',
+    shortLabel: 'Conjectures',
+    status: 'shipped',
+    temporalBand: 'past',
+    phase: 'shipped',
+    phaseLabel: 'Shipped · Workbench',
+    whatItDoes:
+      'Tests open combinatorial conjectures (Frankl, Ryser, Property B, Sunflowers, Reconstruction twin-decks) with an evolutionary Counterexample Hunter.',
+    howToInteract:
+      'Switch conjecture tabs, inspect Fano F₇ / Pasch / K₄⁽³⁾ twin-decks in 3D, or launch the autonomous Counterexample Hunter from ⌘K.',
+    deliverables: [
+      'Live union-closure gauge for Frankl (1979) vs Gilmer / 0.38234 / 0.50 bounds',
+      'Side-by-side non-reconstructible K₄⁽³⁾ twin-deck verifier & evolutionary Hunter',
+    ],
+    canonicalQuery: '?scene=conjectures&conjecture=frankl&preset=bench-fano',
+    docUrl: `${REPO_BLOB_BASE}/ROADMAP.md#full-3d-hypergraph-researcher-workbench-13-live-scenes`,
+    docLabel: 'ROADMAP · Conjectures',
+    sceneName: 'Conjectures',
+    shape: 'icosahedron',
+    accent: '#fbbf24',
+    position: [-2.22, -1.56, 0.56],
+    tags: ['conjectures', 'frankl', 'ryser', 'fano', 'reconstruction', 'hunter'],
+  },
+  {
+    id: 'visual-proofs',
+    title: 'Visual Proofs Atlas & Formal Glossary',
+    shortLabel: 'Visual Proofs',
+    status: 'shipped',
+    temporalBand: 'past',
+    phase: 'shipped',
+    phaseLabel: 'Shipped · Workbench',
+    whatItDoes:
+      'Animates step-by-step 3D theorems (Berge–Gilmore duality, LP Sandwich & Kőnig Gap, GYO Database Acyclicity) with cross-linked glossary jumps.',
+    howToInteract:
+      'Step forward/back through 3D proof stages, toggle cyclic vs. acyclic GYO join reduction, or jump from glossary terms straight to live witnesses.',
+    deliverables: [
+      'Animated 3D walkthroughs for Berge–Gilmore, LP Sandwich (Fano F₇) & GYO Joins',
+      'Cross-linked formal combinatorial glossary with direct deep-link jumps',
+    ],
+    canonicalQuery: '?scene=proofs&proof=berge-gilmore&step=1',
+    docUrl: `${REPO_BLOB_BASE}/ROADMAP.md#full-3d-hypergraph-researcher-workbench-13-live-scenes`,
+    docLabel: 'ROADMAP · Proofs',
+    sceneName: 'VisualProofs',
+    shape: 'octahedron',
+    accent: '#c084fc',
+    position: [-1.14, -1.36, 0.34],
+    tags: ['proofs', 'berge', 'gilmore', 'lp', 'gyo', 'theorem', 'glossary'],
+  },
+  {
+    id: 'sieve-cube-ops',
+    title: 'Boolean Sieve, n=4 Slices, Cube & Ops',
+    shortLabel: 'Sieve · Cube · Ops',
+    status: 'shipped',
+    temporalBand: 'past',
+    phase: 'shipped',
+    phaseLabel: 'Shipped · Workbench',
+    whatItDoes:
+      'Spawns custom 3D property lattices from zero-eval Boolean queries, bounded n=4 non-Kőnig slices, the 3D (D/O/S) Relation Cube, and algebra ops.',
+    howToInteract:
+      'Run queries like "NOT Helly AND |Aut(H)| >= 6", toggle 2-ary/3-ary Nerve overlays, or combine hypergraphs via Direct Sum, Tensor & Tr(H).',
+    deliverables: [
+      'Zero-eval Boolean Query Sieve + on-demand bounded n=4 T₀ non-Kőnig slices',
+      '3D (D/O/S) Relation Cube, Combinatorial Operations & Quasicrystal Vault',
+    ],
+    canonicalQuery: '?scene=gallery&query=%7CAut%28H%29%7C+%3E%3D+6',
+    docUrl: `${REPO_BLOB_BASE}/ROADMAP.md#full-3d-hypergraph-researcher-workbench-13-live-scenes`,
+    docLabel: 'ROADMAP · Sieve & Ops',
+    sceneName: 'PropertyGallery',
+    shape: 'torus',
+    accent: '#00b4ff',
+    position: [-2.56, -1.24, -0.78],
+    tags: ['sieve', 'boolean', 'cube', 'ops', 'n4', 'gallery', 'relation', 'transversal'],
+  },
+  {
+    id: 'acoustic-loom',
+    title: 'Acoustic Loom & Lissajous / Random Audio',
+    shortLabel: 'Acoustic Loom',
+    status: 'shipped',
+    temporalBand: 'past',
+    phase: 'shipped',
+    phaseLabel: 'Shipped · Web Audio',
+    whatItDoes:
+      'Proves time–pitch transposition duality (M ↔ Mᵀ) geometrically in 3D and synthesizes stochastic, tempo-curve, and Lissajous hypergraph rhythms.',
+    howToInteract:
+      'Rotate the Acoustic Loom 90° to hear M transpose into Mᵀ, or open Encyclopedia Sound/Random drawers to sample Poisson/Zipf & Lissajous rhythms.',
+    deliverables: [
+      '90° geometric time–pitch duality proof in SoundProofScene.js',
+      'Discrete N distributions (Poisson, Zipf, Binomial, Geometric) + Lissajous phase curves',
+    ],
+    canonicalQuery: '?scene=soundproof',
+    docUrl: `${REPO_BLOB_BASE}/ROADMAP.md#full-3d-hypergraph-researcher-workbench-13-live-scenes`,
+    docLabel: 'ROADMAP · Acoustics',
+    sceneName: 'SoundProof',
+    shape: 'cylinder',
+    accent: '#34d399',
+    position: [-0.82, -0.44, 0.92],
+    tags: ['audio', 'soundproof', 'loom', 'lissajous', 'random', 'webaudio', 'duality'],
+  },
+
+  // =========================================================================
+  // PRESENT — ACTIVE SPRINT (Pulsing Highlight Beacons)
+  // =========================================================================
+  {
+    id: 'p1-cloud-run-cutover',
+    title: 'P1.5: Cloud Run Gemini /chat & BigQuery Cutover',
+    shortLabel: 'P1.5 Live AI Cutover',
+    status: 'active',
+    temporalBand: 'present',
+    phase: 'p1',
+    phaseLabel: 'Active Sprint · P1.5',
+    whatItDoes:
+      'Deploys the built FastAPI Gemini + read-only BigQuery Text-to-SQL agent to scale-to-zero Cloud Run and flips VITE_AGENT_API_URL in CI.',
+    howToInteract:
+      'Press ⌘K to preview the Live Agent UI, starter prompts & offline Local Symbolic fallback, or inspect backend/agent/ and sql_guardrails.py.',
+    deliverables: [
+      'P1.1–P1.4 built & verified locally (FastAPI /chat, sqlglot guardrails, SQL transparency pills)',
+      'Active P1.5: provision portfolio-agent-sa, Secret Manager key & Cloud Run deploy (--min-instances=0)',
+    ],
+    canonicalQuery: '?scene=visitors',
+    docUrl: `${REPO_BLOB_BASE}/backend/agent/main.py`,
+    docLabel: 'backend/agent/main.py ↗',
+    sceneName: 'Visitors',
+    shape: 'octahedron',
+    accent: '#fbbf24',
+    position: [0.34, 0.92, 0.18],
+    tags: ['p1', 'gemini', 'cloud run', 'bigquery', 'agent', 'sql', 'active'],
+  },
+  {
+    id: 'p2-full-architecture',
+    title: 'P2.4: Full-Site 3D Systems Architecture & Home Evolution',
+    shortLabel: 'P2.4 Full 3D Arch',
+    status: 'active',
+    temporalBand: 'present',
+    phase: 'p2',
+    phaseLabel: 'Active Sprint · P2.4',
+    whatItDoes:
+      'Expands the embedded 3D architecture view to unite Kafka/BigQuery streaming with the Cloud Run Gemini AI agent and adds a Home "View Architecture" entry.',
+    howToInteract:
+      'Teleport to Visitors to inspect the current 7V · 5E pipeline hypergraph, or explore this 3D Site Atlas (P2.1–P2.3 shipped!).',
+    deliverables: [
+      'P2.1–P2.3 Shipped: Unified siteAtlas.js manifest, SiteAtlasScene & 1-click Teleport Live',
+      'Active P2.4: Full-platform 3D systems topology + Home Droste "View Architecture" entry',
+    ],
+    canonicalQuery: '?scene=visitors',
+    docUrl: `${REPO_BLOB_BASE}/ROADMAP.md#p2--interactive-3d-site-atlas-full-site-architecture--living-docs`,
+    docLabel: 'ROADMAP · P2 Plan',
+    sceneName: 'Visitors',
+    shape: 'dodecahedron',
+    accent: '#22d3ee',
+    position: [0.64, -0.36, -0.26],
+    tags: ['p2', 'architecture', 'atlas', 'hypergraph', 'home', 'active'],
+  },
+
+  // =========================================================================
+  // FUTURE — PLANNED & CREATIVE BACKLOG (Translucent Wireframe Ghost Nodes)
+  // =========================================================================
+  {
+    id: 'p3-ambient-soundtrack',
+    title: 'P3: Hypergraph-Aligned Ambient Soundtrack',
+    shortLabel: 'P3 Ambient Synth',
+    status: 'planned',
+    temporalBand: 'future',
+    phase: 'p3',
+    phaseLabel: 'Planned · P3',
+    whatItDoes:
+      'Adds an opt-in procedural ambient soundscape whose harmonic voicings drift with NAV_HYPEREDGES membership and auto-duck around foreground math audio.',
+    howToInteract:
+      'Planned next (4 × 1 hr slices): independent Soundtrack toggle, NAV_HYPEREDGES harmony crossfades, smart auto-ducking & 3D controls.',
+    deliverables: [
+      'P3.1 Independent procedural ambient engine sharing gesture-unlocked AudioContext',
+      'P3.2 Scene-adaptive harmony mapped to NAV_HYPEREDGES thematic trails',
+      'P3.3 Smart auto-ducking via hypergraphAudio.subscribeState + P3.4 3D controls',
+    ],
+    canonicalQuery: null,
+    docUrl: `${REPO_BLOB_BASE}/ROADMAP.md#p3--global-hypergraph-aligned-ambient-soundtrack`,
+    docLabel: 'ROADMAP · P3 Plan',
+    sceneName: null,
+    shape: 'torus',
+    accent: '#c084fc',
+    position: [1.94, -0.96, 0.78],
+    tags: ['p3', 'soundtrack', 'ambient', 'audio', 'ducking', 'planned'],
+  },
+  {
+    id: 'backlog-geojson-globe',
+    title: '3D GeoJSON Globe & Career Timeline',
+    shortLabel: 'GeoJSON Globe',
+    status: 'backlog',
+    temporalBand: 'future',
+    phase: 'backlog',
+    phaseLabel: 'Creative Backlog',
+    whatItDoes:
+      'Evolves AboutScene’s wireframe sphere into a stylized 3D GeoJSON globe with animated great-circle arcs (Bellingham → Bozeman → Berlin → Pittsburgh).',
+    howToInteract:
+      'Teleport to current AboutScene to see the latDeg/lonDeg orbital scaffold already powering the future globe upgrade.',
+    deliverables: [
+      'Stylized 3D GeoJSON continents mapped onto AboutScene’s existing lat/lon coordinates',
+      'Animated great-circle journey arcs & interactive career timeline scrubber',
+    ],
+    canonicalQuery: '?scene=about',
+    docUrl: `${REPO_BLOB_BASE}/ROADMAP.md#4-creative-backlog-23-hrday-deep-dive-tier`,
+    docLabel: 'ROADMAP · Backlog',
+    sceneName: 'About',
+    shape: 'icosahedron',
+    accent: '#fb7185',
+    position: [2.26, 1.48, -0.36],
+    tags: ['backlog', 'globe', 'geojson', 'about', 'timeline', 'creative'],
+  },
+  {
+    id: 'backlog-creative-lab',
+    title: 'Creative Showcase (PDF / Blender / WGSL) & 3D Micro-Game',
+    shortLabel: 'Creative Lab & Game',
+    status: 'backlog',
+    temporalBand: 'future',
+    phase: 'backlog',
+    phaseLabel: 'Creative Backlog',
+    whatItDoes:
+      'Showcases nonlinear playable PDF engines, YAML-driven procedural Blender pipelines, WebGPU/WGSL shaders, and a replayable 3D hypergraph micro-game.',
+    howToInteract:
+      'Scheduled in the 2–3 hr/day deep-dive tier — inspect the roadmap spec for upcoming shader, PDF engine, and arcade milestones.',
+    deliverables: [
+      'Interactive showcase nodes for ReportLab/PyMuPDF/Acrobat JS playable PDFs & Blender YAML',
+      'Live WebGPU / WGSL shader experiments + timed 3D portal-chaining micro-game',
+    ],
+    canonicalQuery: null,
+    docUrl: `${REPO_BLOB_BASE}/ROADMAP.md#4-creative-backlog-23-hrday-deep-dive-tier`,
+    docLabel: 'ROADMAP · Backlog',
+    sceneName: null,
+    shape: 'tetrahedron',
+    accent: '#94a3b8',
+    position: [3.04, 0.26, 0.34],
+    tags: ['backlog', 'pdf', 'blender', 'wgsl', 'webgpu', 'game', 'creative'],
+  },
+];
+
+export const SITE_ATLAS_HYPEREDGES = [
+  {
+    id: 'he-portfolio-core',
+    name: '3D Portfolio Core & Chrome',
+    shortName: 'Core 3D',
+    colorHex: 0x38bdf8,
+    accent: '#38bdf8',
+    members: ['home-droste', 'about-profile', 'contact-channels', 'ppr-command-nav'],
+  },
+  {
+    id: 'he-data-ai',
+    name: 'Streaming Data & AI Platform',
+    shortName: 'Data & AI',
+    colorHex: 0x22d3ee,
+    accent: '#22d3ee',
+    members: [
+      'visitors-pipeline',
+      'bigquery-sql',
+      'ppr-command-nav',
+      'p1-cloud-run-cutover',
+      'p2-full-architecture',
+    ],
+  },
+  {
+    id: 'he-workbench',
+    name: 'Hypergraph Researcher Workbench',
+    shortName: 'Workbench',
+    colorHex: 0xff2a5f,
+    accent: '#ff2a5f',
+    members: [
+      'hypergraph-encyclopedia',
+      'conjectures-hunter',
+      'visual-proofs',
+      'sieve-cube-ops',
+    ],
+  },
+  {
+    id: 'he-audio',
+    name: 'Generative & Adaptive Audio',
+    shortName: 'Audio',
+    colorHex: 0xc084fc,
+    accent: '#c084fc',
+    members: ['acoustic-loom', 'p3-ambient-soundtrack'],
+  },
+  {
+    id: 'he-creative',
+    name: 'Creative Engineering Frontier',
+    shortName: 'Creative',
+    colorHex: 0xfbbf24,
+    accent: '#fbbf24',
+    members: ['p2-full-architecture', 'backlog-geojson-globe', 'backlog-creative-lab'],
+  },
+];
+
+const NODE_BY_ID = new Map(SITE_ATLAS_NODES.map((n) => [n.id, n]));
+const HYPEREDGE_BY_ID = new Map(SITE_ATLAS_HYPEREDGES.map((he) => [he.id, he]));
+
+export function normalizeAtlasFilter(filterId) {
+  const clean = String(filterId || '').toLowerCase().trim();
+  if (clean === 'shipped' || clean === 'active' || clean === 'future') return clean;
+  return 'all';
+}
+
+export function nodeMatchesAtlasFilter(node, filterId = 'all') {
+  if (!node) return false;
+  const f = normalizeAtlasFilter(filterId);
+  if (f === 'all') return true;
+  if (f === 'shipped') return node.status === 'shipped';
+  if (f === 'active') return node.status === 'active';
+  if (f === 'future') return node.status === 'planned' || node.status === 'backlog';
+  return true;
+}
+
+export function filterAtlasNodes(filterId = 'all') {
+  return SITE_ATLAS_NODES.filter((node) => nodeMatchesAtlasFilter(node, filterId));
+}
+
+export function getAtlasNodeById(id) {
+  if (!id) return null;
+  return NODE_BY_ID.get(String(id)) || null;
+}
+
+export function getAtlasHyperedgeById(id) {
+  if (!id) return null;
+  return HYPEREDGE_BY_ID.get(String(id)) || null;
+}
+
+export function getAtlasHyperedgesForNode(nodeId) {
+  return SITE_ATLAS_HYPEREDGES.filter((he) => he.members.includes(nodeId));
+}
+
+export function getAtlasStats() {
+  const shipped = SITE_ATLAS_NODES.filter((n) => n.status === 'shipped').length;
+  const active = SITE_ATLAS_NODES.filter((n) => n.status === 'active').length;
+  const planned = SITE_ATLAS_NODES.filter((n) => n.status === 'planned').length;
+  const backlog = SITE_ATLAS_NODES.filter((n) => n.status === 'backlog').length;
+  return {
+    all: SITE_ATLAS_NODES.length,
+    shipped,
+    active,
+    planned,
+    backlog,
+    future: planned + backlog,
+    hyperedges: SITE_ATLAS_HYPEREDGES.length,
+  };
+}
+
+/**
+ * Computes PCA-oriented 3D ellipsoid envelopes for every semantic hyperedge
+ * using the portfolio's existing fitPCAEllipsoid primitive.
+ */
+export function computeAtlasHyperedgeEnvelopes(padding = 0.62) {
+  return SITE_ATLAS_HYPEREDGES.map((he, idx) => {
+    const pts = he.members
+      .map((id) => NODE_BY_ID.get(id)?.position)
+      .filter((p) => Array.isArray(p) && p.length === 3);
+    const shape = fitPCAEllipsoid(pts, idx, padding);
+    return {
+      ...he,
+      shape: {
+        ...shape,
+        colorHex: he.colorHex,
+      },
+    };
+  });
+}

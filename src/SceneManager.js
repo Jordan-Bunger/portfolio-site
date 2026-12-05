@@ -126,6 +126,14 @@ const SCENE_METADATA = {
     description: '',
     accent: '#a78bfa',
   },
+  SiteAtlas: {
+    eyebrow: '00 // SITE ATLAS',
+    title: 'SITE ATLAS',
+    subtitle: 'Interactive 3D map of shipped systems, active sprint & roadmap',
+    subtitleMono: false,
+    description: 'Click any 3D node to inspect docs & teleport live · Filter by Past, Present & Future',
+    accent: '#38bdf8',
+  },
 };
 
 export class SceneManager {
@@ -133,6 +141,7 @@ export class SceneManager {
     this.canvas = canvas;
     this.homeScene = null;
     this.historyScene = null;
+    this.atlasScene = null;
     this.sceneRegistry = {};
     this._crowdTransitions = new Map(); // Map<fromScene, Map<toScene, count>>
 
@@ -245,6 +254,7 @@ export class SceneManager {
     this._initAudioToggle();
     this._initHomeButton();
     this._initCommandNavButton();
+    this._initAtlasButton();
     this._initMobileMoreMenu();
 
     // Raycasting & Pointer Setup (start off-screen so center mesh isn't pre-hovered on load)
@@ -306,6 +316,37 @@ export class SceneManager {
 
   setHomeScene(homeScene) {
     this.homeScene = homeScene;
+  }
+
+  setAtlasScene(atlasScene) {
+    this.atlasScene = atlasScene;
+  }
+
+  openAtlasScene() {
+    if (!this.atlasScene) return;
+    if (this.activeScene === this.atlasScene) {
+      if (navigationHistory.canGoBack()) {
+        this.goBack();
+      } else if (this.homeScene) {
+        this._navigateTo(this.homeScene);
+      }
+      return;
+    }
+    this._navigateTo(this.atlasScene);
+  }
+
+  _initAtlasButton() {
+    this.atlasBtn = document.getElementById('atlas-toggle');
+    if (!this.atlasBtn) return;
+    this.atlasBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      audioEngine.unlock();
+      this._setMoreMenuOpen(false);
+      this.spacetimeHUD?.setOpen(false);
+      this.aestheticPicker?.setOpen(false);
+      this.achievementsHUD?.setOpen(false);
+      this.openAtlasScene();
+    });
   }
 
   _initHomeButton() {
@@ -597,12 +638,19 @@ export class SceneManager {
     // Emit local user navigation into the clickstream (contract untouched)
     visitorStream.recordLocalEvent(fromSceneName, toSceneName);
 
-    // Update Home icon state & record scene visit for Achievements
+    // Update Home & Atlas icon states & record scene visit for Achievements
     if (this.homeBtn) {
       const isHome = toSceneName === 'Home';
       this.homeBtn.classList.toggle('is-current-home', isHome);
       if (isHome) this.homeBtn.setAttribute('aria-current', 'page');
       else this.homeBtn.removeAttribute('aria-current');
+    }
+    if (this.atlasBtn) {
+      const isAtlas = toSceneName === 'SiteAtlas';
+      this.atlasBtn.classList.toggle('is-current-atlas', isAtlas);
+      this.atlasBtn.setAttribute('aria-pressed', String(isAtlas));
+      if (isAtlas) this.atlasBtn.setAttribute('aria-current', 'page');
+      else this.atlasBtn.removeAttribute('aria-current');
     }
     achievements.recordSceneVisit(toSceneName);
     this.refreshSpatialPrompts();
@@ -688,6 +736,16 @@ export class SceneManager {
     if (event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'h') {
       event.preventDefault();
       this.goHome();
+      return;
+    }
+
+    if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      this.spacetimeHUD?.setOpen(false);
+      this.aestheticPicker?.setOpen(false);
+      this.achievementsHUD?.setOpen(false);
+      this._setMoreMenuOpen(false);
+      this.openAtlasScene();
       return;
     }
 

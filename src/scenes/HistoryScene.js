@@ -34,6 +34,8 @@ function createScenePolyhedron(sceneName) {
       return new THREE.BoxGeometry(0.4, 0.4, 0.4);
     case 'PropertyGallery':
       return new THREE.TorusGeometry(0.24, 0.08, 8, 16);
+    case 'SiteAtlas':
+      return new THREE.IcosahedronGeometry(0.29, 0);
     default:
       return new THREE.OctahedronGeometry(0.26, 0);
   }

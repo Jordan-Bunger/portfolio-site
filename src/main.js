@@ -14,6 +14,7 @@ import { ConjecturesScene } from './scenes/ConjecturesScene.js';
 import { VisualProofsScene } from './scenes/VisualProofsScene.js';
 import { FavoritesScene } from './scenes/FavoritesScene.js';
 import { HistoryScene } from './scenes/HistoryScene.js';
+import { SiteAtlasScene } from './scenes/SiteAtlasScene.js';
 import { visitorStream } from './services/visitorStream.js';
 import { navigationHistory } from './services/navigationHistory.js';
 import {
@@ -49,6 +50,7 @@ const conjecturesScene = new ConjecturesScene(width, height);
 const visualProofsScene = new VisualProofsScene(width, height);
 const favoritesScene = new FavoritesScene(width, height);
 const historyScene = new HistoryScene(width, height);
+const siteAtlasScene = new SiteAtlasScene(width, height);
 
 const homeScene = new HomeCube(
   width,
@@ -72,6 +74,7 @@ conjecturesScene.sceneName = 'Conjectures';
 visualProofsScene.sceneName = 'VisualProofs';
 favoritesScene.sceneName = 'Favorites';
 historyScene.sceneName = 'History';
+siteAtlasScene.sceneName = 'SiteAtlas';
 homeScene.sceneName = 'Home';
 
 // Parent Home references
@@ -87,6 +90,7 @@ conjecturesScene.parentScene = homeScene;
 visualProofsScene.parentScene = homeScene;
 favoritesScene.parentScene = homeScene;
 historyScene.parentScene = homeScene;
+siteAtlasScene.parentScene = homeScene;
 
 // Bidirectional links across the Hypergraph Suite & Researcher Workbench
 const navigate = (targetScene) => sceneManager.navigateTo(targetScene);
@@ -149,6 +153,7 @@ favoritesScene.onNavigate = navigate;
 
 sceneManager.setHomeScene(homeScene);
 sceneManager.setHistoryScene(historyScene);
+sceneManager.setAtlasScene(siteAtlasScene);
 homeScene.onNavigate = navigate;
 
 // Infinite Droste fractal self-portal completion hook (honors 'preserve' vs 'reset' loop origin mode!)
@@ -174,11 +179,22 @@ const allScenes = [
   visualProofsScene,
   favoritesScene,
   historyScene,
+  siteAtlasScene,
 ];
 allScenes.forEach((s) => sceneManager.registerScene(s));
 
 const sceneRegistry = Object.fromEntries(allScenes.map((s) => [s.sceneName, s]));
 sceneManager.setSceneRegistry(sceneRegistry);
+
+siteAtlasScene.onNavigate = navigate;
+siteAtlasScene.onTeleportQuery = (query) => {
+  const target = query ? resolveInitialDeepLink(query, sceneRegistry) : homeScene;
+  if (target) sceneManager.navigateTo(target);
+};
+siteAtlasScene.onStartTour = () => tourAgent.startTour('hiring-manager');
+siteAtlasScene.onCameraFocus = (pos, look, dur) =>
+  sceneManager.spacetime.focusCamera(pos, look, dur);
+bindSnapshotSync(siteAtlasScene);
 
 // Bind deterministic agentic tool-calling runtime & autonomous Persona Tour / Hunter agent
 tourAgent.bind({ sceneManager, sceneRegistry });

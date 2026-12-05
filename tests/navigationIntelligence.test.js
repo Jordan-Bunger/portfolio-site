@@ -146,6 +146,8 @@ test('LocalSymbolicAgent compiles diverse natural-language prompts into exact to
     { input: 'hunt non-2-colorable hypergraph', expectedTool: 'hunt_counterexample', matchArg: 'non-2-colorable' },
     { input: 'berge gilmore duality proof', expectedTool: 'navigate', matchArg: 'berge-gilmore' },
     { input: 'live kafka visitor stream', expectedTool: 'navigate', matchArg: 'visitors' },
+    { input: 'open 3d site atlas', expectedTool: 'navigate', matchArg: '?scene=atlas' },
+    { input: 'show future roadmap', expectedTool: 'navigate', matchArg: '?scene=atlas&filter=future' },
   ];
 
   for (const c of cases) {

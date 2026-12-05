@@ -62,6 +62,8 @@ canvas.webgl {
 .soundproof-panel,
 .favorites-list,
 .history-panel__list,
+.atlas-panel__body,
+.atlas-node-list,
 .spacetime-drawer,
 .aesthetic-popover,
 .ach-list,
@@ -183,6 +185,18 @@ canvas.webgl {
 .hud-icon-btn--cmd {
   border-color: rgba(56, 189, 248, 0.36);
   color: #7dd3fc;
+}
+
+.hud-icon-btn--atlas {
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #cbd5e1;
+}
+
+.hud-icon-btn--atlas.is-current-atlas {
+  color: #e0f2fe;
+  border-color: rgba(56, 189, 248, 0.85);
+  background: rgba(56, 189, 248, 0.22);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.28);
 }
 
 .hud-controls__divider {
@@ -588,13 +602,16 @@ canvas.webgl {
   }
 
   .hud-identity {
-    max-width: calc(100vw - 220px);
+    max-width: calc(100vw - 242px);
     min-width: 0;
   }
 
   .hud-eyebrow {
     font-size: 0.62rem;
     letter-spacing: 0.12em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .hud-title {
@@ -651,14 +668,29 @@ canvas.webgl {
   }
 
   .hud-icon-btn {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     border-radius: 9px;
   }
 
   .hud-icon-btn svg {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
+  }
+
+  @media (max-width: 420px) {
+    .hud-identity {
+      max-width: calc(100vw - 224px);
+    }
+
+    .hud-controls {
+      gap: 0.22rem;
+    }
+
+    .hud-icon-btn {
+      width: 32px;
+      height: 32px;
+    }
   }
 
   .hud-description {

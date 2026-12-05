@@ -38,6 +38,7 @@ export const RECRUITER_STARTER_PROMPTS = [
 ];
 
 const EXAMPLE_PROMPTS = [
+  { label: '3D Site Atlas (Past · Present · Future)', prompt: 'open 3d site atlas' },
   { label: 'NOT Helly AND |Aut(H)| >= 6', prompt: 'NOT Helly AND |Aut(H)| >= 6' },
   { label: 'Play 5:4 Lissajous + Poisson', prompt: 'play 5:4 lissajous with poisson random mode' },
   { label: 'Hunt Helly + Non-Balanced', prompt: 'hunt for a helly unbalanced counterexample' },

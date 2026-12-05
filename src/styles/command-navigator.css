@@ -718,7 +718,7 @@
 .agent-tour-banner {
   position: fixed;
   left: 50%;
-  bottom: 84px;
+  bottom: 122px;
   transform: translateX(-50%);
   z-index: 210;
   max-width: min(760px, 94vw);
@@ -778,7 +778,7 @@
   }
 
   .agent-tour-banner {
-    bottom: var(--hud-bottom-dock-safe, 5.5rem);
+    bottom: calc(var(--hud-bottom-dock-safe, 5.5rem) + 0.85rem);
     flex-direction: column;
     align-items: stretch;
     gap: 8px;

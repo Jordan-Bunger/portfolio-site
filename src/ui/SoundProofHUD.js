@@ -10,6 +10,8 @@ export class SoundProofHUD {
     this.root = null;
     this._mounted = false;
     this.hypergraph = null;
+    this.soundproofSpec = null;
+    this.returnButtonLabel = '← Encyclopedia';
     this.isTransposed = false;
     this.isPlaying = false;
     this.activeRow = -1;
@@ -48,8 +50,10 @@ export class SoundProofHUD {
     this.render();
   }
 
-  setState({ hypergraph, isTransposed, isPlaying }) {
+  setState({ hypergraph, soundproofSpec, returnButtonLabel, isTransposed, isPlaying }) {
     if (hypergraph !== undefined) this.hypergraph = hypergraph;
+    if (soundproofSpec !== undefined) this.soundproofSpec = soundproofSpec;
+    if (returnButtonLabel !== undefined) this.returnButtonLabel = returnButtonLabel;
     if (isTransposed !== undefined) this.isTransposed = Boolean(isTransposed);
     if (isPlaying !== undefined) this.isPlaying = Boolean(isPlaying);
     if (this._mounted) this.render();
@@ -93,8 +97,16 @@ export class SoundProofHUD {
   render() {
     if (!this._mounted || !this.root) return;
     const h = this.hypergraph;
-    const activeMatrix = this.isTransposed ? h?.dual?.matrix || [] : h?.matrix || [];
+    const spec = this.soundproofSpec;
+    const activeMatrix = spec?.incidenceMatrix || (this.isTransposed ? h?.dual?.matrix || [] : h?.matrix || []);
     const params = hypergraphAudio.getParams();
+    const axisCaption = spec
+      ? `X = ${spec.axisPitchLabel} · Y = ${spec.axisTimeLabel}`
+      : 'X = Pitch Strings · Y = Phase Rings · 90° Rotation = Duality';
+    const titleText = spec
+      ? spec.title
+      : `${h?.name || 'Acoustic Loom'}${this.isTransposed ? ' (Dual H*)' : ''}`;
+    const backBtnText = this.returnButtonLabel || '← Encyclopedia';
 
     const scaleOpts = Object.values(SCALE_MODES)
       .map((s) => `<option value="${s.id}" ${s.id === params.scaleType ? 'selected' : ''}>${s.label}</option>`)
@@ -117,8 +129,8 @@ export class SoundProofHUD {
             ? ''
             : `
         <div>
-          <h2 class="sp-title">${h?.name || 'Acoustic Loom'}${this.isTransposed ? ' (Dual H*)' : ''}</h2>
-          <p class="sp-caption">X = Pitch Strings · Y = Phase Rings · 90° Rotation = Duality</p>
+          <h2 class="sp-title">${titleText}</h2>
+          <p class="sp-caption">${axisCaption}</p>
         </div>
 
         <div class="sp-word-box">
@@ -135,7 +147,7 @@ export class SoundProofHUD {
             ${this.isPlaying ? '■ Pause Loom' : '▶ Play Loom'}
           </button>
           <button type="button" class="hg-btn" data-action="back-hg">
-            &larr; Encyclopedia
+            ${backBtnText}
           </button>
         </div>
 

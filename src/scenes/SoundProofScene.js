@@ -14,6 +14,11 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { createHypergraphRecord, getDefaultHypergraph } from '../math/hypergraphs.js';
+import {
+  normalizeSoundproofSpec,
+  soundproofSpecToIncidenceMatrix,
+  transposeSoundproofSpec,
+} from '../math/structureRegistry.js';
 import { getEdgeColorHex } from '../math/hypergraphLayout3D.js';
 import { buildHypergraphModel } from './components/HypergraphMeshBuilder.js';
 import { hypergraphAudio } from '../audio/hypergraphAudio.js';
@@ -33,6 +38,9 @@ export class SoundProofScene {
     this.sceneName = 'SoundProof';
     this.parentScene = null;
     this.hypergraphScene = null;
+    this.structuresScene = null;
+    this.returnScene = null;
+    this.returnLabel = '← HYPERGRAPH';
     this.onNavigate = null;
     this.onOpenResonator = null;
 
@@ -90,6 +98,7 @@ export class SoundProofScene {
 
     // State
     this.currentHypergraph = getDefaultHypergraph();
+    this.currentSoundproofSpec = null;
     this.isTransposed = false;
     this.isSceneActive = false;
     this._isTransitioning = false;
@@ -291,7 +300,18 @@ export class SoundProofScene {
     this._unsubAmbient = ambientSoundtrack.subscribe(syncOrbLabel);
   }
 
+  _getActiveSpec() {
+    if (!this.currentSoundproofSpec) return null;
+    return this.isTransposed
+      ? transposeSoundproofSpec(this.currentSoundproofSpec)
+      : this.currentSoundproofSpec;
+  }
+
   _getActiveMatrix() {
+    const spec = this._getActiveSpec();
+    if (spec) {
+      return soundproofSpecToIncidenceMatrix(spec);
+    }
     if (!this.currentHypergraph) return [];
     return this.isTransposed
       ? this.currentHypergraph.dual?.matrix || []
@@ -299,6 +319,16 @@ export class SoundProofScene {
   }
 
   _getActiveRecord() {
+    if (this.currentSoundproofSpec) {
+      const spec = this._getActiveSpec();
+      const mat = soundproofSpecToIncidenceMatrix(spec);
+      return createHypergraphRecord({
+        id: spec.instanceId || 'soundproof-spec',
+        name: spec.title || 'Canonical Soundproof',
+        matrix: mat,
+        canonicalize: false,
+      });
+    }
     if (!this.isTransposed) return this.currentHypergraph;
     return createHypergraphRecord({
       id: `${this.currentHypergraph.id}-dual`,
@@ -594,6 +624,10 @@ export class SoundProofScene {
   setHypergraph(hypergraph, { keepPlaying = false } = {}) {
     if (!hypergraph) return;
     this.currentHypergraph = hypergraph;
+    this.currentSoundproofSpec = null;
+    this.returnScene = this.hypergraphScene;
+    this.returnLabel = '← HYPERGRAPH';
+    if (this.portalLabelEl) this.portalLabelEl.textContent = this.returnLabel;
     this.isTransposed = false;
     this.loomPivot.rotation.z = 0;
     this._rebuildLoomAndMini();
@@ -602,11 +636,62 @@ export class SoundProofScene {
     if (this.isSceneActive) {
       this.hud.setState({
         hypergraph: this.currentHypergraph,
+        soundproofSpec: null,
+        returnButtonLabel: '← Encyclopedia',
         isTransposed: this.isTransposed,
         isPlaying: hypergraphAudio.isPlaying,
       });
       if (keepPlaying) {
         hypergraphAudio.setMatrix(this._getActiveMatrix(), { preservePlayback: true });
+      }
+    }
+  }
+
+  /**
+   * Loads ANY P8 Data Structure plugin's Canonical Soundproof IR into the 3D Acoustic Loom.
+   */
+  setSoundproofSpec(
+    rawSpec,
+    {
+      sourceHypergraph = null,
+      returnScene = null,
+      returnLabel = '← STRUCTURES',
+      returnButtonLabel = '← Structures Lab',
+      keepPlaying = false,
+    } = {}
+  ) {
+    if (!rawSpec) return;
+    this.currentSoundproofSpec = normalizeSoundproofSpec(rawSpec);
+    if (sourceHypergraph) {
+      this.currentHypergraph = sourceHypergraph;
+    } else {
+      const m = soundproofSpecToIncidenceMatrix(this.currentSoundproofSpec);
+      this.currentHypergraph = createHypergraphRecord({
+        id: this.currentSoundproofSpec.instanceId || 'structure-soundproof',
+        name: this.currentSoundproofSpec.title || 'Canonical Soundproof',
+        matrix: m,
+        canonicalize: false,
+      });
+    }
+    this.returnScene = returnScene || this.structuresScene || this.hypergraphScene;
+    this.returnLabel = returnLabel;
+    this._returnButtonLabel = returnButtonLabel;
+    if (this.portalLabelEl) this.portalLabelEl.textContent = this.returnLabel;
+    this.isTransposed = false;
+    this.loomPivot.rotation.z = 0;
+    this._rebuildLoomAndMini();
+    this.favoriteCrystal.setFavorited(hypergraphBookmarks.isFavorited(this.currentHypergraph));
+
+    if (this.isSceneActive) {
+      this.hud.setState({
+        hypergraph: this.currentHypergraph,
+        soundproofSpec: this._getActiveSpec(),
+        returnButtonLabel: this._returnButtonLabel,
+        isTransposed: this.isTransposed,
+        isPlaying: hypergraphAudio.isPlaying,
+      });
+      if (keepPlaying) {
+        hypergraphAudio.setSoundproofSpec(this._getActiveSpec(), { preservePlayback: true });
       }
     }
   }
@@ -620,7 +705,12 @@ export class SoundProofScene {
 
   _togglePlayback() {
     audioEngine.unlock();
-    hypergraphAudio.toggle(this._getActiveMatrix());
+    const activeSpec = this._getActiveSpec();
+    if (activeSpec) {
+      hypergraphAudio.toggleSoundproof(activeSpec);
+    } else {
+      hypergraphAudio.toggle(this._getActiveMatrix());
+    }
   }
 
   /**
@@ -651,12 +741,21 @@ export class SoundProofScene {
         );
         this.hud.setState({
           hypergraph: this.currentHypergraph,
+          soundproofSpec: this._getActiveSpec(),
+          returnButtonLabel: this._returnButtonLabel || '← Encyclopedia',
           isTransposed: this.isTransposed,
           isPlaying: hypergraphAudio.isPlaying,
         });
 
-        // Switch audio seamlessly to transposed dual M^T (or start it so user hears duality!)
-        if (hypergraphAudio.isPlaying) {
+        // Switch audio seamlessly to transposed dual (or start it so user hears duality!)
+        const activeSpec = this._getActiveSpec();
+        if (activeSpec) {
+          if (hypergraphAudio.isPlaying) {
+            hypergraphAudio.setSoundproofSpec(activeSpec, { preservePlayback: true });
+          } else {
+            hypergraphAudio.startSoundproof(activeSpec, { fromGesture: true });
+          }
+        } else if (hypergraphAudio.isPlaying) {
           hypergraphAudio.setMatrix(this._getActiveMatrix(), { preservePlayback: true });
         } else {
           hypergraphAudio.start(this._getActiveMatrix(), { fromGesture: true });
@@ -682,7 +781,8 @@ export class SoundProofScene {
   }
 
   _flyToHypergraph(navigate) {
-    if (this._isTransitioning || !this.hypergraphScene || !navigate) return;
+    const targetDest = this.returnScene || this.hypergraphScene;
+    if (this._isTransitioning || !targetDest || !navigate) return;
     this._isTransitioning = true;
     this.portalLabelEl.hidden = true;
     this.favoriteCrystal.hide();
@@ -695,7 +795,7 @@ export class SoundProofScene {
     const tl = gsap.timeline({
       onComplete: () => {
         this._isTransitioning = false;
-        navigate(this.hypergraphScene);
+        navigate(targetDest);
       },
     });
     tl.to(
@@ -778,6 +878,8 @@ export class SoundProofScene {
     this.hud.mount();
     this.hud.setState({
       hypergraph: this.currentHypergraph,
+      soundproofSpec: this._getActiveSpec(),
+      returnButtonLabel: this._returnButtonLabel || '← Encyclopedia',
       isTransposed: this.isTransposed,
       isPlaying: hypergraphAudio.isPlaying,
     });
@@ -796,11 +898,14 @@ export class SoundProofScene {
       this._spawnBeatSplines(rowIdx, activeVerts);
     });
 
-    // If user already unlocked AudioContext (e.g. clicked portal from HypergraphScene), start playing!
+    // If user already unlocked AudioContext (e.g. clicked portal from Hypergraph/Structures), start playing!
+    const activeSpec = this._getActiveSpec();
     if (audioEngine.isUnlocked() && !hypergraphAudio.isPlaying) {
-      hypergraphAudio.start(this._getActiveMatrix(), { fromGesture: false });
+      if (activeSpec) hypergraphAudio.startSoundproof(activeSpec, { fromGesture: false });
+      else hypergraphAudio.start(this._getActiveMatrix(), { fromGesture: false });
     } else if (hypergraphAudio.isPlaying) {
-      hypergraphAudio.setMatrix(this._getActiveMatrix(), { preservePlayback: true });
+      if (activeSpec) hypergraphAudio.setSoundproofSpec(activeSpec, { preservePlayback: true });
+      else hypergraphAudio.setMatrix(this._getActiveMatrix(), { preservePlayback: true });
     }
 
     this.updateResponsiveFraming();

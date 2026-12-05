@@ -52,6 +52,12 @@ export const HIERARCHY_NODES = Object.freeze({
     fallbackLabel: 'Puzzle Hub',
     query: '/games/puzzles',
   },
+  structures: {
+    id: 'structures',
+    labelKey: 'crumb.structures',
+    fallbackLabel: 'Structures',
+    query: '/structures',
+  },
   hypergraphs: {
     id: 'hypergraphs',
     labelKey: 'crumb.hypergraphs',
@@ -121,14 +127,15 @@ export const SCENE_HIERARCHY_CHAINS = Object.freeze({
   Visitors: ['home', 'projects', 'visitors'],
   Games: ['home', 'projects', 'games'],
   PuzzleHub: ['home', 'projects', 'games', 'puzzleHub'],
-  Hypergraphs: ['home', 'projects', 'hypergraphs'],
-  SoundProof: ['home', 'projects', 'hypergraphs', 'soundProof'],
-  HypergraphOps: ['home', 'projects', 'hypergraphs', 'ops'],
-  Favorites: ['home', 'projects', 'hypergraphs', 'favorites'],
-  RelationCube: ['home', 'projects', 'hypergraphs', 'relationCube'],
-  PropertyGallery: ['home', 'projects', 'hypergraphs', 'propertyGallery'],
-  Conjectures: ['home', 'projects', 'hypergraphs', 'conjectures'],
-  VisualProofs: ['home', 'projects', 'hypergraphs', 'visualProofs'],
+  Structures: ['home', 'projects', 'structures'],
+  Hypergraphs: ['home', 'projects', 'structures', 'hypergraphs'],
+  SoundProof: ['home', 'projects', 'structures', 'hypergraphs', 'soundProof'],
+  HypergraphOps: ['home', 'projects', 'structures', 'hypergraphs', 'ops'],
+  Favorites: ['home', 'projects', 'structures', 'hypergraphs', 'favorites'],
+  RelationCube: ['home', 'projects', 'structures', 'hypergraphs', 'relationCube'],
+  PropertyGallery: ['home', 'projects', 'structures', 'hypergraphs', 'propertyGallery'],
+  Conjectures: ['home', 'projects', 'structures', 'hypergraphs', 'conjectures'],
+  VisualProofs: ['home', 'projects', 'structures', 'hypergraphs', 'visualProofs'],
   History: ['home', 'history'],
   SiteAtlas: ['home', 'siteAtlas'],
 });
@@ -200,6 +207,8 @@ export function resolveBreadcrumbState(sceneName = 'Home', snapshot = null) {
   if (sceneName === 'Visitors' && snapshot?.archOpen) {
     subLabel = '3D Architecture';
     subLabelKey = 'crumb.visitorsArch';
+  } else if (sceneName === 'Structures' && snapshot?.name) {
+    subLabel = String(snapshot.name);
   } else if (sceneName === 'Hypergraphs' && snapshot?.name) {
     subLabel = String(snapshot.name);
   } else if (sceneName === 'VisualProofs' && snapshot?.proofId) {

@@ -5,6 +5,7 @@ export const NOTE_FREQUENCIES = {
   CONTACT: 329.63,     // E4
   VISITORS: 392.0,     // G4
   HYPERGRAPHS: 493.88, // B4 (completes Cmaj7 across the Home portals)
+  STRUCTURES: 493.88,  // B4 (apex portal harmonic pitch for unified Data Structures Suite)
   GAMES: 659.25,       // E5 (extends PROJECTS chord to radiant Cmaj9)
   PUZZLE_HUB: 523.25,  // C5
   BACK: 220.0,         // A3

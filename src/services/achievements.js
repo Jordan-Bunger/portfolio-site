@@ -11,12 +11,13 @@ import { getPuzzleProgressSnapshot } from '../data/puzzleLadder.js';
 
 const STORAGE_KEY = 'portfolio_achievements_v1';
 
-const MAIN_PORTAL_SCENES = new Set(['About', 'Contact', 'Visitors', 'Hypergraphs']);
+const MAIN_PORTAL_SCENES = new Set(['About', 'Contact', 'Visitors', 'Structures', 'Hypergraphs']);
 const ALL_SCENES = new Set([
   'Home',
   'About',
   'Contact',
   'Visitors',
+  'Structures',
   'Hypergraphs',
   'Games',
   'PuzzleHub',
@@ -43,7 +44,7 @@ export const ACHIEVEMENT_CATALOG = [
     tier: 'rare',
     icon: '△',
     title: 'Tetrahedral Tour',
-    desc: 'Visit all 4 primary portals: About, Contact, Visitors & Hypergraphs.',
+    desc: 'Visit all 4 primary portals: About, Contact, Visitors & Structures.',
     target: 4,
   },
   {
@@ -98,6 +99,15 @@ export const ACHIEVEMENT_CATALOG = [
     icon: '∞',
     title: 'Strange Loop (Droste ∞)',
     desc: 'Dive recursively into jordanbunger.info nested inside its own PROJECTS hyperedge.',
+    target: 1,
+  },
+  {
+    id: 'structures-explorer',
+    category: 'Exploration',
+    tier: 'common',
+    icon: '⬡',
+    title: 'Structure Cartographer',
+    desc: 'Enter the Unified 3D Data Structures Suite (/structures) from the Home apex portal.',
     target: 1,
   },
   {
@@ -495,6 +505,9 @@ class AchievementsService {
 
     if (sceneName !== 'Home') {
       this._unlock('first-portal');
+    }
+    if (sceneName === 'Structures') {
+      this._unlock('structures-explorer');
     }
     if (sceneName === 'Games') {
       this._unlock('games-hub-visitor');

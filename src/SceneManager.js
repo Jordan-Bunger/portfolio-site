@@ -69,6 +69,14 @@ const SCENE_METADATA = {
     description: '',
     accent: '#22d3ee',
   },
+  Structures: {
+    eyebrow: '04 // DATA STRUCTURES SUITE',
+    title: 'STRUCTURES',
+    subtitle: 'Unified 3D Audiovisualization Lab, Canonical Soundproofs & Cross-Structure Interop',
+    subtitleMono: false,
+    description: 'Click the 3D structure to play canonical sound \u00b7 Switch presets or open the Full T\u2080 Workbench',
+    accent: '#38bdf8',
+  },
   Hypergraphs: {
     eyebrow: '04 // HYPERGRAPHS',
     title: 'HYPERGRAPHS',

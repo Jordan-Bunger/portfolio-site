@@ -14,6 +14,11 @@ import { audioEngine } from '../services/audioEngine.js';
 import { achievements } from '../services/achievements.js';
 import { normalizeBinaryMatrix } from '../math/hypergraphs.js';
 import {
+  normalizeSoundproofSpec,
+  soundproofSpecToIncidenceMatrix,
+  transposeSoundproofSpec,
+} from '../math/structureRegistry.js';
+import {
   RHYTHM_CURVE_DEFAULTS,
   SPACING_MODES,
   computeStepTiming,
@@ -108,10 +113,35 @@ export function getFrequencyForColumn(colIndex, params = CANONICAL_AUDIO_DEFAULT
   return root * Math.pow(2, semitones / 12);
 }
 
+/**
+ * Resolves exact voice frequency for a generalized Canonical Soundproof IR voice/channel,
+ * supporting custom harmonic ratios, explicit semitone offsets, or scale-locked pitch indices.
+ */
+export function getFrequencyForSoundproofVoice(voice = null, channelDef = null, params = CANONICAL_AUDIO_DEFAULTS) {
+  const root = Number(params.rootFreq) || CANONICAL_AUDIO_DEFAULTS.rootFreq;
+  const ratio = Number(voice?.freqRatio ?? channelDef?.freqRatio);
+  if (Number.isFinite(ratio) && ratio > 0) {
+    return Math.max(55, Math.min(3520, root * ratio));
+  }
+  const semi = voice?.semitoneOffset ?? channelDef?.semitoneOffset;
+  if (Number.isFinite(Number(semi))) {
+    return Math.max(55, Math.min(3520, root * Math.pow(2, Number(semi) / 12)));
+  }
+  const pitchIdx = Number.isInteger(voice?.pitchIndex)
+    ? voice.pitchIndex
+    : Number.isInteger(channelDef?.pitchIndex)
+    ? channelDef.pitchIndex
+    : Number.isInteger(voice?.channel)
+    ? voice.channel
+    : 0;
+  return getFrequencyForColumn(Math.max(0, pitchIdx), params);
+}
+
 class HypergraphAudioSynthesizer {
   constructor() {
     this.params = { ...CANONICAL_AUDIO_DEFAULTS };
     this.matrix = [];
+    this.soundproofSpec = null;
     this.isPlaying = false;
     this.currentRowIndex = -1;
     this.activeVertices = [];
@@ -231,7 +261,10 @@ class HypergraphAudioSynthesizer {
         if (ctx) {
           const now = ctx.currentTime;
           for (const [colIdx, voice] of this._activeVoices.entries()) {
-            const newFreq = getFrequencyForColumn(colIdx, this.params);
+            const chDef = this.soundproofSpec?.channels?.[colIdx] || null;
+            const newFreq = this.soundproofSpec
+              ? getFrequencyForSoundproofVoice(voice.voiceMeta, chDef, this.params)
+              : getFrequencyForColumn(colIdx, this.params);
             voice.osc.frequency.setTargetAtTime(newFreq, now, 0.03);
             if (voice.overtoneOsc) {
               const mult = this.params.timbre === 'bell' ? 2.756 : 2;
@@ -319,6 +352,7 @@ class HypergraphAudioSynthesizer {
   }
 
   setMatrix(rawMatrix, { preservePlayback = true } = {}) {
+    this.soundproofSpec = null;
     this.matrix = normalizeBinaryMatrix(rawMatrix);
     this._completedCyclePending = false;
     if (!this.isPlaying || !preservePlayback) {
@@ -336,8 +370,32 @@ class HypergraphAudioSynthesizer {
     this._tickStep();
   }
 
+  /**
+   * Loads a generalized Canonical Soundproof IR (from any P8 structure plugin),
+   * synchronizing both incidence projection & custom voice ratios/durations.
+   */
+  setSoundproofSpec(rawSpec, { preservePlayback = true } = {}) {
+    const spec = rawSpec ? normalizeSoundproofSpec(rawSpec) : null;
+    this.soundproofSpec = spec;
+    this.matrix = spec ? soundproofSpecToIncidenceMatrix(spec) : [];
+    this._completedCyclePending = false;
+    if (!this.isPlaying || !preservePlayback) {
+      this.currentRowIndex = -1;
+      this.activeVertices = [];
+      return;
+    }
+    this._releaseAllVoices(0.08);
+    this.currentRowIndex = -1;
+    if (this._timerId !== null) {
+      clearTimeout(this._timerId);
+      this._timerId = null;
+    }
+    this._tickStep();
+  }
+
   start(rawMatrix = null, { fromGesture = true } = {}) {
     if (rawMatrix !== null) {
+      this.soundproofSpec = null;
       this.matrix = normalizeBinaryMatrix(rawMatrix);
     }
     if (fromGesture) {
@@ -356,6 +414,65 @@ class HypergraphAudioSynthesizer {
     this.isPlaying = true;
     this.currentRowIndex = -1;
     this.activeVertices = [];
+    this._emitState();
+    this._tickStep();
+  }
+
+  startSoundproof(rawSpec, { fromGesture = true } = {}) {
+    const spec = rawSpec ? normalizeSoundproofSpec(rawSpec) : null;
+    this.soundproofSpec = spec;
+    this.matrix = spec ? soundproofSpecToIncidenceMatrix(spec) : [];
+    this.start(null, { fromGesture });
+  }
+
+  toggleSoundproof(rawSpec) {
+    if (this.isPlaying) {
+      this.stop();
+      return false;
+    }
+    this.startSoundproof(rawSpec, { fromGesture: true });
+    return true;
+  }
+
+  /**
+   * Auditions a structure's canonical Soundproof IR followed by its canonical Dual IR
+   * (either plugin-supplied `dualSpec` or automatic 90° transpose).
+   */
+  auditionSoundproofDuality(
+    rawSpec,
+    { cyclesPerSpec = 2, onPhaseChange = null, onComplete = null } = {}
+  ) {
+    audioEngine.unlock();
+    const primal = normalizeSoundproofSpec(rawSpec);
+    const dual = transposeSoundproofSpec(primal);
+
+    if (this._timerId !== null) {
+      clearTimeout(this._timerId);
+      this._timerId = null;
+    }
+    this._releaseAllVoices(0.06);
+
+    const stepsP = Math.max(1, primal.steps.length) * cyclesPerSpec;
+    const stepsD = Math.max(1, dual.steps.length) * cyclesPerSpec;
+
+    this._auditionState = {
+      phase: 'H',
+      specPrimal: primal,
+      specDual: dual,
+      matrixH: soundproofSpecToIncidenceMatrix(primal),
+      matrixDual: soundproofSpecToIncidenceMatrix(dual),
+      remainingSteps: stepsP,
+      stepsDual: stepsD,
+      onPhaseChange,
+      onComplete,
+    };
+
+    this.soundproofSpec = primal;
+    this.matrix = this._auditionState.matrixH;
+    this.isPlaying = true;
+    this.currentRowIndex = -1;
+    this.activeVertices = [];
+    onPhaseChange?.('H');
     this._emitState();
     this._tickStep();
   }
@@ -425,9 +542,12 @@ class HypergraphAudioSynthesizer {
     this._tickStep();
   }
 
-  _createVoice(ctx, masterGain, colIndex, targetGain) {
+  _createVoice(ctx, masterGain, colIndex, targetGain, voiceMeta = null) {
     const now = ctx.currentTime;
-    const freq = getFrequencyForColumn(colIndex, this.params);
+    const chDef = this.soundproofSpec?.channels?.[colIndex] || null;
+    const freq = this.soundproofSpec
+      ? getFrequencyForSoundproofVoice(voiceMeta, chDef, this.params)
+      : getFrequencyForColumn(colIndex, this.params);
     const timbre = this.params.timbre;
 
     const filter = ctx.createBiquadFilter();
@@ -465,7 +585,7 @@ class HypergraphAudioSynthesizer {
     gain.connect(masterGain);
     osc.start(now);
 
-    return { osc, overtoneOsc, overtoneGain, filter, gain, colIndex, targetGain };
+    return { osc, overtoneOsc, overtoneGain, filter, gain, colIndex, targetGain, voiceMeta };
   }
 
   _releaseVoice(voice, fadeSec = 0.14) {
@@ -527,6 +647,7 @@ class HypergraphAudioSynthesizer {
         if (this._auditionState.phase === 'H') {
           this._auditionState.phase = 'H*';
           this._auditionState.remainingSteps = this._auditionState.stepsDual;
+          this.soundproofSpec = this._auditionState.specDual || null;
           this.matrix = this._auditionState.matrixDual;
           this.currentRowIndex = -1;
           this._releaseAllVoices(0.08);
@@ -542,8 +663,11 @@ class HypergraphAudioSynthesizer {
       this._auditionState.remainingSteps -= 1;
     }
 
-    const numRows = this.matrix.length;
-    const baseMs = 60000 / this.params.bpm;
+    const numRows = this.soundproofSpec ? this.soundproofSpec.steps.length : this.matrix.length;
+    const peekNextRow = numRows > 0 ? (this.currentRowIndex + 1) % numRows : 0;
+    const stepSpec = this.soundproofSpec?.steps?.[peekNextRow] || null;
+    const durationMult = stepSpec?.durationMult || 1;
+    const baseMs = (60000 / this.params.bpm) * durationMult;
     const timing = computeStepTiming(baseMs, this._stepCounter, this.params);
     this._stepCounter += 1;
     this.lastTiming = timing;
@@ -551,7 +675,7 @@ class HypergraphAudioSynthesizer {
     this.stepStartPerfMs = performance.now();
 
     if (numRows === 0) {
-      // Empty hypergraph: serene silent pulse so UI & Random Mode stay responsive
+      // Empty structure: serene silent pulse so UI & Random Mode stay responsive
       this.currentRowIndex = 0;
       this.activeVertices = [];
       this._completedCyclePending = true;
@@ -561,17 +685,29 @@ class HypergraphAudioSynthesizer {
       return;
     }
 
-    const nextRow = (this.currentRowIndex + 1) % numRows;
+    const nextRow = peekNextRow;
     this.currentRowIndex = nextRow;
     this._completedCyclePending = nextRow === numRows - 1;
-    const row = this.matrix[nextRow];
 
     const activeSet = new Set();
     const activeList = [];
-    // Cap simultaneous polyphony cleanly for huge uploaded DBs (up to 8 strongest spread voices)
-    for (let j = 0; j < row.length; j += 1) {
-      if (row[j]) activeList.push(j);
+    const voiceMetaByCol = new Map();
+
+    if (stepSpec) {
+      for (const v of stepSpec.voices || []) {
+        if (!voiceMetaByCol.has(v.channel)) {
+          activeList.push(v.channel);
+          voiceMetaByCol.set(v.channel, v);
+        }
+      }
+    } else {
+      const row = this.matrix[nextRow] || [];
+      for (let j = 0; j < row.length; j += 1) {
+        if (row[j]) activeList.push(j);
+      }
     }
+
+    // Cap simultaneous polyphony cleanly for huge uploaded DBs (up to 8 strongest spread voices)
     const soundingList =
       activeList.length <= 8
         ? activeList
@@ -602,7 +738,7 @@ class HypergraphAudioSynthesizer {
         // Percussive re-articulation mode: release all & re-trigger
         this._releaseAllVoices(0.045);
       } else {
-        // Legato sustain mode: release only vertices no longer in this hyperedge
+        // Legato sustain mode: release only vertices no longer in this step
         for (const [colIdx, voice] of this._activeVoices.entries()) {
           if (!activeSet.has(colIdx)) {
             this._releaseVoice(voice, 0.14);
@@ -612,15 +748,19 @@ class HypergraphAudioSynthesizer {
       }
 
       for (const colIdx of soundingList) {
+        const vMeta = voiceMetaByCol.get(colIdx) || null;
+        const weight = Math.max(0.2, Math.min(1.5, Number(vMeta?.weight ?? 1)));
+        const weightedGain = perVoiceGain * weight;
         const existing = this._activeVoices.get(colIdx);
         if (existing && this.params.legatoSustain) {
-          // Shared vertex! Sustain smoothly with a gentle rhythmic breath accent
+          // Shared voice! Sustain smoothly with a gentle rhythmic breath accent
+          existing.voiceMeta = vMeta;
           existing.gain.gain.cancelScheduledValues(now);
-          existing.gain.gain.setTargetAtTime(perVoiceGain * 1.18, now, 0.03);
-          existing.gain.gain.setTargetAtTime(perVoiceGain * 0.92, now + 0.14, 0.12);
+          existing.gain.gain.setTargetAtTime(weightedGain * 1.18, now, 0.03);
+          existing.gain.gain.setTargetAtTime(weightedGain * 0.92, now + 0.14, 0.12);
           existing.filter.frequency.setTargetAtTime(dynamicCutoff, now, 0.06);
         } else {
-          const voice = this._createVoice(ctx, master, colIdx, perVoiceGain);
+          const voice = this._createVoice(ctx, master, colIdx, weightedGain, vMeta);
           voice.filter.frequency.setTargetAtTime(dynamicCutoff, now, 0.03);
           this._activeVoices.set(colIdx, voice);
         }

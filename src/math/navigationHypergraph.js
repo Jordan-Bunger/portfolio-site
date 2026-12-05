@@ -48,6 +48,15 @@ export const NAV_NODES = [
     tags: ['visitors', 'kafka', 'bigquery', 'firestore', 'streaming', 'pipeline', 'data'],
   },
   {
+    id: 'structures',
+    sceneName: 'Structures',
+    title: '3D Data Structures Suite',
+    shortDesc: 'Unified pluggable 3D audiovisualization lab, Canonical Soundproofs & interop',
+    query: '/structures',
+    accent: '#38bdf8',
+    tags: ['structures', 'data structures', 'suite', 'registry', 'soundproof', 'interop', 'lab'],
+  },
+  {
     id: 'hypergraphs',
     sceneName: 'Hypergraphs',
     title: 'Hypergraph Encyclopedia',
@@ -242,8 +251,8 @@ export const NAV_HYPEREDGES = [
   {
     id: 'trail-duality',
     name: 'Duality Trail',
-    weight: 1.25,
-    members: ['hypergraphs', 'soundproof', 'proof-berge', 'ops-transversal', 'hg-non-helly'],
+    weight: 1.5,
+    members: ['structures', 'hypergraphs', 'soundproof', 'proof-berge', 'ops-transversal', 'hg-non-helly'],
   },
   {
     id: 'trail-extremal',
@@ -273,7 +282,7 @@ export const NAV_HYPEREDGES = [
     id: 'trail-acoustics',
     name: 'Acoustic & Generative Math',
     weight: 1.1,
-    members: ['hypergraphs', 'soundproof', 'hg-venn', 'favorites', 'history'],
+    members: ['structures', 'hypergraphs', 'soundproof', 'hg-venn', 'favorites', 'history'],
   },
   {
     id: 'trail-games',
@@ -285,7 +294,7 @@ export const NAV_HYPEREDGES = [
     id: 'trail-overview',
     name: 'Portfolio Highlights',
     weight: 1.0,
-    members: ['home', 'atlas', 'about', 'visitors', 'hypergraphs', 'games', 'conj-frankl', 'proof-berge', 'contact'],
+    members: ['home', 'atlas', 'about', 'visitors', 'structures', 'hypergraphs', 'games', 'conj-frankl', 'proof-berge', 'contact'],
   },
 ];
 
@@ -337,6 +346,7 @@ export function resolveCurrentNavNodeId(sceneName, snap = null) {
   if (sceneName === 'About') return 'about';
   if (sceneName === 'Contact') return 'contact';
   if (sceneName === 'Visitors') return 'visitors';
+  if (sceneName === 'Structures') return 'structures';
   if (sceneName === 'SoundProof') return 'soundproof';
   if (sceneName === 'RelationCube') return 'cube';
   if (sceneName === 'Favorites') return 'favorites';
@@ -507,6 +517,10 @@ export function rankNextDestinations({
     boost('conj-frankl', 0.52);
     boost('gallery-non-helly', 0.48);
     boost('soundproof', 0.44);
+  } else if (currentScene === 'Structures') {
+    boost('hypergraphs', 0.62);
+    boost('soundproof', 0.56);
+    boost('proof-berge', 0.42);
   } else if (currentScene === 'Games') {
     boost('puzzle-hub', 0.72);
     boost('hypergraphs', 0.44);
@@ -550,8 +564,8 @@ export function rankNextDestinations({
     if (node.id === curId) continue;
     if (node.sceneName === 'Home') continue; // Dedicated Home button already exists in top-left!
     if (node.sceneName === 'History' && (historyEntries?.length || 0) < 3) continue;
-    if (currentScene === 'Home' && ['about', 'contact', 'visitors', 'hypergraphs', 'games'].includes(node.id)) {
-      // On Home, the 5 primary portals are already front-and-center in 3D!
+    if (currentScene === 'Home' && ['about', 'contact', 'visitors', 'structures', 'hypergraphs', 'games'].includes(node.id)) {
+      // On Home, the primary portals are already front-and-center in 3D!
       continue;
     }
 

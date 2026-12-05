@@ -36,7 +36,8 @@ export class HomeCube {
     contactScene,
     visitorsScene = null,
     hypergraphScene = null,
-    gamesScene = null
+    gamesScene = null,
+    structuresScene = null
   ) {
     this.sceneName = 'Home';
 
@@ -46,6 +47,7 @@ export class HomeCube {
     this.visitorsScene = visitorsScene;
     this.hypergraphScene = hypergraphScene;
     this.gamesScene = gamesScene;
+    this.structuresScene = structuresScene || hypergraphScene;
 
     // 2. Initialize scene & camera on deep midnight backdrop
     this.scene = new THREE.Scene();
@@ -486,6 +488,15 @@ export class HomeCube {
       rRim.position.copy(rSphere.position);
       rRim.raycast = () => {};
       miniHg.add(rRim);
+
+      // Miniature orbital polyhedral halo mirroring Depth 0's upgraded Structures apex portal
+      const miniHalo = new THREE.Mesh(
+        new THREE.TorusGeometry(1.18, 0.014, 8, 42),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.56, toneMapped: false })
+      );
+      miniHalo.rotation.set(Math.PI * 0.38, 0.25, 0);
+      miniHalo.raycast = () => {};
+      miniHg.add(miniHalo);
     }
     group.add(miniHg);
 
@@ -639,10 +650,10 @@ export class HomeCube {
       });
     };
 
-    // Primary translucent PROJECTS hyperedge wrapping { Hypergraphs, Games, Visitors, This Site ∞ }
+    // Primary translucent PROJECTS hyperedge wrapping { Structures, Games, Visitors, This Site ∞ }
     makeHyperedgeCluster({
       id: 'projects',
-      label: 'PROJECTS · { HYPERGRAPHS, GAMES, VISITORS, THIS SITE ∞ }',
+      label: 'PROJECTS · { STRUCTURES, GAMES, VISITORS, THIS SITE ∞ }',
       compactLabel: 'PROJECTS',
       memberPortals: [
         this.hypergraphsPortal,
@@ -781,13 +792,65 @@ export class HomeCube {
     centerDot.raycast = () => {};
     group.add(centerDot);
 
+    // P8.5 Multi-Structure Constellation Halo: dual orbital rings carrying emblems for all P8.1–P8.4 hubs
+    const haloBase = new THREE.Color(0x38bdf8);
+    const haloHover = new THREE.Color(0x7dd3fc).multiplyScalar(1.55);
+    const haloGroup = new THREE.Group();
+    haloGroup.rotation.set(Math.PI * 0.36, 0.24, 0);
+
+    const haloRingMat = new THREE.MeshBasicMaterial({
+      color: haloBase.clone(),
+      transparent: true,
+      opacity: 0.62,
+      toneMapped: false,
+    });
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.013, 10, 64), haloRingMat);
+    haloRing.raycast = () => {};
+    haloGroup.add(haloRing);
+
+    const haloRing2Mat = new THREE.MeshBasicMaterial({
+      color: 0xc084fc,
+      transparent: true,
+      opacity: 0.36,
+      toneMapped: false,
+    });
+    const haloRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.008, 8, 64), haloRing2Mat);
+    haloRing2.rotation.set(Math.PI * 0.42, -0.5, 0.2);
+    haloRing2.raycast = () => {};
+    haloGroup.add(haloRing2);
+
+    const satConfigs = [
+      { angle: 0, r: 1.18, geo: new THREE.BoxGeometry(0.14, 0.14, 0.14), color: 0x34d399 },             // Data Cubes (P8.3)
+      { angle: Math.PI / 3, r: 1.32, geo: new THREE.SphereGeometry(0.085, 10, 8), color: 0x0ea5e9 },    // Geographies (P8.4)
+      { angle: (Math.PI * 2) / 3, r: 1.18, geo: new THREE.OctahedronGeometry(0.1, 0), color: 0xec4899 },// 4D Polytopes (P8.4)
+      { angle: Math.PI, r: 1.32, geo: new THREE.ConeGeometry(0.085, 0.16, 6), color: 0xa855f7 },        // Trees & Graphs (P8.4)
+      { angle: (Math.PI * 4) / 3, r: 1.18, geo: new THREE.TetrahedronGeometry(0.105, 0), color: 0x38bdf8 }, // Numbers & Orders (P8.2)
+      { angle: (Math.PI * 5) / 3, r: 1.32, geo: new THREE.TorusGeometry(0.075, 0.02, 8, 20), color: 0xf59e0b }, // Time & Intervals (P8.2)
+    ];
+    for (const sat of satConfigs) {
+      const sMesh = new THREE.Mesh(
+        sat.geo,
+        new THREE.MeshBasicMaterial({
+          color: sat.color,
+          transparent: true,
+          opacity: 0.92,
+          toneMapped: false,
+        })
+      );
+      sMesh.position.set(Math.cos(sat.angle) * sat.r, Math.sin(sat.angle) * sat.r, 0);
+      sMesh.raycast = () => {};
+      haloGroup.add(sMesh);
+    }
+    group.add(haloGroup);
+    this._structuresHalo = haloGroup;
+
     group.userData = {
       isPortalRoot: true,
       isInteractable: true,
-      targetScene: this.hypergraphScene,
-      name: 'Hypergraphs',
-      slug: 'hypergraphs',
-      hoverFreq: NOTE_FREQUENCIES.HYPERGRAPHS,
+      targetScene: this.structuresScene || this.hypergraphScene,
+      name: 'Structures',
+      slug: 'structures',
+      hoverFreq: NOTE_FREQUENCIES.STRUCTURES || NOTE_FREQUENCIES.HYPERGRAPHS,
       labelOffsetY: -1.24,
       isHovered: false,
       targetScale: 1.0,
@@ -804,6 +867,8 @@ export class HomeCube {
           PORTAL_EDGE_IDLE_OPACITY +
           (PORTAL_EDGE_HOVER_OPACITY - PORTAL_EDGE_IDLE_OPACITY) * blend;
         rightRimMat.opacity = leftRimMat.opacity;
+        haloRingMat.color.copy(haloBase).lerp(haloHover, blend);
+        haloRingMat.opacity = 0.52 + blend * 0.44;
       },
     };
 
@@ -926,6 +991,7 @@ export class HomeCube {
     const keyMap = {
       About: 'portal.about',
       Contact: 'portal.contact',
+      Structures: 'portal.structures',
       Hypergraphs: 'portal.hypergraphs',
       Games: 'portal.games',
     };
@@ -1455,11 +1521,12 @@ export class HomeCube {
         this.visitorsScene.update(elapsedTime, deltaTime, renderer, null, false);
       }
 
-      // 4. Render Hypergraphs to its live Venn portal texture
-      if (this.hypergraphScene) {
+      // 4. Render Structures (or Hypergraphs fallback) to its live apex portal texture
+      const apexPreviewScene = this.structuresScene || this.hypergraphScene;
+      if (apexPreviewScene) {
         renderer.setRenderTarget(this.hypergraphsRenderTarget);
         renderer.clear();
-        this.hypergraphScene.update(elapsedTime, deltaTime, renderer, null, false);
+        apexPreviewScene.update(elapsedTime, deltaTime, renderer, null, false);
       }
 
       // 4b. Render Games Hub to its live octahedron portal texture
@@ -1483,6 +1550,9 @@ export class HomeCube {
     this.visitorsPortal.rotation.y = rotTime * -0.22;
     this.hypergraphsPortal.rotation.y = rotTime * 0.34;
     this.hypergraphsPortal.rotation.x = Math.sin(rotTime * 0.5) * 0.18;
+    if (this._structuresHalo) {
+      this._structuresHalo.rotation.z = rotTime * 0.45;
+    }
     if (this.gamesPortal) {
       this.gamesPortal.rotation.y = rotTime * 0.32;
       this.gamesPortal.rotation.x = rotTime * 0.16;

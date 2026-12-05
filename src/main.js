@@ -10,6 +10,7 @@ import { HomeCube } from './scenes/HomeCube.js';
 import { AboutScene } from './scenes/AboutScene.js';
 import { ContactScene } from './scenes/ContactScene.js';
 import { VisitorsScene } from './scenes/VisitorsScene.js';
+import { StructuresScene } from './scenes/StructuresScene.js';
 import { HypergraphScene } from './scenes/HypergraphScene.js';
 import { SoundProofScene } from './scenes/SoundProofScene.js';
 import { HypergraphOpsScene } from './scenes/HypergraphOpsScene.js';
@@ -63,6 +64,7 @@ const height = window.innerHeight;
 const aboutScene = new AboutScene(width, height);
 const contactScene = new ContactScene(width, height);
 const visitorsScene = new VisitorsScene(width, height);
+const structuresScene = new StructuresScene(width, height);
 const hypergraphScene = new HypergraphScene(width, height);
 const soundProofScene = new SoundProofScene(width, height);
 const opsScene = new HypergraphOpsScene(width, height);
@@ -83,13 +85,15 @@ const homeScene = new HomeCube(
   contactScene,
   visitorsScene,
   hypergraphScene,
-  gamesScene
+  gamesScene,
+  structuresScene
 );
 
 // Canonical scene identifiers for routing, HUD metadata, history, and clickstream telemetry
 aboutScene.sceneName = 'About';
 contactScene.sceneName = 'Contact';
 visitorsScene.sceneName = 'Visitors';
+structuresScene.sceneName = 'Structures';
 hypergraphScene.sceneName = 'Hypergraphs';
 soundProofScene.sceneName = 'SoundProof';
 opsScene.sceneName = 'HypergraphOps';
@@ -108,7 +112,8 @@ homeScene.sceneName = 'Home';
 aboutScene.parentScene = homeScene;
 contactScene.parentScene = homeScene;
 visitorsScene.parentScene = homeScene;
-hypergraphScene.parentScene = homeScene;
+structuresScene.parentScene = homeScene;
+hypergraphScene.parentScene = structuresScene;
 soundProofScene.parentScene = homeScene;
 opsScene.parentScene = homeScene;
 relationCubeScene.parentScene = homeScene;
@@ -133,6 +138,12 @@ const bindSnapshotSync = (sceneInst) => {
     }
   };
 };
+
+structuresScene.hypergraphScene = hypergraphScene;
+structuresScene.soundProofScene = soundProofScene;
+structuresScene.onNavigate = navigate;
+structuresScene.onNavigateQuery = (q) => sceneManager.navigateByCanonicalQuery(q);
+bindSnapshotSync(structuresScene);
 
 hypergraphScene.soundProofScene = soundProofScene;
 hypergraphScene.opsScene = opsScene;
@@ -169,6 +180,7 @@ propertyGalleryScene.onNavigate = navigate;
 bindSnapshotSync(propertyGalleryScene);
 
 soundProofScene.hypergraphScene = hypergraphScene;
+soundProofScene.structuresScene = structuresScene;
 soundProofScene.onNavigate = navigate;
 soundProofScene.onOpenResonator = () => sceneManager.openHarmonicResonator();
 
@@ -219,6 +231,7 @@ const allScenes = [
   aboutScene,
   contactScene,
   visitorsScene,
+  structuresScene,
   hypergraphScene,
   soundProofScene,
   opsScene,

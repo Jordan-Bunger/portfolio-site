@@ -335,8 +335,57 @@ export function compileNaturalLanguagePrompt(rawText) {
     }
   }
 
-  // 5b. Direct Games Hub & 3D Puzzle Constellation intents
-  if (/\b(puzzle\s*hub|puzzle\s*constellation|play\s*puzzles?|hypergraph\s*puzzles?)\b/.test(lower)) {
+  // 5b. Direct Structures Hub, P8.3 Data Cubes/ggplot3D, P8.4 Trees/Graphs/Polytopes/Geo & Games intents
+  if (/\b(tesseract|24[\s-]?cell|16[\s-]?cell|polytope|platonic|4d\s*cube|hypercube|dodecahedron)\b/.test(lower)) {
+    plans.push({
+      title: 'Open 4D Polytopes & Platonic Solids',
+      subtitle: 'Interactive 4D→3D Tesseract, 24-Cell, 16-Cell & Platonic solids (/structures?type=polytopes-geometry)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=polytopes-geometry' } }],
+    });
+  } else if (/\b(geograph|geodesic|3d\s*globe|world\s*cities|great[\s-]?circle|fiber\s*cables?|equirectangular)\b/.test(lower)) {
+    plans.push({
+      title: 'Open 3D Geographies & Geodesic Globe',
+      subtitle: 'Interactive 3D Earth globe with great-circle routes & spherical meshes (/structures?type=geographies)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=geographies' } }],
+    });
+  } else if (/\b(prefix\s*trie|binary\s*search\s*tree|avl\s*tree|cayley\s*forest|trees?\s*and\s*forests?|min[\s-]?heap)\b/.test(lower)) {
+    plans.push({
+      title: 'Open 3D Trees & Forests',
+      subtitle: 'Balanced BSTs, live editable Prefix Tries, Heaps & Cayley Forests (/structures?type=trees-forests)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=trees-forests' } }],
+    });
+  } else if (/\b(petersen|dijkstra|kruskal|konigsberg|multigraph|small[\s-]?world|weighted\s*graph)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Directed, Weighted & Multigraphs',
+      subtitle: 'Dijkstra Shortest Path, Kruskal MST, PageRank & Königsberg bridges (/structures?type=graphs-networks)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=graphs-networks' } }],
+    });
+  } else if (/\b(ggplot|grammar\s*of\s*graphics|lorenz|volcano\s*surface|facet_wrap|3d\s*scatter|3d\s*plot)\b/.test(lower)) {
+    plans.push({
+      title: 'Open 3D Grammar of Graphics (ggplot3D)',
+      subtitle: 'Declarative 3D scatter, path, surface, bar, text & facet_wrap plotting (/structures?type=grammar-of-graphics)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=grammar-of-graphics' } }],
+    });
+  } else if (/\b(data\s*cubes?|olap|3d\s*spreadsheet|tensor\s*field|slice\s*and\s*dice|star\s*schema\s*cube)\b/.test(lower)) {
+    plans.push({
+      title: 'Open 3D Data Cubes & Tensors',
+      subtitle: 'Physical 3-indexed X×Y×Z data cubes with Slice, Dice, Pivot & Roll-Up (/structures?type=data-cubes)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=data-cubes' } }],
+    });
+  } else if (/\b(data\s*structures?|structures?\s*(?:suite|lab|registry|hub)|open\s*structures?|^\/?structures?$|^\/?science$)\b/.test(lower)) {
+    plans.push({
+      title: 'Open 3D Data Structures Suite',
+      subtitle: 'Pluggable 3D audiovisualization laboratory, Canonical Soundproofs & interop (/structures)',
+      confidence: 0.95,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures' } }],
+    });
+  } else if (/\b(puzzle\s*hub|puzzle\s*constellation|play\s*puzzles?|hypergraph\s*puzzles?)\b/.test(lower)) {
     plans.push({
       title: 'Open 3D Puzzle Constellation',
       subtitle: '12-stage 3D Hypergraph Reconstruction ladder across 4 complexity tiers',

@@ -7,6 +7,7 @@
  *
  * Examples:
  *   Home:              /
+ *   Structures Suite:  /structures?type=hypergraph&preset=e3-03
  *   Games Hub:         /games
  *   Puzzle Hub:        /games/puzzles
  *   Puzzle Stage:      /?scene=hypergraphs&mode=puzzle&stage=e3-03
@@ -39,6 +40,8 @@ const SCENE_SLUG_TO_NAME = {
   about: 'About',
   contact: 'Contact',
   visitors: 'Visitors',
+  structures: 'Structures',
+  science: 'Structures',
   hypergraphs: 'Hypergraphs',
   soundproof: 'SoundProof',
   ops: 'HypergraphOps',
@@ -59,6 +62,7 @@ const SCENE_NAME_TO_SLUG = {
   About: 'about',
   Contact: 'contact',
   Visitors: 'visitors',
+  Structures: 'structures',
   Hypergraphs: 'hypergraphs',
   SoundProof: 'soundproof',
   HypergraphOps: 'ops',
@@ -74,11 +78,13 @@ const SCENE_NAME_TO_SLUG = {
 };
 
 const CLEAN_PATH_TO_SCENE = {
+  '/structures': 'Structures',
   '/games': 'Games',
   '/games/puzzles': 'PuzzleHub',
 };
 
 const SCENE_TO_CLEAN_PATH = {
+  Structures: '/structures',
   Games: '/games',
   PuzzleHub: '/games/puzzles',
 };
@@ -118,6 +124,26 @@ export function buildCanonicalQueryString(sceneName, snap = null) {
   if (!sceneName || sceneName === 'Home') return '';
 
   const p = new URLSearchParams();
+
+  if (sceneName === 'Structures') {
+    if (snap?.viewMode === 'hub') {
+      return '';
+    }
+    if (snap?.structureId && (snap.structureId !== 'hypergraph' || snap?.viewMode === 'lab')) {
+      p.set('type', snap.structureId);
+    }
+    if (snap?.presetId && snap.presetId !== 'e2-overlapping') {
+      p.set('preset', snap.presetId);
+    }
+    if (snap?.tab && snap.tab !== 'inspect') {
+      p.set('tab', snap.tab);
+    }
+    if (snap?.witnessKey) {
+      p.set('witness', snap.witnessKey);
+    }
+    const qs = p.toString();
+    return qs ? `?${qs}` : '';
+  }
 
   if (sceneName === 'Games') {
     if (snap?.selectedProjectId && snap.selectedProjectId !== 'hypergraph-puzzles') {
@@ -318,6 +344,9 @@ export function parseCanonicalQueryString(inputStr, pathnameOverride = '') {
     overlay: p.get('overlay') || null,
     conjecture: p.get('conjecture') || null,
     presetId,
+    rawPreset: p.get('preset') || null,
+    type: p.get('type') || null,
+    tab: p.get('tab') || null,
     twin: p.get('twin') === '1' || p.get('twin') === 'true',
     proof: p.get('proof') || null,
     step: p.has('step') ? Math.max(0, Number(p.get('step')) - 1) : 0,
@@ -368,6 +397,20 @@ export function resolveInitialDeepLink(searchOrPath, registry, pathnameOverride 
 
   const targetScene = registry[parsed.sceneName];
   if (!targetScene) return registry.Home || null;
+
+  if (parsed.sceneName === 'Structures') {
+    if (typeof targetScene.restoreHistorySnapshot === 'function') {
+      const hasExplicitStructure = Boolean(parsed.type || parsed.rawPreset || parsed.id || parsed.witness);
+      targetScene.restoreHistorySnapshot({
+        viewMode: hasExplicitStructure ? 'lab' : 'hub',
+        structureId: parsed.type || 'hypergraph',
+        presetId: parsed.rawPreset || parsed.id || null,
+        tab: parsed.tab || 'inspect',
+        witnessKey: parsed.witness || null,
+      });
+    }
+    return targetScene;
+  }
 
   if (parsed.sceneName === 'Hypergraphs') {
     if (parsed.mode === 'puzzle' && typeof targetScene.openPuzzleStage === 'function') {

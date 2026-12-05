@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from agent.main import create_app
+from agent.music_patch import validate_and_clamp_soundtrack_patch
 from agent.sql_guardrails import (
     BigQueryTelemetryRunner,
     SQLValidationError,
@@ -447,3 +448,151 @@ def test_agent_global_daily_budget_cap_blocks_across_all_ips():
             headers={"X-Forwarded-For": "198.51.100.99"},
         )
         assert capped.status_code == 429
+
+
+# ---------------------------------------------------------------------------
+# 4. P7.2 Copyright-Safe Music DSP Patch Schema, /music-patch & steer_soundtrack
+# ---------------------------------------------------------------------------
+
+
+def test_music_patch_validator_clamps_unsafe_bounds_and_normalizes_enums():
+    patch, warnings, clamped = validate_and_clamp_soundtrack_patch(
+        {
+            "mode": "RHYTHMIC",
+            "rootNote": "Db",
+            "scale": "minor",
+            "bpm": 310,
+            "groove": "unknown-pattern",
+            "arpPattern": "updown",
+            "swing": 0.9,
+            "filterCutoffHz": 18000,
+            "filterQ": 25.0,
+            "shimmerWet": 1.5,
+            "drive": 0.99,
+            "stems": {"sub": -2.0, "pad": 1.4, "groove": 0.85, "shimmer": 0.5},
+            "label": "<b>Neon</b>   Pulse",
+            "moodSummary": "<script>bad</script> Driving synth groove",
+        }
+    )
+    assert clamped is True
+    assert len(warnings) >= 6
+    assert patch.mode == "rhythmic"
+    assert patch.rootNote == "C#"
+    assert patch.scale == "aeolian"
+    assert patch.bpm == 160
+    assert patch.groove == "pulse"
+    assert patch.swing == 0.45
+    assert patch.filterCutoffHz == 5200
+    assert patch.filterQ == 8.5
+    assert patch.shimmerWet == 0.45
+    assert patch.drive == 0.35
+    assert patch.stems.sub == 0.0
+    assert patch.stems.pad == 1.0
+    assert patch.stems.groove == 0.85
+    assert "<" not in patch.label and "<" not in patch.moodSummary
+
+
+def test_music_patch_endpoint_returns_validated_structured_dsp_patch():
+    fake_gemini = FakeGeminiGateway(
+        [
+            {
+                "candidates": [
+                    {
+                        "content": {
+                            "role": "model",
+                            "parts": [
+                                {
+                                    "text": (
+                                        '{"mode":"rhythmic","followScene":false,"rootNote":"A",'
+                                        '"scale":"aeolian","bpm":118,"groove":"arp-drive",'
+                                        '"arpPattern":"updown","swing":0.06,"filterCutoffHz":2800,'
+                                        '"filterQ":12.0,"shimmerWet":0.25,"drive":0.18,'
+                                        '"stems":{"sub":0.85,"pad":0.7,"groove":0.9,"shimmer":0.5},'
+                                        '"label":"Neon Synthwave","moodSummary":"Retro A minor pulse."}'
+                                    )
+                                }
+                            ],
+                        }
+                    }
+                ]
+            }
+        ]
+    )
+    app = create_app(
+        gemini_gateway=fake_gemini,
+        bq_runner=BigQueryTelemetryRunner(client=None),
+        model_name="gemini-2.5-flash",
+    )
+    with TestClient(app) as client:
+        resp = client.post(
+            "/music-patch",
+            json={"prompt": "dark neon synthwave 118 bpm", "locale": "en"},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["ok"] is True
+        assert body["copyright_safe"] is True
+        assert body["clamped"] is True  # filterQ 12.0 clamped to 8.5
+        assert body["patch"]["bpm"] == 118
+        assert body["patch"]["filterQ"] == 8.5
+        assert body["patch"]["groove"] == "arp-drive"
+        assert len(fake_gemini.requests) == 1
+        gen_cfg = fake_gemini.requests[0]["generationConfig"]
+        assert gen_cfg["responseMimeType"] == "application/json"
+        assert "responseSchema" in gen_cfg
+
+
+def test_chat_sanitizes_steer_soundtrack_client_tool_arguments():
+    fake_gemini = FakeGeminiGateway(
+        [
+            {
+                "candidates": [
+                    {
+                        "content": {
+                            "role": "model",
+                            "parts": [
+                                {
+                                    "functionCall": {
+                                        "name": "steer_soundtrack",
+                                        "args": {
+                                            "mode": "rhythmic",
+                                            "rootNote": "Gb",
+                                            "scale": "phrygian",
+                                            "bpm": 240,
+                                            "groove": "euclidean",
+                                            "filterCutoffHz": 9000,
+                                            "filterQ": 19.0,
+                                        },
+                                    }
+                                },
+                                {
+                                    "text": "Steering the 3D Synth Deck into an F# Phrygian Euclidean groove."
+                                },
+                            ],
+                        }
+                    }
+                ]
+            }
+        ]
+    )
+    app = create_app(
+        gemini_gateway=fake_gemini,
+        bq_runner=BigQueryTelemetryRunner(client=None),
+    )
+    with TestClient(app) as client:
+        resp = client.post(
+            "/chat",
+            json={"prompt": "Make the music wild euclidean acid techno"},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "steer_soundtrack" in CLIENT_TOOL_NAMES
+        assert len(body["client_actions"]) == 1
+        action = body["client_actions"][0]
+        assert action["name"] == "steer_soundtrack"
+        assert action["args"]["rootNote"] == "F#"
+        assert action["args"]["bpm"] == 160
+        assert action["args"]["filterCutoffHz"] == 5200
+        assert action["args"]["filterQ"] == 8.5
+        assert action["args"]["groove"] == "euclidean"
+

@@ -37,6 +37,10 @@ from agent.gemini_client import (  # noqa: E402
     PortfolioAgentOrchestrator,
     build_gemini_gateway_from_env,
 )
+from agent.music_patch import (  # noqa: E402
+    MusicPatchRequest,
+    MusicPatchResponse,
+)
 from agent.sql_guardrails import (  # noqa: E402
     BigQueryTelemetryRunner,
     build_bigquery_runner_from_env,
@@ -291,6 +295,52 @@ def create_app(
             latency_ms=result.latency_ms,
             tool_traces=[ToolTraceItem(**t) for t in result.tool_traces],
             client_actions=[ClientActionItem(**a) for a in result.client_actions],
+        )
+
+    @application.post(
+        "/music-patch",
+        response_model=MusicPatchResponse,
+        status_code=status.HTTP_200_OK,
+    )
+    @limiter.limit(effective_rate_limit)
+    @limiter.limit(effective_daily_limit, key_func=get_global_rate_limit_key)
+    async def music_patch(request: Request, body: MusicPatchRequest) -> MusicPatchResponse:
+        orchestrator: Optional[PortfolioAgentOrchestrator] = getattr(
+            application.state, "orchestrator", None
+        )
+        if orchestrator is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Gemini agent is not configured. Set GEMINI_API_KEY via Secret Manager or env.",
+            )
+
+        try:
+            result = await orchestrator.generate_music_patch(
+                prompt=body.prompt,
+                current_patch=body.current_patch,
+                locale=body.locale,
+            )
+        except GeminiGatewayError as exc:
+            logger.error("Gemini music-patch upstream error: %s", exc)
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=str(exc),
+            ) from exc
+        except Exception as exc:
+            logger.exception("Unexpected error during /music-patch orchestration")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Music patch generation failed: {exc}",
+            ) from exc
+
+        return MusicPatchResponse(
+            ok=True,
+            patch=result.patch,
+            warnings=result.warnings,
+            clamped=result.clamped,
+            model=result.model,
+            latency_ms=result.latency_ms,
+            copyright_safe=True,
         )
 
     return application

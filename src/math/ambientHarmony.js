@@ -16,6 +16,10 @@ import {
   NAV_HYPEREDGES,
   resolveCurrentNavNodeId,
 } from './navigationHypergraph.js';
+import {
+  buildPatchHarmonyOverride,
+  validateSoundtrackPatch,
+} from './soundtrackPatch.js';
 
 const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 
@@ -425,6 +429,7 @@ export function resolveSceneHarmony({
   foregroundAudio = null, // { isPlaying: boolean, rootFreq?: number, scaleType?: string }
   userWarmth = 0.55,
   userDensity = 0.5,
+  customPatch = null, // Optional P7 validated DSP patch when followScene === false
 } = {}) {
   const navNodeId = resolveCurrentNavNodeId(sceneName, snapshot);
   const navNode = NAV_NODES.find((n) => n.id === navNodeId) || NAV_NODES[0];
@@ -504,8 +509,22 @@ export function resolveSceneHarmony({
   let chordLabel = primaryProfile.chordSymbol;
   let modeName = primaryProfile.modeName;
   let harmonicLocked = false;
+  let patchLocked = false;
   let duckGain = DUCKING_DEFAULTS.unduckedGainMult;
   let motifsAllowed = true;
+
+  // Optional P7 custom prompt/manual patch lock (yields to foreground harmonic lock if workbench plays)
+  if (customPatch && customPatch.followScene === false) {
+    const cleanPatch = validateSoundtrackPatch(customPatch).patch;
+    const override = buildPatchHarmonyOverride(cleanPatch);
+    rootHz = override.rootHz;
+    finalSubHz = override.subDroneHz;
+    padFrequencies = override.padFrequencies;
+    motifFrequencies = override.motifFrequencies;
+    chordLabel = override.chordLabel;
+    modeName = override.modeName;
+    patchLocked = true;
+  }
 
   // Smart Complementary Ducking & Harmonic Lock whenever foreground audio plays
   if (foregroundAudio?.isPlaying) {
@@ -533,10 +552,27 @@ export function resolveSceneHarmony({
   const effectiveDensity = clamp01(blendedDensity * 0.32 + uDensity * 0.68, 0.5);
 
   // Filter cutoff sweeps smoothly from warm muffled 320 Hz up to luminous 2600 Hz
-  const rawCutoffHz = 320 * Math.pow(2600 / 320, effectiveWarmth) * tint.cutoffMult;
+  // (or uses the validated P7 patch cutoff directly when active, softened during foreground lock)
+  const baseCutoffHz =
+    customPatch && Number.isFinite(customPatch.filterCutoffHz)
+      ? Math.max(180, Math.min(5200, customPatch.filterCutoffHz)) * (0.86 + tint.cutoffMult * 0.14)
+      : 320 * Math.pow(2600 / 320, effectiveWarmth) * tint.cutoffMult;
+  const maxCutoffCap = customPatch ? 5200 : 3400;
+  const minCutoffFloor = customPatch ? 180 : 260;
   const filterCutoffHz = Math.round(
-    Math.max(260, Math.min(3400, harmonicLocked ? rawCutoffHz * 0.72 : rawCutoffHz))
+    Math.max(
+      minCutoffFloor,
+      Math.min(maxCutoffCap, harmonicLocked ? baseCutoffHz * 0.72 : baseCutoffHz)
+    )
   );
+  const filterQ =
+    customPatch && Number.isFinite(customPatch.filterQ)
+      ? Math.max(0.5, Math.min(8.5, Number(customPatch.filterQ)))
+      : Number((0.85 + effectiveWarmth * 0.95).toFixed(2));
+  const effectiveShimmerWet =
+    customPatch && Number.isFinite(customPatch.shimmerWet)
+      ? Number(Math.max(0, Math.min(0.45, customPatch.shimmerWet)).toFixed(3))
+      : Number(Math.min(0.32, (0.11 + effectiveDensity * 0.12) * tint.shimmerMult).toFixed(3));
 
   // Generative motif interval range (ms): sparse & meditative (higher density -> more frequent)
   const motifIntervalMs = Math.round(9200 - effectiveDensity * 5600);
@@ -566,14 +602,16 @@ export function resolveSceneHarmony({
     density: Number(effectiveDensity.toFixed(3)),
     driftRate: Number(blendedDrift.toFixed(3)),
     filterCutoffHz,
+    filterQ,
     motifIntervalMs,
     aestheticId: tint.id,
     aestheticTimbreLabel: tint.label,
     detuneCents: tint.detuneCents,
-    shimmerWet: Number(Math.min(0.32, (0.11 + effectiveDensity * 0.12) * tint.shimmerMult).toFixed(3)),
+    shimmerWet: effectiveShimmerWet,
     motifBrightness: tint.motifBrightness,
     subGainMult: tint.subGainMult,
     harmonicLocked,
+    patchLocked,
     duckGain,
     motifsAllowed,
   };

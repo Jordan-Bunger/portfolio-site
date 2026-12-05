@@ -12,6 +12,7 @@
 
 import { parseBooleanQuery } from './hypergraphQuery.js';
 import { NAV_NODES } from './navigationHypergraph.js';
+import { compileLocalSoundtrackPrompt } from './soundtrackPatch.js';
 
 export const PERSONA_TOURS = [
   {
@@ -348,6 +349,25 @@ export function compileNaturalLanguagePrompt(rawText) {
       subtitle: 'Playable 3D hypergraph puzzles & interactive projects hub (/games)',
       confidence: 0.94,
       toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/games' } }],
+    });
+  }
+
+  // 5c. P7.2 Copyright-Safe Soundtrack / 3D Synth / DJ Deck steering intents
+  const isDeckMusicIntent =
+    /\b(soundtrack|dj\s*deck|synth\s*deck|synthwave|retrowave|cyberpunk|lo[\s-]?fi|deep\s*house|breakbeat|techno|acid|euclidean|halftime|chillhop|rainy\s*night|ambient\s*(?:music|pad|mode)|steer\s*(?:music|soundtrack|audio|synth)|make\s*(?:the\s*)?music|follow\s*scene)\b/.test(
+      lower
+    ) ||
+    (/\b(music|beats?|groove|tempo|bpm)\b/.test(lower) &&
+      !/\b(lissajous|poisson|zipf|binomial|geometric|random\s*mode|hypergraph)\b/.test(lower));
+
+  if (isDeckMusicIntent) {
+    const compiled = compileLocalSoundtrackPrompt(input);
+    const p = compiled.patch;
+    plans.push({
+      title: `Steer 3D Synth Deck: ${p.label}`,
+      subtitle: `${p.mode === 'rhythmic' ? `${p.bpm} BPM · ${p.groove}` : 'Ambient'} · ${p.rootNote} ${p.scale} (Copyright-Safe DSP Patch)`,
+      confidence: 0.95,
+      toolCalls: [{ name: 'steer_soundtrack', args: { ...p, openDeck: true } }],
     });
   }
 

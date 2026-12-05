@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
+from agent.music_patch import STEER_SOUNDTRACK_TOOL_DECLARATION
 from agent.sql_guardrails import (
     BigQueryTelemetryRunner,
     CURATED_METRICS,
@@ -44,6 +45,7 @@ CLIENT_TOOL_NAMES: frozenset[str] = frozenset(
         "configure_random_mode",
         "start_guided_tour",
         "hunt_counterexample",
+        "steer_soundtrack",
     }
 )
 
@@ -262,6 +264,7 @@ def build_tool_declarations(
                 "required": ["goalId"],
             },
         },
+        STEER_SOUNDTRACK_TOOL_DECLARATION,
     ]
 
 

@@ -284,6 +284,24 @@ export const ACHIEVEMENT_CATALOG = [
     desc: 'Ignite the 3D Quasicrystal toggle to bookmark a hypergraph.',
     target: 1,
   },
+  {
+    id: 'synth-deck-dj',
+    category: 'Acoustics',
+    tier: 'rare',
+    icon: '🎛',
+    title: '3D Synth Tactician',
+    desc: 'Perform live with the 3D Interactive Synth / DJ Deck (Rhythmic grooves or 3D FX pads).',
+    target: 1,
+  },
+  {
+    id: 'ai-sound-alchemist',
+    category: 'Acoustics',
+    tier: 'rare',
+    icon: '✦',
+    title: 'DSP Prompt Alchemist',
+    desc: 'Steer live procedural Web Audio synthesis with a copyright-safe natural-language mood prompt.',
+    target: 1,
+  },
 
   // Spacetime & Aesthetics
   {
@@ -591,6 +609,14 @@ class AchievementsService {
 
   recordHolographicAgent() {
     this._unlock('holographic-agent');
+  }
+
+  recordSynthDeckPlayed() {
+    this._unlock('synth-deck-dj');
+  }
+
+  recordAiMusicSteered() {
+    this._unlock('ai-sound-alchemist');
   }
 
   recordSpacetimeTimeBend() {

@@ -46,11 +46,11 @@ export const RECRUITER_STARTER_PROMPTS = [
 
 const EXAMPLE_PROMPTS = [
   { label: '3D Site Atlas (Past · Present · Future)', prompt: 'open 3d site atlas' },
+  { label: 'Steer 3D DJ Deck: Neon Synthwave 118 BPM', prompt: 'make the music neon synthwave 118 bpm' },
   { label: 'NOT Helly AND |Aut(H)| >= 6', prompt: 'NOT Helly AND |Aut(H)| >= 6' },
   { label: 'Play 5:4 Lissajous + Poisson', prompt: 'play 5:4 lissajous with poisson random mode' },
   { label: 'Hunt Helly + Non-Balanced', prompt: 'hunt for a helly unbalanced counterexample' },
   { label: 'Berge–Gilmore 3D Proof', prompt: 'berge gilmore duality proof' },
-  { label: 'Inspect 110|011|101', prompt: '110|011|101' },
 ];
 
 function escapeHtml(str) {

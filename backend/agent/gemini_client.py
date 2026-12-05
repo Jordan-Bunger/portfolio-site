@@ -6,10 +6,17 @@ import logging
 import os
 import time
 from dataclasses import dataclass, field
+import json
 from typing import Any, Optional, Protocol
 
 import httpx
 
+from agent.music_patch import (
+    GEMINI_MUSIC_PATCH_RESPONSE_SCHEMA,
+    SoundtrackPatch,
+    sanitize_client_steer_args,
+    validate_and_clamp_soundtrack_patch,
+)
 from agent.tools import (
     CLIENT_TOOL_NAMES,
     SERVER_TOOL_NAMES,
@@ -31,8 +38,29 @@ SYSTEM_INSTRUCTION = """You are the live Cloud Run Portfolio Guide & Read-Only B
 Rules:
 1. ZERO HALLUCINATIONS: Before answering any question about Jordan's career history, skills, Data & AI stack, creative tech work, projects, locations, or contact info, ALWAYS call `get_profile_context`. Never invent employers, dates, degrees, or metrics not returned by tools.
 2. LIVE BIGQUERY TELEMETRY: For questions about site traffic, visitor stats, top scenes, navigation funnels, daily trends, or real vs synthetic events, ALWAYS call `query_bigquery_stats` (preferred for standard summaries) or `query_clickstream_sql` (for custom read-only SQL with a WHERE filter on `timestamp` and LIMIT <= 100). Report exact numbers from the returned rows and clearly note if rows are empty or BigQuery is unconfigured.
-3. 3D PORTFOLIO PILOTING: When the user asks to fly/go/open a scene, inspect a hypergraph, run a Boolean sieve, compute invariants, configure audio/random mode, start a guided tour, or hunt counterexamples, invoke the matching 3D tool (`navigate`, `run_boolean_sieve`, `compute_invariants`, `configure_audio`, `configure_random_mode`, `start_guided_tour`, `hunt_counterexample`). You may combine server tools (e.g. `query_bigquery_stats` or `get_profile_context`) with a 3D navigation tool when helpful (for example, summarizing BigQuery traffic and flying to `?scene=visitors` if requested).
+3. 3D PORTFOLIO PILOTING & PROCEDURAL AUDIO STEERING: When the user asks to fly/go/open a scene, inspect a hypergraph, run a Boolean sieve, compute invariants, configure hypergraph Lissajous/Random audio, start a guided tour, hunt counterexamples, or change the background music mood/style/tempo/groove, invoke the matching 3D tool (`navigate`, `run_boolean_sieve`, `compute_invariants`, `configure_audio`, `configure_random_mode`, `start_guided_tour`, `hunt_counterexample`, `steer_soundtrack`). For `steer_soundtrack`, emit ONLY copyright-safe Web Audio synthesis & music-theory parameters (scale, mode, BPM 55-160, groove, arpPattern, filterCutoffHz 180-5200, filterQ 0.5-8.5, stems 0-1) — never reference copyrighted audio files or lyrics. You may combine server tools (e.g. `query_bigquery_stats` or `get_profile_context`) with a 3D navigation tool when helpful.
 4. CONCISE STYLE: Keep answers crisp, recruiter-friendly, and scannable (2-5 short sentences or tight bullets). Do not dump raw JSON unless asked."""
+
+MUSIC_PATCH_SYSTEM_INSTRUCTION = """You are a Web Audio DSP & Music Theory Synthesizer Patch Designer for an interactive 3D Synth / DJ Deck (jordanbunger.info).
+
+Given a visitor's natural-language mood, genre, or timbre request, output a single JSON object matching the exact schema with copyright-safe procedural synthesis parameters:
+- mode: 'ambient' (beatless pads & shimmer) or 'rhythmic' (16-step synth/DJ groove)
+- rootNote: one of C, C#, D, Eb, E, F, F#, G, Ab, A, Bb, B
+- scale: ionian, dorian, phrygian, lydian, mixolydian, aeolian, pentatonic, or harmonic
+- bpm: integer 55..160
+- groove: none, pulse, four-on-floor, breakbeat, euclidean, arp-drive, or halftime
+- arpPattern: off, up, down, updown, orbital, or chord-stab
+- swing: 0.0..0.45
+- filterCutoffHz: integer 180..5200
+- filterQ: 0.5..8.5 (safe resonance below self-oscillation)
+- shimmerWet: 0.0..0.45
+- drive: 0.0..0.35
+- stems: { sub, pad, groove, shimmer } each 0.0..1.0
+- followScene: false (unless the user explicitly asks to follow scenes or reset to scene-adaptive mode)
+- label: crisp 2-4 word patch title (<=48 chars)
+- moodSummary: crisp 1-sentence description (<=140 chars)
+
+Emit ONLY valid JSON matching the schema. Never output lyrics, song names, artist names, or URLs."""
 
 
 LOCALE_NAMES: dict[str, str] = {
@@ -119,6 +147,15 @@ class AgentTurnResult:
     latency_ms: int
     tool_traces: list[dict[str, Any]] = field(default_factory=list)
     client_actions: list[dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass
+class MusicPatchTurnResult:
+    patch: SoundtrackPatch
+    warnings: list[str]
+    clamped: bool
+    model: str
+    latency_ms: int
 
 
 class PortfolioAgentOrchestrator:
@@ -217,18 +254,27 @@ class PortfolioAgentOrchestrator:
                         logger.warning("Ignoring unknown tool call from model: %s", name)
 
             for cname, cargs in client_calls:
-                client_actions.append({"name": cname, "args": cargs})
+                safe_args = (
+                    sanitize_client_steer_args(cargs)
+                    if cname == "steer_soundtrack"
+                    else cargs
+                )
+                client_actions.append({"name": cname, "args": safe_args})
                 tool_traces.append(
                     {
                         "tool": cname,
                         "kind": "client",
                         "ok": True,
-                        "args": cargs,
+                        "args": safe_args,
                         "sql": None,
                         "row_count": None,
                         "bytes_billed": None,
                         "latency_ms": 0,
-                        "summary": f"Dispatched client 3D intent `{cname}`.",
+                        "summary": (
+                            f"Validated copyright-safe DSP patch `{safe_args.get('label', 'Custom')}`."
+                            if cname == "steer_soundtrack"
+                            else f"Dispatched client 3D intent `{cname}`."
+                        ),
                     }
                 )
 
@@ -280,6 +326,73 @@ class PortfolioAgentOrchestrator:
             latency_ms=elapsed,
             tool_traces=tool_traces,
             client_actions=client_actions,
+        )
+
+    async def generate_music_patch(
+        self,
+        *,
+        prompt: str,
+        current_patch: Optional[dict[str, Any]] = None,
+        locale: Optional[str] = None,
+    ) -> MusicPatchTurnResult:
+        """Generate a strictly bounded, copyright-safe Web Audio DSP patch via Gemini JSON schema."""
+        started = time.perf_counter()
+        user_lines = [f"Mood / style request: {prompt.strip()}"]
+        if isinstance(current_patch, dict) and current_patch:
+            compact_curr = {
+                k: current_patch[k]
+                for k in ("mode", "rootNote", "scale", "bpm", "groove", "arpPattern", "filterCutoffHz", "filterQ")
+                if k in current_patch
+            }
+            user_lines.append(f"Current deck state: {json.dumps(compact_curr)}")
+        if locale and locale.strip().lower() not in ("en", "en-us"):
+            user_lines.append(
+                f"Write `label` and `moodSummary` concisely in locale '{locale.strip()}' while keeping all enum keys in English."
+            )
+
+        payload = {
+            "systemInstruction": {"parts": [{"text": MUSIC_PATCH_SYSTEM_INSTRUCTION}]},
+            "contents": [{"role": "user", "parts": [{"text": "\n".join(user_lines)}]}],
+            "generationConfig": {
+                "temperature": 0.35,
+                "maxOutputTokens": 380,
+                "responseMimeType": "application/json",
+                "responseSchema": GEMINI_MUSIC_PATCH_RESPONSE_SCHEMA,
+                "thinkingConfig": {"thinkingBudget": self.thinking_budget},
+            },
+        }
+
+        raw = await self.gateway.generate_content(payload)
+        candidates = raw.get("candidates") or []
+        raw_text = ""
+        if candidates:
+            parts = (candidates[0].get("content") or {}).get("parts") or []
+            for part in parts:
+                if isinstance(part, dict) and part.get("text"):
+                    raw_text += str(part["text"])
+
+        parsed: dict[str, Any] = {}
+        cleaned_text = raw_text.strip()
+        if cleaned_text.startswith("```"):
+            cleaned_text = cleaned_text.strip("`").removeprefix("json").strip()
+        if cleaned_text:
+            try:
+                loaded = json.loads(cleaned_text)
+                if isinstance(loaded, dict):
+                    parsed = loaded
+            except ValueError as exc:
+                raise GeminiGatewayError(
+                    f"Gemini returned invalid DSP patch JSON: {cleaned_text[:120]}"
+                ) from exc
+
+        patch, warnings, clamped = validate_and_clamp_soundtrack_patch(parsed, base=current_patch)
+        elapsed = int((time.perf_counter() - started) * 1000)
+        return MusicPatchTurnResult(
+            patch=patch,
+            warnings=warnings,
+            clamped=clamped,
+            model=self.model,
+            latency_ms=elapsed,
         )
 
 

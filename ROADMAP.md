@@ -25,8 +25,8 @@ flowchart LR
   P4["P4 · Games Hub Shipped\n/games + 12-Stage 3D Puzzle Hub\n(P4.4 Private Prototype Active)"]
   P5["P5 · UX & Reach Shipped\nHypergraph Breadcrumbs +\nWCAG a11y & Reduced Motion"]
   P6["P6 · Global & Embodied Shipped\n8-Locale i18n · Spoken Tours +\n3D Holographic Live Agent"]
-  P7["P7 · Interactive Audio (Active)\n3D Synth / DJ Deck +\nCopyright-Safe AI Steering"]
-  P8["P8 · Data Structures Suite\nMulti-Structure 3D AudioViz +\n3D Tables & Grammar of Graphics"]
+  P7["P7 · Interactive Audio Shipped\n3D Synth / DJ Deck +\nCopyright-Safe AI Steering"]
+  P8["P8 · Data Structures Suite (Active)\nMulti-Structure 3D AudioViz +\n3D Tables & Grammar of Graphics"]
   BACKLOG["Creative Backlog\nGeoJSON Globe + Timeline ·\nWebGPURenderer/TSL · PDF/Blender"]
 
   PAST --> P0P3 --> P4 --> P5 --> P6 --> P7 --> P8
@@ -192,10 +192,11 @@ Expand global reach with 8-locale internationalization, multilingual spoken acce
 ### P7 — 3D Interactive Synthesizer / DJ Deck & Copyright-Safe Prompt-Steered Music
 Evolve the P3 ambient engine from passive background soundscape into a playable 3D instrument with natural-language modulation.
 
-- [ ] **P7.1 — 3D Interactive Synthesizer & DJ Deck Controls**
-  - Upgrade `HarmonicResonator3D` into a tactile 3D synth / DJ deck supporting both ambient and rhythmic/non-ambient modes (BPM/tempo, filter cutoff/resonance, groove/arpeggiator patterns, stem/layer crossfader, and live modulation pads).
-- [ ] **P7.2 — Copyright-Safe Natural-Language Audio Steering**
-  - Accept plain-text style/mood prompts that call Gemini to emit **validated structured Web Audio DSP & music-theory parameter patches** (scale, mode, tempo, rhythmic motif, timbre, FX) rather than raw copyrighted audio waveforms—guaranteeing copyright safety, instant zero-buffer transitions, and seamless co-control with manual DJ deck hardware.
+- [x] **P7.1 — 3D Interactive Synthesizer & DJ Deck Controls** *(completed locally)*
+  - Upgraded [`HarmonicResonator3D.js`](src/ui/HarmonicResonator3D.js) and [`ambientSoundtrack.js`](src/audio/ambientSoundtrack.js) into a playable 3D Synth / DJ Deck supporting both **Ambient** and **Rhythmic** modes: sample-accurate lookahead 16-step Web Audio sequencer (kick, snare, hi-hat, sub-bass, scale-locked arpeggiator & chord stabs, sidechain pad pumping), 7 groove presets (including Bjorklund Euclidean `E(5,16)`), mode-aware 3D orbital rings (BPM `55–160`, Cutoff `180–5200 Hz`, Resonance `Q 0.5–8.5`), 16-step beat-synced 3D halo ring, 4 clickable perimeter 3D live FX pads (`Filter Sweep`, `Beat Stutter`, `Arp Burst`, `Beat Drop`), and a compact 3-tab drawer (`Deck · Mix · AI Steer`) with a 4-stem crossfader (`Sub / Pad / Groove / Shimmer`) across all 8 aesthetics, 8 locales, and mobile touch viewports—preserving master mute, `-11 dB` foreground harmonic lock, and `-14 dB` speech ducking.
+- [x] **P7.2 — Copyright-Safe Natural-Language Audio Steering** *(completed locally)*
+  - Defined a strict, clamped pure-JS & Pydantic DSP patch schema ([`src/math/soundtrackPatch.js`](src/math/soundtrackPatch.js), [`backend/agent/music_patch.py`](backend/agent/music_patch.py)) guaranteeing zero copyrighted audio waveforms—emitting validated synthesis & music-theory parameter patches only.
+  - Wired dual-entry prompt steering inside the 3D Deck (`AI Steer` tab + 6 curated vibe presets) and as an 8th `steer_soundtrack` client tool in `⌘K` ([`src/services/navigatorTools.js`](src/services/navigatorTools.js), [`src/math/nlNavigator.js`](src/math/nlNavigator.js), [`backend/agent/tools.py`](backend/agent/tools.py), [`backend/agent/main.py`](backend/agent/main.py) `POST /music-patch`) backed by Gemini structured JSON output with instant offline deterministic fallback, `Follow Scene` vs `Patch Locked` co-control, and 2 new Acoustics achievements.
 
 ### P8 — Unified 3D Data Structures & Mathematical Audiovisualization Suite
 Supersede and superset the `Hypergraphs` Home portal with a generalized, parametric 3D audiovisualization laboratory (working route candidate: `/structures` or `/science`) inclusive of the existing Hypergraph Researcher Workbench.

@@ -31,6 +31,15 @@ import {
   resolveInitialDeepLink,
 } from './deepLinkRouter.js';
 import { hypergraphAudio } from '../audio/hypergraphAudio.js';
+import { ambientSoundtrack } from '../audio/ambientSoundtrack.js';
+import {
+  DECK_MODES,
+  GROOVE_IDS,
+  ARP_PATTERN_IDS,
+  ROOT_NOTES,
+  SCALE_IDS,
+  validateSoundtrackPatch,
+} from '../math/soundtrackPatch.js';
 import { achievements } from './achievements.js';
 import { getLocale, i18n } from './i18n.js';
 
@@ -143,6 +152,41 @@ export const NAVIGATOR_TOOL_DECLARATIONS = [
         goalId: { type: 'STRING' },
       },
       required: ['goalId'],
+    },
+  },
+  {
+    name: 'steer_soundtrack',
+    description:
+      'Steer the live procedural 3D Synthesizer / DJ Deck with copyright-safe bounded Web Audio DSP & music-theory parameters (ambient or rhythmic mode, key/scale, BPM 55-160, groove, arpPattern, filterCutoffHz 180-5200, filterQ 0.5-8.5, 4-stem mix). Zero copyrighted audio waveforms.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        mode: { type: 'STRING', enum: [...DECK_MODES] },
+        followScene: { type: 'BOOLEAN' },
+        rootNote: { type: 'STRING', enum: [...ROOT_NOTES] },
+        scale: { type: 'STRING', enum: [...SCALE_IDS] },
+        bpm: { type: 'NUMBER' },
+        groove: { type: 'STRING', enum: [...GROOVE_IDS] },
+        arpPattern: { type: 'STRING', enum: [...ARP_PATTERN_IDS] },
+        swing: { type: 'NUMBER' },
+        filterCutoffHz: { type: 'NUMBER' },
+        filterQ: { type: 'NUMBER' },
+        shimmerWet: { type: 'NUMBER' },
+        drive: { type: 'NUMBER' },
+        stems: {
+          type: 'OBJECT',
+          properties: {
+            sub: { type: 'NUMBER' },
+            pad: { type: 'NUMBER' },
+            groove: { type: 'NUMBER' },
+            shimmer: { type: 'NUMBER' },
+          },
+        },
+        label: { type: 'STRING' },
+        moodSummary: { type: 'STRING' },
+        openDeck: { type: 'BOOLEAN' },
+      },
+      required: ['mode', 'rootNote', 'scale', 'bpm', 'groove', 'filterCutoffHz'],
     },
   },
 ];
@@ -441,6 +485,36 @@ export class NavigatorToolRuntime {
         return { ok: true, sceneName: 'Conjectures', summary: res?.summary || 'Counterexample hunt launched.' };
       }
       return { ok: false, summary: 'TourAgent unavailable' };
+    }
+
+    if (name === 'steer_soundtrack') {
+      const normalizedArgs = { ...(args || {}) };
+      if (!normalizedArgs.stems && (normalizedArgs.sub !== undefined || normalizedArgs.pad !== undefined || normalizedArgs.grooveStem !== undefined || normalizedArgs.shimmer !== undefined)) {
+        normalizedArgs.stems = {
+          sub: normalizedArgs.sub,
+          pad: normalizedArgs.pad,
+          groove: normalizedArgs.grooveStem,
+          shimmer: normalizedArgs.shimmer,
+        };
+      }
+      const { patch, warnings, clamped } = ambientSoundtrack.applyPatch(normalizedArgs, {
+        source: 'agent',
+        autoPlay: true,
+        prompt: normalizedArgs.label || normalizedArgs.moodSummary || '',
+      });
+      if (normalizedArgs.openDeck !== false) {
+        sm?.openHarmonicResonator?.(true);
+      }
+      achievements.recordSynthDeckPlayed?.();
+      achievements.recordAiMusicSteered?.();
+      return {
+        ok: true,
+        sceneName: sm?.activeScene?.sceneName || 'Home',
+        patch,
+        warnings,
+        clamped,
+        summary: `Steered 3D Synth Deck → ${patch.label} (${patch.mode}, ${patch.rootNote} ${patch.scale}, ${patch.bpm} BPM).`,
+      };
     }
 
     return { ok: false, summary: `Unknown tool: ${name}` };
@@ -805,6 +879,173 @@ export class NavigatorToolRuntime {
         navigated: false,
         keepOpen: true,
       };
+    }
+  }
+
+  /**
+   * P7.2 Copyright-Safe Natural-Language Soundtrack Steering.
+   * Emits ONLY validated Web Audio DSP & music-theory parameter patches
+   * via Cloud Run `/music-patch`, BYOK Gemini JSON schema, or instant local fallback.
+   */
+  async steerSoundtrack(promptText, { autoPlay = true } = {}) {
+    const trimmed = String(promptText || '').trim();
+    if (!trimmed) {
+      return { ok: false, provider: 'local', message: 'Enter a mood or style prompt.' };
+    }
+
+    const started = nowMs();
+    const currentPatch = ambientSoundtrack.getState().patch;
+    this._setThinking(true);
+
+    const finalize = ({ rawPatch, provider, fallback = false, warnings = [], clamped = false }) => {
+      const applied = ambientSoundtrack.applyPatch(rawPatch, {
+        source: provider,
+        autoPlay,
+        prompt: trimmed,
+      });
+      const mergedWarnings = [...new Set([...(warnings || []), ...(applied.warnings || [])])];
+      const wasClamped = Boolean(clamped || applied.clamped);
+      const totalMs = Math.round(nowMs() - started);
+      const summary = `${applied.patch.label} (${applied.patch.mode}, ${applied.patch.rootNote} ${applied.patch.scale}, ${applied.patch.bpm} BPM)`;
+
+      this._recordTrace({
+        goal: trimmed,
+        provider: fallback ? 'local-fallback' : provider,
+        tools: ['steer_soundtrack'],
+        scenes: this.sceneManager?.activeScene?.sceneName
+          ? [this.sceneManager.activeScene.sceneName]
+          : [],
+        toolTraces: [
+          {
+            tool: 'steer_soundtrack',
+            kind: provider === 'live' ? 'server' : 'client',
+            ok: true,
+            args: applied.patch,
+            sql: null,
+            row_count: null,
+            bytes_billed: null,
+            latency_ms: totalMs,
+            summary: `DSP patch: ${summary}`,
+          },
+        ],
+        latencyMs: totalMs,
+        fallback,
+      });
+      this._recordResponseText(`Steered 3D Synth Deck to ${summary}. ${applied.patch.moodSummary || ''}`.trim());
+      achievements.recordSynthDeckPlayed?.();
+      achievements.recordAiMusicSteered?.();
+
+      return {
+        ok: true,
+        provider,
+        fallback,
+        patch: applied.patch,
+        warnings: mergedWarnings,
+        clamped: wasClamped,
+        latencyMs: totalMs,
+        message: summary,
+      };
+    };
+
+    try {
+      if (this.mode === 'live') {
+        const apiUrl = this.getAgentApiUrl();
+        if (apiUrl) {
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timeoutId = controller
+            ? setTimeout(() => controller.abort(), AGENT_FETCH_TIMEOUT_MS)
+            : null;
+          try {
+            const resp = await fetch(`${apiUrl}/music-patch`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: controller?.signal,
+              body: JSON.stringify({
+                prompt: trimmed,
+                current_patch: currentPatch,
+                locale: getLocale(),
+              }),
+            });
+            if (timeoutId) clearTimeout(timeoutId);
+            if (resp.ok) {
+              const data = await resp.json();
+              if (data?.patch && typeof data.patch === 'object') {
+                return finalize({
+                  rawPatch: data.patch,
+                  provider: 'live',
+                  warnings: data.warnings || [],
+                  clamped: Boolean(data.clamped),
+                });
+              }
+            }
+          } catch {
+            if (timeoutId) clearTimeout(timeoutId);
+            // Fall through cleanly to local deterministic DSP patch compiler
+          }
+        }
+        const local = ambientSoundtrack.applyLocalPrompt(trimmed, { autoPlay });
+        return finalize({
+          rawPatch: local.patch,
+          provider: 'local',
+          fallback: true,
+          warnings: local.warnings,
+          clamped: local.clamped,
+        });
+      }
+
+      if (this.mode === 'gemini') {
+        const apiKey = this.getSessionGeminiKey();
+        if (apiKey) {
+          try {
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL_DEFAULT}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const resp = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                systemInstruction: {
+                  parts: [
+                    {
+                      text: 'Output ONLY a valid JSON Web Audio DSP synthesizer patch object with keys: mode (ambient|rhythmic), followScene (boolean), rootNote (C..B), scale (ionian|dorian|phrygian|lydian|mixolydian|aeolian|pentatonic|harmonic), bpm (55..160), groove (none|pulse|four-on-floor|breakbeat|euclidean|arp-drive|halftime), arpPattern (off|up|down|updown|orbital|chord-stab), swing (0..0.45), filterCutoffHz (180..5200), filterQ (0.5..8.5), shimmerWet (0..0.45), drive (0..0.35), stems ({sub,pad,groove,shimmer} in 0..1), label (<=48 chars), moodSummary (<=140 chars). Zero copyrighted audio or lyrics.',
+                    },
+                  ],
+                },
+                contents: [{ role: 'user', parts: [{ text: trimmed }] }],
+                generationConfig: {
+                  temperature: 0.35,
+                  maxOutputTokens: 380,
+                  responseMimeType: 'application/json',
+                },
+              }),
+            });
+            if (resp.ok) {
+              const data = await resp.json();
+              const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+              const parsed = JSON.parse(text.replace(/^```json\s*/i, '').replace(/```$/, '').trim());
+              const validated = validateSoundtrackPatch(parsed, currentPatch);
+              return finalize({
+                rawPatch: validated.patch,
+                provider: 'gemini',
+                warnings: validated.warnings,
+                clamped: validated.clamped,
+              });
+            }
+          } catch {
+            // Fall through cleanly to local deterministic DSP patch compiler
+          }
+        }
+      }
+
+      const local = ambientSoundtrack.applyLocalPrompt(trimmed, { autoPlay });
+      return finalize({
+        rawPatch: local.patch,
+        provider: 'local',
+        fallback: this.mode !== 'local',
+        warnings: local.warnings,
+        clamped: local.clamped,
+      });
+    } finally {
+      this._thinking = false;
+      this._notify();
     }
   }
 }

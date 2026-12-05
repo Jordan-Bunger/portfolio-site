@@ -137,6 +137,28 @@
         <div id="hud-secondary-menu" class="hud-controls__secondary">
           <span class="hud-controls__divider hud-controls__desktop-only" aria-hidden="true"></span>
 
+          <div class="hud-locale-wrap">
+            <button
+              id="locale-toggle"
+              type="button"
+              class="hud-icon-btn hud-locale-btn"
+              aria-label="Select Language"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="locale-popover"
+              data-tooltip="Language (EN)"
+            >
+              <span id="locale-toggle-code" class="hud-locale-btn__code">EN</span>
+            </button>
+            <div
+              id="locale-popover"
+              class="hud-locale-popover"
+              role="menu"
+              aria-label="Language"
+              hidden
+            ></div>
+          </div>
+
           <button
             id="achievements-toggle"
             type="button"

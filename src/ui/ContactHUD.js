@@ -1,4 +1,5 @@
 import '../styles/contact-hud.css';
+import { subscribeLocale, t } from '../services/i18n.js';
 
 const MOBILE_BREAKPOINT = 860;
 const COPY_RESET_MS = 2500;
@@ -72,28 +73,28 @@ export class ContactHUD {
         <div class="contact-card__header">
           <div class="contact-card__status">
             <span class="contact-card__status-dot" aria-hidden="true"></span>
-            <span>STATUS // OPEN TO NEW ROLES</span>
+            <span data-i18n="contact.status">${t('contact.status')}</span>
           </div>
-          <h2 class="contact-card__title">Direct Signal</h2>
-          <p class="contact-card__lead">
-            Reach out directly for engineering roles, creative tech collaborations, or data &amp; AI systems work.
+          <h2 class="contact-card__title" data-i18n="contact.title">${t('contact.title')}</h2>
+          <p class="contact-card__lead" data-i18n="contact.lead">
+            ${t('contact.lead')}
           </p>
         </div>
 
         <div class="contact-card__specs">
           <div class="contact-spec">
-            <span class="contact-spec__label">Focus</span>
+            <span class="contact-spec__label" data-i18n="contact.focusLabel">${t('contact.focusLabel')}</span>
             <span class="contact-spec__value">
-              <strong>Data, AI &amp; Software Engineering</strong>
-              <span class="contact-spec__sub">(Tech &amp; Games)</span>
+              <strong data-i18n="contact.focusValue">${t('contact.focusValue')}</strong>
+              <span class="contact-spec__sub" data-i18n="contact.focusSub">${t('contact.focusSub')}</span>
             </span>
           </div>
 
           <div class="contact-spec">
-            <span class="contact-spec__label">Locations</span>
+            <span class="contact-spec__label" data-i18n="contact.locationsLabel">${t('contact.locationsLabel')}</span>
             <span class="contact-spec__value">
-              <strong>Remote &middot; US Relocation</strong>
-              <span class="contact-spec__sub">(Priority: Seattle, Bay Area, Pittsburgh)</span>
+              <strong data-i18n="contact.locationsValue">${t('contact.locationsValue')}</strong>
+              <span class="contact-spec__sub" data-i18n="contact.locationsSub">${t('contact.locationsSub')}</span>
             </span>
           </div>
         </div>
@@ -106,7 +107,7 @@ export class ContactHUD {
             aria-label="Copy email address ${CONTACT_LINKS.email}"
           >
             <span class="contact-copy-btn__meta">
-              <span class="contact-copy-btn__label" data-copy-label>Copy Email</span>
+              <span class="contact-copy-btn__label" data-copy-label data-i18n="contact.copyEmail">${t('contact.copyEmail')}</span>
               <span class="contact-copy-btn__email">${CONTACT_LINKS.email}</span>
             </span>
             <span class="contact-copy-btn__icon" aria-hidden="true">
@@ -205,6 +206,15 @@ export class ContactHUD {
         event.stopPropagation();
       });
     });
+
+    this._cleanupFns.push(
+      subscribeLocale(() => {
+        if (!this.root) return;
+        this.root.querySelectorAll('[data-i18n]').forEach((el) => {
+          el.textContent = t(el.dataset.i18n);
+        });
+      })
+    );
 
     this._mounted = true;
 

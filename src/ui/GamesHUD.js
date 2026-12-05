@@ -10,6 +10,7 @@
 
 import { PRIVATE_PROTOTYPE_ENABLED } from 'virtual:private-prototype';
 import { getPuzzleProgressSnapshot } from '../data/puzzleLadder.js';
+import { subscribeLocale, t } from '../services/i18n.js';
 
 export class GamesHUD {
   constructor({
@@ -31,6 +32,7 @@ export class GamesHUD {
 
     this._buildDOM();
     this._render();
+    this._unsubLocale = subscribeLocale(() => this._render());
   }
 
   _buildDOM() {
@@ -87,33 +89,29 @@ export class GamesHUD {
       ? `
         <div class="games-hud__detail">
           <div class="games-hud__detail-top">
-            <span class="games-hud__badge games-hud__badge--live">PLAYABLE</span>
-            <span class="games-hud__meta">${p.solvedCount}/${p.total} SOLVED &middot; ${p.strictCount} STRICT</span>
+            <span class="games-hud__badge games-hud__badge--live">${t('games.playable')}</span>
+            <span class="games-hud__meta">${t('games.solvedMeta', { solved: p.solvedCount, total: p.total, strict: p.strictCount })}</span>
           </div>
-          <h3 class="games-hud__detail-title">Hypergraph Puzzle Constellation</h3>
-          <p class="games-hud__detail-desc">
-            Reconstruct canonical T<sub>0</sub> hypergraph incidence matrices by sight and Web Audio resonance across 12 progressively structured 3D stages.
-          </p>
+          <h3 class="games-hud__detail-title">${t('games.puzzlesTitle')}</h3>
+          <p class="games-hud__detail-desc">${t('games.puzzlesDesc')}</p>
           <div class="games-hud__progress-track" aria-hidden="true">
             <div class="games-hud__progress-fill" style="width:${p.percent}%;"></div>
           </div>
           <button type="button" class="games-hud__btn games-hud__btn--primary" data-action="enter-puzzles">
-            Enter 3D Puzzle Hub &rarr;
+            ${t('games.enterPuzzles')}
           </button>
         </div>
       `
       : `
         <div class="games-hud__detail games-hud__detail--sealed">
           <div class="games-hud__detail-top">
-            <span class="games-hud__badge games-hud__badge--sealed">SEALED // RESTRICTED</span>
-            <span class="games-hud__meta">STATUS: PRIVATE R&amp;D</span>
+            <span class="games-hud__badge games-hud__badge--sealed">${t('games.sealedBadge')}</span>
+            <span class="games-hud__meta">${t('games.sealedMeta')}</span>
           </div>
-          <h3 class="games-hud__detail-title">CLASSIFIED // PROTOTYPE 02</h3>
-          <p class="games-hud__detail-desc">
-            Unannounced interactive 3D project currently sealed in private development. Public telemetry, specifications, and release window remain redacted.
-          </p>
+          <h3 class="games-hud__detail-title">${t('games.sealedTitle')}</h3>
+          <p class="games-hud__detail-desc">${t('games.sealedDesc')}</p>
           <div class="games-hud__redacted-bar" aria-hidden="true">
-            <span>CLEARANCE LOCKED</span>
+            <span>${t('games.clearanceLocked')}</span>
             <span>&#x2588;&#x2588;&#x2588;&#x2588;&#x2588;&#x2588;&#x2588;</span>
           </div>
           ${devButtonMarkup}
@@ -123,8 +121,8 @@ export class GamesHUD {
     this.root.innerHTML = `
       <div class="games-hud__header">
         <div>
-          <span class="games-hud__eyebrow">PLAYABLE HYPERGRAPH</span>
-          <h2 class="games-hud__title">Games Hub</h2>
+          <span class="games-hud__eyebrow">${t('games.hubTitle')}</span>
+          <h2 class="games-hud__title">${t('scene.Games.title')}</h2>
         </div>
         <button
           type="button"

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { audioEngine, NOTE_FREQUENCIES } from '../services/audioEngine.js';
 import { visitorStream } from '../services/visitorStream.js';
+import { subscribeLocale, t } from '../services/i18n.js';
 
 const PORTAL_EDGE_IDLE_OPACITY = 0.78;
 const PORTAL_EDGE_HOVER_OPACITY = 1.0;
@@ -199,6 +200,10 @@ export class HomeCube {
     this._buildHyperedgeClusters();
 
     this._buildPortalLabels();
+    this._unsubLocale = subscribeLocale(() => {
+      this._syncLocalizedPortalLabels();
+    });
+    this._syncLocalizedPortalLabels();
     this.updateResponsiveFraming();
   }
 
@@ -916,11 +921,43 @@ export class HomeCube {
     document.body.appendChild(this.labelsLayer);
   }
 
+  _syncLocalizedPortalLabels() {
+    const keyMap = {
+      About: 'portal.about',
+      Contact: 'portal.contact',
+      Hypergraphs: 'portal.hypergraphs',
+      Games: 'portal.games',
+    };
+    for (const portal of this.interactables) {
+      const labelEl = portal.userData?.labelEl;
+      const name = portal.userData?.name;
+      if (!labelEl || !name) continue;
+      if (keyMap[name]) {
+        const text = t(keyMap[name]);
+        labelEl.textContent = text;
+        labelEl.setAttribute('aria-label', text);
+      }
+    }
+    this._syncVisitorsLabelMode();
+    this._syncRecursiveLabel();
+    this._syncClusterBadges();
+  }
+
   _syncClusterBadges() {
     const isCompact = (this.viewportWidth || window.innerWidth) <= 640;
     for (const cluster of this.clusterHyperedges) {
       if (cluster.badgeEl) {
-        cluster.badgeEl.textContent = isCompact ? cluster.compactLabel : cluster.label;
+        if (cluster.id === 'projects') {
+          cluster.badgeEl.textContent = isCompact
+            ? t('portal.clusterProjectsCompact')
+            : t('portal.clusterProjects');
+        } else if (cluster.id === 'profile') {
+          cluster.badgeEl.textContent = isCompact
+            ? t('portal.clusterProfileCompact')
+            : t('portal.clusterProfile');
+        } else {
+          cluster.badgeEl.textContent = isCompact ? cluster.compactLabel : cluster.label;
+        }
       }
     }
   }
@@ -931,12 +968,14 @@ export class HomeCube {
     const labelEl = this.visitorsPortal?.userData?.labelEl;
     if (!labelEl) return;
 
+    const visitorsTxt = t('portal.visitors');
+    const visitorsLiveTxt = t('portal.visitorsLive');
     if (isLive) {
       labelEl.innerHTML = isCompact
-        ? `<span class="portal-label__live-dot" aria-hidden="true"></span><span>VISITORS</span>`
-        : `<span class="portal-label__live-dot" aria-hidden="true"></span><span>VISITORS &middot; LIVE</span>`;
+        ? `<span class="portal-label__live-dot" aria-hidden="true"></span><span>${visitorsTxt}</span>`
+        : `<span class="portal-label__live-dot" aria-hidden="true"></span><span>${visitorsLiveTxt}</span>`;
     } else {
-      labelEl.textContent = 'VISITORS';
+      labelEl.textContent = visitorsTxt;
     }
   }
 
@@ -1111,14 +1150,14 @@ export class HomeCube {
     const isPreserve = this.recursiveLoopMode === 'preserve';
     const isCompact = (this.viewportWidth || window.innerWidth) <= 640;
     const depthSuffix = this.recursionDepth > 0 ? (isCompact ? ` · D${this.recursionDepth}` : ` &middot; DEPTH ${this.recursionDepth}`) : '';
-    const siteName = isCompact ? 'THIS SITE' : 'JORDANBUNGER.INFO';
+    const siteName = isCompact ? t('portal.thisSite') : 'JORDANBUNGER.INFO';
     const modeLabel = isCompact
       ? isPreserve
-        ? '&#x21BB;'
-        : '&#x2316;'
+        ? `&#x21BB; ${t('portal.loopHereCompact')}`
+        : `&#x2316; ${t('portal.loopResetCompact')}`
       : isPreserve
-        ? '&#x21BB; FROM HERE'
-        : '&#x2316; RESET CAM';
+        ? `&#x21BB; ${t('portal.loopHere')}`
+        : `&#x2316; ${t('portal.loopReset')}`;
     const modeTitle = isPreserve
       ? 'Loop starts & lands at your current camera angle — orbit/fly anywhere to move the loop origin! Click to switch to Reset Cam.'
       : 'Loop flies in and resets camera to Home front view. Click to switch to From-Here Viewpoint Loop.';

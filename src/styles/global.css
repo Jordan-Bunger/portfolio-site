@@ -10,9 +10,9 @@
   --accent-hypergraphs-alt: #00b4ff;
   --accent-gold: #fbbf24;
   --accent-back: #ef4444;
-  --font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'PingFang SC', 'Microsoft YaHei', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Inter', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'PingFang SC', 'Microsoft YaHei', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --hud-top-safe: 5.15rem;
   --hud-bottom-dock-safe: 5.5rem;
   --hud-side-pad: 1.75rem;
@@ -66,6 +66,7 @@ canvas.webgl {
 .atlas-node-list,
 .spacetime-drawer,
 .aesthetic-popover,
+.hud-locale-popover,
 .ach-list,
 .cmd-nav-modal,
 .visitors-telemetry,

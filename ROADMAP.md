@@ -24,7 +24,7 @@ flowchart LR
   P0P3["P0–P3 · Local Complete\nHygiene · Live AI/SQL (P1.5 deploy) ·\n3D Site Atlas (P2.4 arch) · Ambient Audio"]
   P4["P4 · Games Hub Shipped\n/games + 12-Stage 3D Puzzle Hub\n(P4.4 Private Prototype Active)"]
   P5["P5 · UX & Reach\nHypergraph Breadcrumbs +\nWCAG a11y & Reduced Motion"]
-  P6["P6 · Global & Embodied\nSite i18n (6+ Locales) +\n3D Holographic Live Agent"]
+  P6["P6 · Global & Embodied\nSite i18n (8 Locales · P6.1 Shipped) +\nSpoken Audio & 3D Holographic Agent"]
   P7["P7 · Interactive Audio\n3D Synth / DJ Deck +\nCopyright-Safe AI Steering"]
   P8["P8 · Data Structures Suite\nMulti-Structure 3D AudioViz +\n3D Tables & Grammar of Graphics"]
   BACKLOG["Creative Backlog\nGeoJSON Globe + Timeline ·\nWebGPURenderer/TSL · PDF/Blender"]
@@ -173,14 +173,18 @@ Make the 3D hypergraphical portfolio effortless to orient in, keyboard-navigable
   - Add a semantic DOM/ARIA navigation mirror for 3D scene portals + `aria-live` scene transition announcements for screen-reader and keyboard-only visitors.
   - Enforce modal focus trapping (`⌘K`, Achievements, Aesthetic Picker), WCAG 2.1.4-safe single-key shortcut handling, colorblind-safe shape/label redundancy across all 8 aesthetics, and a clean HTML fallback when WebGL is unavailable.
 
-### P6 — Site-Wide Internationalization (i18n) & 3D Holographic Live Agent
-Expand global reach with multi-language UI support and give the live portfolio assistant an expressive, embodied 3D presence.
+### P6 — Site-Wide Internationalization (i18n), Spoken Accessibility & 3D Holographic Live Agent
+Expand global reach with 8-locale internationalization, multilingual spoken accessibility tours, and an expressive, embodied 3D presence for the live portfolio assistant.
 
-- [ ] **P6.1 — Multi-Language i18n Framework & Core Locales**
-  - Externalize HUD labels, scene copy, tooltips, and agent system prompts into a clean locale registry starting with **English (default), German (`de`), Spanish (`es`), Japanese (`ja`), Chinese (`zh`), and Korean (`ko`)**, structured for easy expansion (e.g., `fr`, `pt-BR`, and future RTL support).
-- [ ] **P6.2 — 3D Animated Holographic Agent Avatar & Multilingual Synthetic Speech**
-  - Represent the live Cloud Run Gemini agent as a maximizable/minimizable 3D animated holographic stylized humanoid sprite rendered cleanly within the `SceneManager` composer pipeline.
-  - Pair responses with synchronized synthetic voice output in the active locale (Web Speech API / multilingual TTS with audio-reactive visual modulation, live transcript/captions, and global mute/ducking integration).
+- [x] **P6.1 — Zero-Dependency i18n Core, 8 Locales & Reactive 3D Sprite Labels** *(completed locally)*
+  - Build a zero-dependency locale engine ([`src/services/i18n.js`](src/services/i18n.js) + `src/data/locales/`) supporting **8 core locales upfront** — **English (`en`, default), German (`de`), Spanish (`es`), French (`fr`), Brazilian Portuguese (`pt-BR`), Japanese (`ja`), Simplified Chinese (`zh-Hans`), and Korean (`ko`)** — with system CJK font stacks (zero webfont bloat), `localStorage` + `?lang=` URL sync, `<html lang>` / `dir` attributes (structured for future RTL), and a compact top-right locale picker across all 8 aesthetics and mobile overflow.
+  - Localize Global Chrome (`SceneManager.js` headers & top bar), `AboutHUD`, `ContactHUD`, `GamesHUD`, and **3D canvas portal/dock sprite labels** (`HomeCube.js`, `GlobalNavDock.js` re-rendered cleanly on locale switch without rebuilding geometry), while preserving canonical mathematical symbols & proper names (`ν`, `τ`, `Kőnig`, `Helly`, `T₀`, `BigQuery`, `Kafka`).
+- [ ] **P6.2 — Living Docs (`/docs/` + `SiteAtlasHUD`), Hypergraph Workbench HUDs & `⌘K` Navigator Localization**
+  - Externalize remaining Workbench HUD strings, interactive `/docs/` index & `SiteAtlasHUD` cards, and `⌘K` Navigator starter prompts, tool-transparency labels, and Gemini locale instructions so visitors can converse and explore documentation seamlessly in their chosen language.
+- [ ] **P6.3 — Multilingual Spoken Accessibility & Guided Audio Tours**
+  - Add opt-in zero-asset Web Speech API narration in the active locale for scene introductions, `aria-live` transition announcements, and the guided 2-minute portfolio tour, wired into [`audioEngine.js`](src/services/audioEngine.js) master mute and [`ambientSoundtrack.js`](src/audio/ambientSoundtrack.js) automatic ducking.
+- [ ] **P6.4 — 3D Animated Holographic Live Agent Avatar**
+  - Represent the live Cloud Run Gemini agent as a maximizable/minimizable 3D animated holographic stylized humanoid sprite rendered cleanly within `SceneManager`'s `EffectComposer` pipeline, synchronized to P6.3 multilingual TTS with audio-reactive visual modulation and live captions.
 
 ### P7 — 3D Interactive Synthesizer / DJ Deck & Copyright-Safe Prompt-Steered Music
 Evolve the P3 ambient engine from passive background soundscape into a playable 3D instrument with natural-language modulation.

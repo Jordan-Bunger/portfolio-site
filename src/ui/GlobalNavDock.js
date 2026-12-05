@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { audioEngine, NOTE_FREQUENCIES } from '../services/audioEngine.js';
 import { navigationHistory } from '../services/navigationHistory.js';
+import { subscribeLocale, t } from '../services/i18n.js';
 
 const BACK_ACTIVE_COLOR = new THREE.Color(0.95, 0.24, 0.3);
 const BACK_HOVER_COLOR = new THREE.Color(1.9, 0.44, 0.48);
@@ -57,6 +58,9 @@ export class GlobalNavDock {
     this._historySnap = navigationHistory.getSnapshot();
     this._unsubHistory = navigationHistory.subscribe((snap) => {
       this._historySnap = snap;
+      this._syncLabelsText();
+    });
+    this._unsubLocale = subscribeLocale(() => {
       this._syncLabelsText();
     });
 
@@ -230,16 +234,15 @@ export class GlobalNavDock {
     if (backEl) {
       if (snap.canGoBack) {
         const prevName = snap.previous?.sceneName;
-        const formattedPrev =
-          prevName === 'PuzzleHub' ? 'PUZZLES' : String(prevName || 'BACK').toUpperCase();
+        const localizedPrev = prevName ? t(`scene.${prevName}.title`, null, String(prevName).toUpperCase()) : '';
         backEl.textContent = isCompact
-          ? '← BACK'
+          ? t('nav.back')
           : prevName === 'Home'
-            ? '← HOME [ESC]'
-            : `← ${formattedPrev}`;
+            ? t('nav.homeEsc')
+            : `← ${localizedPrev}`;
         backEl.classList.remove('is-disabled');
       } else {
-        backEl.textContent = isHome ? '← BACK' : isCompact ? '← HOME' : '← HOME [ESC]';
+        backEl.textContent = isHome ? t('nav.back') : isCompact ? t('nav.home') : t('nav.homeEsc');
         backEl.classList.toggle('is-disabled', !canBack);
       }
       backEl.disabled = !canBack;
@@ -250,11 +253,11 @@ export class GlobalNavDock {
       const stepStr = snap.length > 0 ? `${snap.cursor + 1}/${snap.length}` : '1/1';
       histEl.textContent = isHistory
         ? isCompact
-          ? 'HIST · ON'
-          : 'HISTORY · OPEN'
+          ? t('nav.historyOpenShort')
+          : t('nav.historyOpen')
         : isCompact
-          ? `HIST ${stepStr}`
-          : `HISTORY (${stepStr})`;
+          ? `${t('nav.historyShort')} ${stepStr}`
+          : `${t('nav.history')} (${stepStr})`;
       histEl.classList.toggle('is-active', isHistory);
     }
 
@@ -262,14 +265,13 @@ export class GlobalNavDock {
     if (fwdEl) {
       if (snap.canGoForward) {
         const nextName = snap.next?.sceneName;
-        const formattedNext =
-          nextName === 'PuzzleHub' ? 'PUZZLES' : String(nextName || 'FORWARD').toUpperCase();
+        const localizedNext = nextName ? t(`scene.${nextName}.title`, null, String(nextName).toUpperCase()) : '';
         fwdEl.textContent = isCompact
-          ? 'FWD →'
-          : `${formattedNext} →`;
+          ? t('nav.forwardShort')
+          : `${localizedNext} →`;
         fwdEl.classList.remove('is-disabled');
       } else {
-        fwdEl.textContent = isCompact ? 'FWD →' : 'FORWARD →';
+        fwdEl.textContent = isCompact ? t('nav.forwardShort') : t('nav.forward');
         fwdEl.classList.add('is-disabled');
       }
       fwdEl.disabled = !snap.canGoForward;

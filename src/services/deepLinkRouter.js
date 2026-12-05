@@ -334,7 +334,13 @@ export function syncBrowserUrl(sceneName, snap = null, { preservePath = false } 
   try {
     if (preservePath) return;
     const canonical = buildCanonicalUrl(sceneName, snap);
-    const nextUrl = `${canonical}${window.location.hash || ''}`;
+    const activeLang = new URLSearchParams(window.location.search || '').get('lang');
+    let nextCanonical = canonical;
+    if (activeLang && activeLang.toLowerCase() !== 'en') {
+      const sep = canonical.includes('?') ? '&' : '?';
+      nextCanonical = `${canonical}${sep}lang=${encodeURIComponent(activeLang)}`;
+    }
+    const nextUrl = `${nextCanonical}${window.location.hash || ''}`;
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash || ''}`;
     if (nextUrl !== currentUrl) {
       window.history.replaceState(null, '', nextUrl);

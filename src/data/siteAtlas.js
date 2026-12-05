@@ -449,6 +449,33 @@ export const SITE_ATLAS_NODES = [
     tags: ['p4', 'games', 'puzzles', 'constellation', 'hub', 'playable', 'shipped'],
   },
   {
+    id: 'p6-multilingual-i18n',
+    title: 'P6: 8-Locale Site i18n, Spoken Accessibility & 3D Holographic Agent',
+    shortLabel: 'i18n · 8 Locales',
+    status: 'active',
+    temporalBand: 'present',
+    phase: 'p6',
+    phaseLabel: 'P6 · P6.1 Shipped / P6.2–P6.4 Planned',
+    whatItDoes:
+      'Delivers zero-dependency 8-locale internationalization (en, de, es, fr, pt-BR, ja, zh-Hans, ko) with reactive 3D portal/dock sprite labels, planned Workbench/⌘K localization, multilingual spoken audio tours, and a 3D holographic agent avatar.',
+    howToInteract:
+      'Click the top-right language pill (or pass ?lang=de|es|fr|pt-BR|ja|zh-Hans|ko) to switch global chrome, profile/games HUDs, and 3D Home/NavDock labels live.',
+    deliverables: [
+      'P6.1 Zero-dependency i18n core (src/services/i18n.js), 8 locales, ?lang= URL sync & reactive 3D sprite labels',
+      'P6.2 Living Docs (/docs/ + SiteAtlasHUD), Workbench HUDs & ⌘K Navigator localization',
+      'P6.3 Multilingual Web Speech API accessibility & guided audio tours with ambient ducking',
+      'P6.4 3D animated holographic live agent avatar synced to multilingual TTS & captions',
+    ],
+    canonicalQuery: '?scene=home',
+    docUrl: `${REPO_BLOB_BASE}/ROADMAP.md#p6--site-wide-internationalization-i18n-spoken-accessibility--3d-holographic-live-agent`,
+    docLabel: 'ROADMAP · P6 i18n',
+    sceneName: 'Home',
+    shape: 'icosahedron',
+    accent: '#38bdf8',
+    position: [1.18, 1.32, 1.12],
+    tags: ['p6', 'i18n', 'multilingual', 'locales', 'accessibility', 'speech', 'hologram'],
+  },
+  {
     id: 'backlog-geojson-globe',
     title: '3D GeoJSON Globe & Career Timeline',
     shortLabel: 'GeoJSON Globe',
@@ -507,7 +534,7 @@ export const SITE_ATLAS_HYPEREDGES = [
     shortName: 'Core 3D',
     colorHex: 0x38bdf8,
     accent: '#38bdf8',
-    members: ['home-droste', 'about-profile', 'contact-channels', 'ppr-command-nav', 'p4-games-hub'],
+    members: ['home-droste', 'about-profile', 'contact-channels', 'ppr-command-nav', 'p4-games-hub', 'p6-multilingual-i18n'],
   },
   {
     id: 'he-data-ai',

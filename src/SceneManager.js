@@ -22,6 +22,13 @@ import { SpatialNavPrompts } from './ui/SpatialNavPrompts.js';
 import { CommandNavigatorHUD } from './ui/CommandNavigatorHUD.js';
 import { ambientSoundtrack } from './audio/ambientSoundtrack.js';
 import { HarmonicResonator3D } from './ui/HarmonicResonator3D.js';
+import {
+  SUPPORTED_LOCALES,
+  i18n,
+  setLocale,
+  subscribeLocale,
+  t,
+} from './services/i18n.js';
 
 const SCENE_METADATA = {
   Home: {
@@ -303,10 +310,19 @@ export class SceneManager {
 
     this._initAudioToggle();
     this._initMusicControls();
+    this._initLocalePicker();
     this._initHomeButton();
     this._initCommandNavButton();
     this._initAtlasButton();
     this._initMobileMoreMenu();
+
+    this._unsubLocale = subscribeLocale(() => {
+      this._syncLocalizedChrome();
+      if (this.activeScene?.sceneName) {
+        this._updateGlobalHUD(this.activeScene.sceneName);
+      }
+    });
+    this._syncLocalizedChrome();
 
     // Raycasting & Pointer Setup (start off-screen so center mesh isn't pre-hovered on load)
     this.raycaster = new THREE.Raycaster();
@@ -508,6 +524,85 @@ export class SceneManager {
     }
   }
 
+  _setLocalePopoverOpen(open) {
+    this._localeMenuOpen = Boolean(open);
+    if (this.localePopover) this.localePopover.hidden = !this._localeMenuOpen;
+    if (this.localeToggleBtn) {
+      this.localeToggleBtn.setAttribute('aria-expanded', String(this._localeMenuOpen));
+    }
+  }
+
+  _initLocalePicker() {
+    this.localeToggleBtn = document.getElementById('locale-toggle');
+    this.localeCodeEl = document.getElementById('locale-toggle-code');
+    this.localePopover = document.getElementById('locale-popover');
+    this._localeMenuOpen = false;
+    if (!this.localeToggleBtn || !this.localePopover) return;
+
+    const renderOptions = () => {
+      const current = i18n.getLocale();
+      const meta = i18n.getMeta();
+      if (this.localeCodeEl) this.localeCodeEl.textContent = meta.shortLabel;
+      this.localeToggleBtn.dataset.tooltip = t('hud.localeTooltip', { lang: meta.nativeName });
+      this.localePopover.setAttribute('aria-label', t('hud.localeLabel'));
+      this.localePopover.innerHTML = SUPPORTED_LOCALES.map(
+        (loc) => `
+          <button
+            type="button"
+            role="menuitemradio"
+            aria-checked="${loc.code === current}"
+            class="hud-locale-option ${loc.code === current ? 'is-active' : ''}"
+            data-locale-code="${loc.code}"
+          >
+            <span>${loc.nativeName}</span>
+            <span class="hud-locale-option__code">${loc.shortLabel}</span>
+          </button>`
+      ).join('');
+
+      this.localePopover.querySelectorAll('[data-locale-code]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setLocale(btn.dataset.localeCode);
+          this._setLocalePopoverOpen(false);
+          this._setMoreMenuOpen(false);
+        });
+      });
+    };
+
+    renderOptions();
+    subscribeLocale(renderOptions);
+
+    this.localeToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const next = !this._localeMenuOpen;
+      if (next) {
+        this.spacetimeHUD?.setOpen(false);
+        this.aestheticPicker?.setOpen(false);
+        this.achievementsHUD?.setOpen(false);
+      }
+      this._setLocalePopoverOpen(next);
+    });
+
+    window.addEventListener('pointerdown', (e) => {
+      if (!this._localeMenuOpen) return;
+      if (e.target?.closest?.('.hud-locale-wrap')) return;
+      this._setLocalePopoverOpen(false);
+    });
+  }
+
+  _syncLocalizedChrome() {
+    const setTip = (id, key) => {
+      const el = document.getElementById(id);
+      if (el) el.dataset.tooltip = t(key);
+    };
+    setTip('home-btn', 'hud.homeTooltip');
+    setTip('command-nav-toggle', 'hud.commandTooltip');
+    setTip('atlas-toggle', 'hud.atlasTooltip');
+    setTip('spacetime-toggle', 'hud.spacetimeTooltip');
+    setTip('achievements-toggle', 'hud.achievementsTooltip');
+    setTip('hud-more-toggle', 'hud.moreTooltip');
+  }
+
   _initAudioToggle() {
     const toggleBtn = document.getElementById('audio-toggle');
     if (!toggleBtn) return;
@@ -661,7 +756,7 @@ export class SceneManager {
   }
 
   _updateGlobalHUD(sceneName, titleOverride, descOverride) {
-    const meta = SCENE_METADATA[sceneName] || {
+    const baseMeta = SCENE_METADATA[sceneName] || {
       eyebrow: '',
       title: (titleOverride || sceneName || 'HOME').toUpperCase(),
       subtitle: descOverride || '',
@@ -669,6 +764,17 @@ export class SceneManager {
       description: '',
       accent: '#38bdf8',
     };
+    const meta = SCENE_METADATA[sceneName]
+      ? {
+          ...baseMeta,
+          eyebrow: baseMeta.eyebrow ? t(`scene.${sceneName}.eyebrow`, null, baseMeta.eyebrow) : '',
+          title: t(`scene.${sceneName}.title`, null, baseMeta.title),
+          subtitle: baseMeta.subtitle ? t(`scene.${sceneName}.subtitle`, null, baseMeta.subtitle) : '',
+          description: baseMeta.description
+            ? t(`scene.${sceneName}.description`, null, baseMeta.description)
+            : '',
+        }
+      : baseMeta;
 
     if (this.eyebrowEl) {
       this.eyebrowEl.textContent = meta.eyebrow;

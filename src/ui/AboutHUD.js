@@ -1,4 +1,5 @@
 import '../styles/about-hud.css';
+import { subscribeLocale, t } from '../services/i18n.js';
 
 const MOBILE_BREAKPOINT = 860;
 
@@ -70,7 +71,7 @@ export class AboutHUD {
             class="about-card__close"
             data-action="close"
             aria-label="Close detail card"
-            title="Close (Esc)"
+            title="${t('about.closeTitle')}"
           >&times;</button>
         </div>
 
@@ -84,7 +85,7 @@ export class AboutHUD {
             class="about-card__nav-btn"
             data-action="prev"
             aria-label="Previous topic"
-          >&larr; Prev</button>
+          >${t('about.prev')}</button>
 
           <div class="about-card__progress" role="group" aria-label="Topic progress">
             ${dotsMarkup}
@@ -95,7 +96,7 @@ export class AboutHUD {
             class="about-card__nav-btn"
             data-action="next"
             aria-label="Next topic"
-          >Next &rarr;</button>
+          >${t('about.next')}</button>
         </div>
       </aside>
     `;
@@ -140,6 +141,18 @@ export class AboutHUD {
         this.onSelect?.(idx);
       });
     });
+
+    this._cleanupFns.push(
+      subscribeLocale(() => {
+        if (!this.root) return;
+        const prevBtn = this.root.querySelector('[data-action="prev"]');
+        const nextBtn = this.root.querySelector('[data-action="next"]');
+        const closeBtn = this.root.querySelector('[data-action="close"]');
+        if (prevBtn) prevBtn.textContent = t('about.prev');
+        if (nextBtn) nextBtn.textContent = t('about.next');
+        if (closeBtn) closeBtn.title = t('about.closeTitle');
+      })
+    );
 
     this._mounted = true;
     this._open = false;

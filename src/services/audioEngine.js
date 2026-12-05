@@ -4,7 +4,9 @@ export const NOTE_FREQUENCIES = {
   ABOUT: 261.63,       // C4
   CONTACT: 329.63,     // E4
   VISITORS: 392.0,     // G4
-  HYPERGRAPHS: 493.88, // B4 (completes Cmaj7 across the 4 Home portals)
+  HYPERGRAPHS: 493.88, // B4 (completes Cmaj7 across the Home portals)
+  GAMES: 659.25,       // E5 (extends PROJECTS chord to radiant Cmaj9)
+  PUZZLE_HUB: 523.25,  // C5
   BACK: 220.0,         // A3
   FORWARD: 293.66,     // D4
   HISTORY: 349.23,     // F4

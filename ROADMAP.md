@@ -24,9 +24,10 @@ flowchart LR
   P1["P1 · Live AI + SQL\nCloud Run Gemini /chat +\nRead-Only BigQuery Text-to-SQL"]
   P2["P2 · 3D Site Atlas\nPast / Present / Future\nHypergraph Synced w/ ROADMAP"]
   P3["P3 · Ambient Soundtrack\nNAV_HYPEREDGES Harmony +\nSmart Ducking + 3D Controls"]
+  P4["P4 · 3D Games Hub\n/games + 12-Stage\n3D Puzzle Constellation"]
   BACKLOG["Creative Backlog\nGeoJSON Globe · PDF/Blender/WGSL\nPlayable 3D Micro-Game"]
 
-  PAST --> P0 --> P1 --> P2 --> P3
+  PAST --> P0 --> P1 --> P2 --> P3 --> P4
   P0 -. "2-3 hr/day track" .-> BACKLOG
 ```
 
@@ -124,6 +125,18 @@ Introduce an opt-in, harmonically cohesive global soundscape that reacts to your
   - Subscribed [`ambientSoundtrack.js`](src/audio/ambientSoundtrack.js) to [`hypergraphAudio.js`](src/audio/hypergraphAudio.js) (`subscribeState` & `subscribeParams`) so the ambient bed automatically ducks ~72% (`-11 dB`), pauses generative motifs, and locks its sustaining chord voicing to the active `rootFreq` and `scaleType` whenever Encyclopedia, Random Mode, Lissajous, or Acoustic Loom plays.
 - [x] **P3.4 — Interactive 3D Soundtrack Controls** *(completed locally)*
   - Built the toggleable global **3D Harmonic Resonator** ([`src/ui/HarmonicResonator3D.js`](src/ui/HarmonicResonator3D.js), `[M]` shortcut, dedicated `SceneManager` `RenderPass` with draggable 3D orbital rings for Volume / Warmth / Density & clickable crystal core), top-right Music toggle pill next to Mute across all 8 aesthetics, and a compact embedded 3D Ambient Companion Orb inside [`SoundProofScene.js`](src/scenes/SoundProofScene.js).
+
+### P4 — 3D Games Hub & Hypergraph Puzzle Constellation
+Promote playable interactive projects into a dedicated `/games` 3D hub inside the Home `PROJECTS` hyperedge, backed by clean SPA routing and a 12-stage 3D Hypergraph Puzzle Constellation.
+
+- [x] **P4.1 — Clean `/games` Routing, Home `PROJECTS` Portal & Cross-Scene Wiring** *(completed locally)*
+  - Extended [`src/services/deepLinkRouter.js`](src/services/deepLinkRouter.js) and [`vite.config.js`](vite.config.js) (`base: '/'`) to support clean SPA pathnames (`/games`, `/games/puzzles`) alongside canonical `?scene=...` deep links with automatic root-path normalization.
+  - Added a live `Games` octahedron crystal portal inside [`src/scenes/HomeCube.js`](src/scenes/HomeCube.js)'s `PROJECTS` hyperedge envelope (mirrored inside the recursive Droste self-portal) and wired `Games` + `PuzzleHub` across [`SceneManager.js`](src/SceneManager.js), [`navigationHypergraph.js`](src/math/navigationHypergraph.js), [`ambientHarmony.js`](src/math/ambientHarmony.js), [`GlobalNavDock.js`](src/ui/GlobalNavDock.js), [`navigatorTools.js`](src/services/navigatorTools.js), [`siteAtlas.js`](src/data/siteAtlas.js), and [`achievements.js`](src/services/achievements.js).
+- [x] **P4.2 — 3D Games Hub Hypergraph (`GamesScene` + `GamesHUD`)** *(completed locally)*
+  - Built [`src/scenes/GamesScene.js`](src/scenes/GamesScene.js) and [`src/ui/GamesHUD.js`](src/ui/GamesHUD.js) rendering an ordered 3D playable-projects hypergraph featuring a continuously self-solving 3D hypergraph puzzle portal alongside a sealed `CLASSIFIED // PROTOTYPE 02` placeholder node across all 8 aesthetics and mobile touch viewports.
+- [x] **P4.3 — 3D Hypergraph Puzzle Constellation (`PuzzleHubScene` + `puzzleLadder.js`)** *(completed locally)*
+  - Extracted the shared 12-stage progressive ladder and `localStorage` persistence store into pure-JS [`src/data/puzzleLadder.js`](src/data/puzzleLadder.js) shared with [`HypergraphHUD.js`](src/ui/HypergraphHUD.js).
+  - Built [`src/scenes/PuzzleHubScene.js`](src/scenes/PuzzleHubScene.js) and [`src/ui/PuzzleHubHUD.js`](src/ui/PuzzleHubHUD.js) grouping all 12 stages across 4 PCA 3D tier envelopes (Foundations, Binary Relations, 3-Edge Structures, Extremal & Venn Mastery) with solved/strict/recommended visual states, 1-click stage launch into [`HypergraphScene.js`](src/scenes/HypergraphScene.js), and direct return links.
 
 ---
 

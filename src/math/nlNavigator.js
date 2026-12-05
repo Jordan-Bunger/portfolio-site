@@ -334,7 +334,24 @@ export function compileNaturalLanguagePrompt(rawText) {
     }
   }
 
-  // 6. Fuzzy keyword match across all 22 canonical NAV_NODES
+  // 5b. Direct Games Hub & 3D Puzzle Constellation intents
+  if (/\b(puzzle\s*hub|puzzle\s*constellation|play\s*puzzles?|hypergraph\s*puzzles?)\b/.test(lower)) {
+    plans.push({
+      title: 'Open 3D Puzzle Constellation',
+      subtitle: '12-stage 3D Hypergraph Reconstruction ladder across 4 complexity tiers',
+      confidence: 0.94,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/games/puzzles' } }],
+    });
+  } else if (/\b(games?\s*hub|arcade|playable|open\s*games?|^games?$)\b/.test(lower)) {
+    plans.push({
+      title: 'Open 3D Games Hub',
+      subtitle: 'Playable 3D hypergraph puzzles & interactive projects hub (/games)',
+      confidence: 0.94,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/games' } }],
+    });
+  }
+
+  // 6. Fuzzy keyword match across all canonical NAV_NODES
   const words = lower.split(/[^a-z0-9]+/).filter((w) => w.length >= 2);
   for (const node of NAV_NODES) {
     const haystack = `${node.title} ${node.shortDesc} ${node.tags.join(' ')}`.toLowerCase();

@@ -1,5 +1,10 @@
 import './styles/global.css';
 import './styles/aesthetics.css';
+import {
+  PRIVATE_PROTOTYPE_ENABLED,
+  PRIVATE_PROTOTYPE_ROUTE,
+  loadPrivatePrototypeFactory,
+} from 'virtual:private-prototype';
 import { SceneManager } from './SceneManager.js';
 import { HomeCube } from './scenes/HomeCube.js';
 import { AboutScene } from './scenes/AboutScene.js';
@@ -15,9 +20,12 @@ import { VisualProofsScene } from './scenes/VisualProofsScene.js';
 import { FavoritesScene } from './scenes/FavoritesScene.js';
 import { HistoryScene } from './scenes/HistoryScene.js';
 import { SiteAtlasScene } from './scenes/SiteAtlasScene.js';
+import { GamesScene } from './scenes/GamesScene.js';
+import { PuzzleHubScene } from './scenes/PuzzleHubScene.js';
 import { visitorStream } from './services/visitorStream.js';
 import { navigationHistory } from './services/navigationHistory.js';
 import {
+  normalizePathname,
   resolveInitialDeepLink,
   syncBrowserUrl,
 } from './services/deepLinkRouter.js';
@@ -51,6 +59,8 @@ const visualProofsScene = new VisualProofsScene(width, height);
 const favoritesScene = new FavoritesScene(width, height);
 const historyScene = new HistoryScene(width, height);
 const siteAtlasScene = new SiteAtlasScene(width, height);
+const gamesScene = new GamesScene(width, height);
+const puzzleHubScene = new PuzzleHubScene(width, height);
 
 const homeScene = new HomeCube(
   width,
@@ -58,7 +68,8 @@ const homeScene = new HomeCube(
   aboutScene,
   contactScene,
   visitorsScene,
-  hypergraphScene
+  hypergraphScene,
+  gamesScene
 );
 
 // Canonical scene identifiers for routing, HUD metadata, history, and clickstream telemetry
@@ -75,9 +86,11 @@ visualProofsScene.sceneName = 'VisualProofs';
 favoritesScene.sceneName = 'Favorites';
 historyScene.sceneName = 'History';
 siteAtlasScene.sceneName = 'SiteAtlas';
+gamesScene.sceneName = 'Games';
+puzzleHubScene.sceneName = 'PuzzleHub';
 homeScene.sceneName = 'Home';
 
-// Parent Home references
+// Parent references
 aboutScene.parentScene = homeScene;
 contactScene.parentScene = homeScene;
 visitorsScene.parentScene = homeScene;
@@ -91,8 +104,10 @@ visualProofsScene.parentScene = homeScene;
 favoritesScene.parentScene = homeScene;
 historyScene.parentScene = homeScene;
 siteAtlasScene.parentScene = homeScene;
+gamesScene.parentScene = homeScene;
+puzzleHubScene.parentScene = gamesScene;
 
-// Bidirectional links across the Hypergraph Suite & Researcher Workbench
+// Bidirectional links across the Hypergraph Suite, Games Hub & Researcher Workbench
 const navigate = (targetScene) => sceneManager.navigateTo(targetScene);
 const bindSnapshotSync = (sceneInst) => {
   sceneInst.onStateSnapshot = (snap, label) => {
@@ -111,8 +126,23 @@ hypergraphScene.propertyGalleryScene = propertyGalleryScene;
 hypergraphScene.favoritesScene = favoritesScene;
 hypergraphScene.conjecturesScene = conjecturesScene;
 hypergraphScene.visualProofsScene = visualProofsScene;
+hypergraphScene.puzzleHubScene = puzzleHubScene;
+hypergraphScene.gamesScene = gamesScene;
 hypergraphScene.onNavigate = navigate;
 bindSnapshotSync(hypergraphScene);
+
+gamesScene.puzzleHubScene = puzzleHubScene;
+gamesScene.onNavigate = navigate;
+gamesScene.onCameraFocus = (pos, look, dur) =>
+  sceneManager.spacetime.focusCamera(pos, look, dur);
+bindSnapshotSync(gamesScene);
+
+puzzleHubScene.gamesScene = gamesScene;
+puzzleHubScene.hypergraphScene = hypergraphScene;
+puzzleHubScene.onNavigate = navigate;
+puzzleHubScene.onCameraFocus = (pos, look, dur) =>
+  sceneManager.spacetime.focusCamera(pos, look, dur);
+bindSnapshotSync(puzzleHubScene);
 
 relationCubeScene.hypergraphScene = hypergraphScene;
 relationCubeScene.propertyGalleryScene = propertyGalleryScene;
@@ -181,6 +211,8 @@ const allScenes = [
   favoritesScene,
   historyScene,
   siteAtlasScene,
+  gamesScene,
+  puzzleHubScene,
 ];
 allScenes.forEach((s) => sceneManager.registerScene(s));
 
@@ -197,14 +229,50 @@ siteAtlasScene.onCameraFocus = (pos, look, dur) =>
   sceneManager.spacetime.focusCamera(pos, look, dur);
 bindSnapshotSync(siteAtlasScene);
 
+// Dev-only isolated prototype launcher (100% tree-shaken to 0 bytes in production builds)
+let privateProtoInstance = null;
+async function launchPrivatePrototype() {
+  if (!PRIVATE_PROTOTYPE_ENABLED) return;
+  if (!privateProtoInstance) {
+    const factory = await loadPrivatePrototypeFactory();
+    if (typeof factory !== 'function') return;
+    privateProtoInstance = factory({
+      width: window.innerWidth,
+      height: window.innerHeight,
+      onExitToGames: () => sceneManager.navigateTo(gamesScene),
+    });
+    privateProtoInstance.parentScene = gamesScene;
+    privateProtoInstance.isPrivateDevScene = true;
+  }
+  if (PRIVATE_PROTOTYPE_ROUTE && window.history?.replaceState) {
+    window.history.replaceState(null, '', PRIVATE_PROTOTYPE_ROUTE);
+  }
+  sceneManager.setScene(privateProtoInstance, undefined, undefined, { recordHistory: false });
+  sceneManager.onWindowResize();
+}
+
+if (PRIVATE_PROTOTYPE_ENABLED) {
+  gamesScene.onLaunchPrivatePrototype = () => {
+    launchPrivatePrototype();
+  };
+}
+
 // Bind deterministic agentic tool-calling runtime & autonomous Persona Tour / Hunter agent
 tourAgent.bind({ sceneManager, sceneRegistry });
 navigatorTools.bind({ sceneManager, sceneRegistry, tourAgent });
 
-// 3. Start clickstream service and enter initial scene (honoring canonical URL deep-links!)
+// 3. Start clickstream service and enter initial scene (honoring clean pathnames & canonical deep-links!)
 visitorStream.start();
-const initialScene = resolveInitialDeepLink(window.location.search, sceneRegistry) || homeScene;
-sceneManager.setScene(initialScene);
+const initialPath = normalizePathname(window.location.pathname).toLowerCase();
+if (PRIVATE_PROTOTYPE_ENABLED && PRIVATE_PROTOTYPE_ROUTE && initialPath === PRIVATE_PROTOTYPE_ROUTE) {
+  sceneManager.setScene(gamesScene);
+  launchPrivatePrototype();
+} else {
+  const initialScene =
+    resolveInitialDeepLink(window.location.search, sceneRegistry, window.location.pathname) ||
+    homeScene;
+  sceneManager.setScene(initialScene);
+}
 
 // 4. Start the engine
 sceneManager.update();

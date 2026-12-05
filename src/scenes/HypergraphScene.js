@@ -45,6 +45,8 @@ export class HypergraphScene {
     this.favoritesScene = null;
     this.conjecturesScene = null;
     this.visualProofsScene = null;
+    this.puzzleHubScene = null;
+    this.gamesScene = null;
     this.onNavigate = null; // Wired by SceneManager / main.js
     this.onStateSnapshot = null;
 
@@ -215,6 +217,16 @@ export class HypergraphScene {
         if (this.propertyGalleryScene && this.onNavigate) {
           this.onNavigate(this.propertyGalleryScene);
           this.propertyGalleryScene.focusQueryInput?.();
+        }
+      },
+      onNavigatePuzzleHub: () => {
+        if (this.puzzleHubScene && this.onNavigate) {
+          this.onNavigate(this.puzzleHubScene);
+        }
+      },
+      onNavigateGamesHub: () => {
+        if (this.gamesScene && this.onNavigate) {
+          this.onNavigate(this.gamesScene);
         }
       },
       onSelectWitness: (witnessKey) => this.setWitness(witnessKey),
@@ -441,6 +453,17 @@ export class HypergraphScene {
     }
   }
 
+  openPuzzleStage(stageId, { returnToHub = false } = {}) {
+    this._returnToPuzzleHub = Boolean(returnToHub);
+    this.hud.openPuzzleStageById(stageId);
+    if (this.isSceneActive) {
+      this.onStateSnapshot?.(
+        this.getHistorySnapshot(),
+        `Hypergraphs · Puzzle (${this.currentHypergraph?.name || stageId})`
+      );
+    }
+  }
+
   getHistorySnapshot() {
     return {
       hypergraphId: this.currentHypergraph?.id,
@@ -451,11 +474,17 @@ export class HypergraphScene {
       dualCompareOpen: this.dualCompareOpen,
       layoutMode: this.layoutMode,
       activeWitnessKey: this.activeWitnessKey,
+      tab: this.hud?.activeTab || 'encyclopedia',
+      puzzleStageId: this.hud?.activeTab === 'puzzle' ? this.currentHypergraph?.id : null,
     };
   }
 
   restoreHistorySnapshot(snap) {
     if (!snap) return;
+    if (snap.tab === 'puzzle' && (snap.puzzleStageId || snap.hypergraphId)) {
+      this.hud.openPuzzleStageById(snap.puzzleStageId || snap.hypergraphId);
+      return;
+    }
     if (snap.source === 'catalog' && snap.hypergraphId) {
       this.currentHypergraph = getHypergraphById(snap.hypergraphId);
     } else if (Array.isArray(snap.matrix)) {

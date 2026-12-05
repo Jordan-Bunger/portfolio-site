@@ -7,6 +7,7 @@
  */
 
 import { audioEngine } from './audioEngine.js';
+import { getPuzzleProgressSnapshot } from '../data/puzzleLadder.js';
 
 const STORAGE_KEY = 'portfolio_achievements_v1';
 
@@ -17,6 +18,8 @@ const ALL_SCENES = new Set([
   'Contact',
   'Visitors',
   'Hypergraphs',
+  'Games',
+  'PuzzleHub',
   'SoundProof',
   'HypergraphOps',
   'Favorites',
@@ -97,6 +100,15 @@ export const ACHIEVEMENT_CATALOG = [
     desc: 'Dive recursively into jordanbunger.info nested inside its own PROJECTS hyperedge.',
     target: 1,
   },
+  {
+    id: 'games-hub-visitor',
+    category: 'Exploration',
+    tier: 'common',
+    icon: '◈',
+    title: 'Arcade Cartographer',
+    desc: 'Enter the 3D Games Hub hypergraph (/games) from the PROJECTS cluster.',
+    target: 1,
+  },
 
   // Combinatorics
   {
@@ -143,6 +155,15 @@ export const ACHIEVEMENT_CATALOG = [
     title: 'Canonical Purist',
     desc: 'Solve a non-empty Puzzle stage under Strict Canonical matching mode.',
     target: 1,
+  },
+  {
+    id: 'puzzle-constellation-master',
+    category: 'Combinatorics',
+    tier: 'epic',
+    icon: '✦',
+    title: 'Constellation Architect',
+    desc: 'Solve at least 4 stages in the 3D Hypergraph Puzzle Constellation.',
+    target: 4,
   },
   {
     id: 'db-alchemist',
@@ -383,6 +404,10 @@ class AchievementsService {
       }
       case 'chameleon':
         return { current: Math.min(this.store.visitedAesthetics.length, 5), target: 5 };
+      case 'puzzle-constellation-master': {
+        const solvedCount = getPuzzleProgressSnapshot().solvedCount;
+        return { current: Math.min(solvedCount, 4), target: 4 };
+      }
       case 'completionist': {
         const count = Object.keys(this.store.unlocked).filter((k) => k !== 'completionist').length;
         return { current: Math.min(count, 12), target: 12 };
@@ -425,6 +450,9 @@ class AchievementsService {
 
     if (sceneName !== 'Home') {
       this._unlock('first-portal');
+    }
+    if (sceneName === 'Games') {
+      this._unlock('games-hub-visitor');
     }
 
     const mainCount = this.store.visitedScenes.filter((s) => MAIN_PORTAL_SCENES.has(s)).length;
@@ -475,6 +503,11 @@ class AchievementsService {
     if (matchMode === 'strict' && numEdges > 0) {
       this._unlock('puzzle-strict');
     }
+    const snap = getPuzzleProgressSnapshot();
+    if (snap.solvedCount >= 4) {
+      this._unlock('puzzle-constellation-master');
+    }
+    this._notifyAll();
   }
 
   recordDatabaseLoad() {

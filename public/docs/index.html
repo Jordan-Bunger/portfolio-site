@@ -309,6 +309,12 @@
       border: 1px solid rgba(244, 114, 182, 0.4);
     }
 
+    .badge--p4 {
+      color: #a7f3d0;
+      background: rgba(52, 211, 153, 0.15);
+      border: 1px solid rgba(52, 211, 153, 0.44);
+    }
+
     .badge--backlog {
       color: #cbd5e1;
       background: rgba(148, 163, 184, 0.14);
@@ -677,6 +683,23 @@
         ],
       },
 
+      // --- P4: 3D GAMES HUB & PUZZLE CONSTELLATION ---
+      {
+        id: 'p4-games-hub',
+        title: 'P4.1–P4.3: 3D Games Hub (/games) & 12-Stage Puzzle Constellation (/games/puzzles)',
+        phase: 'p4',
+        phaseLabel: 'P4 · Built Locally',
+        kind: 'scene',
+        cadence: 'P4.1–P4.3 completed locally',
+        desc: 'Clean SPA path routing (/games, /games/puzzles), live emerald Games crystal portal inside HomeCube PROJECTS + recursive Droste mirror, 3D GamesScene with continuous self-solving hypergraph preview portal & sealed Prototype 02 node, and 12-stage 4-tier 3D PuzzleHubScene backed by shared localStorage persistence.',
+        tags: ['/games', '/games/puzzles', '3D Puzzle Constellation', 'GamesScene'],
+        links: [
+          { label: 'Enter Games Hub (/games)', href: '/games' },
+          { label: 'Puzzle Constellation (/games/puzzles)', href: '/games/puzzles' },
+          { label: 'P4 Spec in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p4--3d-games-hub--hypergraph-puzzle-constellation`, external: true },
+        ],
+      },
+
       // --- CREATIVE BACKLOG ---
       {
         id: 'backlog-globe',
@@ -732,7 +755,8 @@
       { id: 'p0', label: 'Present · P0' },
       { id: 'p1', label: 'Future · P1' },
       { id: 'p2', label: 'Future · P2' },
-      { id: 'p3', label: 'Future · P3' },
+      { id: 'p3', label: 'P3 · Soundtrack' },
+      { id: 'p4', label: 'P4 · Games Hub' },
       { id: 'backlog', label: 'Creative Backlog' },
     ];
 
@@ -750,13 +774,13 @@
     function renderStats() {
       const shipped = ATLAS_ENTRIES.filter((e) => e.phase === 'shipped').length;
       const activeP0 = ATLAS_ENTRIES.filter((e) => e.phase === 'p0').length;
-      const futureCore = ATLAS_ENTRIES.filter((e) => ['p1', 'p2', 'p3'].includes(e.phase)).length;
+      const futureCore = ATLAS_ENTRIES.filter((e) => ['p1', 'p2', 'p3', 'p4'].includes(e.phase)).length;
       const backlog = ATLAS_ENTRIES.filter((e) => e.phase === 'backlog').length;
 
       const items = [
         { value: `${shipped}`, label: 'Shipped Pillars' },
         { value: `${activeP0}`, label: 'Active P0 Items' },
-        { value: `${futureCore}`, label: 'Core Phases (P1–P3)' },
+        { value: `${futureCore}`, label: 'Core Phases (P1–P4)' },
         { value: `${backlog}`, label: 'Creative Backlog' },
       ];
       statsRow.innerHTML = items

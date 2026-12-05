@@ -49,3 +49,6 @@ Thumbs.db
 
 # Agent Skills
 .agents/
+
+# Private local R&D prototypes (never tracked in public repository)
+src/private/

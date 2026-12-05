@@ -182,6 +182,7 @@ export class SpacetimeController {
 
   _bindEvents() {
     this._onPointerDown = (e) => {
+      if (this.activeScene?.ownsInput) return;
       if (e.target !== this.canvas) return;
       if (e.pointerType === 'touch') {
         this._activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -209,7 +210,7 @@ export class SpacetimeController {
     };
 
     this._onPointerMove = (e) => {
-      if (!this.camera || this.activeScene?._isTransitioning) return;
+      if (!this.camera || this.activeScene?._isTransitioning || this.activeScene?.ownsInput) return;
 
       // Two-finger pinch-to-zoom on touch screens
       if (e.pointerType === 'touch' && this._activeTouches.has(e.pointerId)) {
@@ -316,7 +317,7 @@ export class SpacetimeController {
 
     this._onWheel = (e) => {
       if (e.target !== this.canvas || !this.camera) return;
-      if (this.activeScene?._isTransitioning) return;
+      if (this.activeScene?._isTransitioning || this.activeScene?.ownsInput) return;
       e.preventDefault();
 
       this._userModifiedCamera = true;
@@ -342,6 +343,7 @@ export class SpacetimeController {
     };
 
     this._onKeyDown = (e) => {
+      if (this.activeScene?.ownsInput) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (isTextInputFocused(e.target)) return;
 
@@ -837,8 +839,8 @@ export class SpacetimeController {
       this.simElapsedTime += simDeltaTime;
     }
 
-    // 2. Skip camera overrides while a scene's own GSAP portal fly-to transition is running
-    if (!this.camera || this.activeScene?._isTransitioning) {
+    // 2. Skip camera overrides while a scene's own GSAP portal fly-to or active gameplay input is running
+    if (!this.camera || this.activeScene?._isTransitioning || this.activeScene?.ownsInput) {
       return { simElapsedTime: this.simElapsedTime, simDeltaTime, rawDeltaTime: safeRawDt };
     }
 

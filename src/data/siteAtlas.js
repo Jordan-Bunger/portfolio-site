@@ -423,6 +423,32 @@ export const SITE_ATLAS_NODES = [
     tags: ['p3', 'soundtrack', 'ambient', 'audio', 'ducking', 'resonator', 'shipped'],
   },
   {
+    id: 'p4-games-hub',
+    title: 'P4: 3D Games Hub & Hypergraph Puzzle Constellation',
+    shortLabel: 'Games Hub',
+    status: 'shipped',
+    temporalBand: 'past',
+    phase: 'shipped',
+    phaseLabel: 'Shipped · P4.1–P4.3',
+    whatItDoes:
+      'Introduces clean /games and /games/puzzles routing, a live Games portal inside Home PROJECTS, a self-solving 3D Games Hub hypergraph, and a 12-stage 3D Puzzle Constellation.',
+    howToInteract:
+      'Enter the Games crystal portal from Home (or /games), watch the live self-solving hypergraph portal, and click into /games/puzzles to launch any stage in 1 click.',
+    deliverables: [
+      'Clean SPA path routing (/games, /games/puzzles) + HomeCube PROJECTS portal & Droste mirror',
+      '3D GamesScene hypergraph hub with continuous self-solving puzzle preview portal',
+      '12-stage 4-tier 3D PuzzleHubScene constellation with persistent localStorage progress',
+    ],
+    canonicalQuery: '/games',
+    docUrl: `${REPO_BLOB_BASE}/ROADMAP.md#p4--3d-games-hub--hypergraph-puzzle-constellation`,
+    docLabel: 'ROADMAP · P4 Shipped',
+    sceneName: 'Games',
+    shape: 'octahedron',
+    accent: '#34d399',
+    position: [-0.42, 1.64, -0.82],
+    tags: ['p4', 'games', 'puzzles', 'constellation', 'hub', 'playable', 'shipped'],
+  },
+  {
     id: 'backlog-geojson-globe',
     title: '3D GeoJSON Globe & Career Timeline',
     shortLabel: 'GeoJSON Globe',
@@ -481,7 +507,7 @@ export const SITE_ATLAS_HYPEREDGES = [
     shortName: 'Core 3D',
     colorHex: 0x38bdf8,
     accent: '#38bdf8',
-    members: ['home-droste', 'about-profile', 'contact-channels', 'ppr-command-nav'],
+    members: ['home-droste', 'about-profile', 'contact-channels', 'ppr-command-nav', 'p4-games-hub'],
   },
   {
     id: 'he-data-ai',
@@ -524,7 +550,7 @@ export const SITE_ATLAS_HYPEREDGES = [
     shortName: 'Creative',
     colorHex: 0xfbbf24,
     accent: '#fbbf24',
-    members: ['p2-full-architecture', 'backlog-geojson-globe', 'backlog-creative-lab'],
+    members: ['p2-full-architecture', 'p4-games-hub', 'backlog-geojson-globe', 'backlog-creative-lab'],
   },
 ];
 

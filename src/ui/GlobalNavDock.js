@@ -230,11 +230,13 @@ export class GlobalNavDock {
     if (backEl) {
       if (snap.canGoBack) {
         const prevName = snap.previous?.sceneName;
+        const formattedPrev =
+          prevName === 'PuzzleHub' ? 'PUZZLES' : String(prevName || 'BACK').toUpperCase();
         backEl.textContent = isCompact
           ? '← BACK'
           : prevName === 'Home'
             ? '← HOME [ESC]'
-            : `← ${String(prevName || 'BACK').toUpperCase()}`;
+            : `← ${formattedPrev}`;
         backEl.classList.remove('is-disabled');
       } else {
         backEl.textContent = isHome ? '← BACK' : isCompact ? '← HOME' : '← HOME [ESC]';
@@ -260,9 +262,11 @@ export class GlobalNavDock {
     if (fwdEl) {
       if (snap.canGoForward) {
         const nextName = snap.next?.sceneName;
+        const formattedNext =
+          nextName === 'PuzzleHub' ? 'PUZZLES' : String(nextName || 'FORWARD').toUpperCase();
         fwdEl.textContent = isCompact
           ? 'FWD →'
-          : `${String(nextName || 'FORWARD').toUpperCase()} →`;
+          : `${formattedNext} →`;
         fwdEl.classList.remove('is-disabled');
       } else {
         fwdEl.textContent = isCompact ? 'FWD →' : 'FORWARD →';

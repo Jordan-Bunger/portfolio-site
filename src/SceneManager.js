@@ -136,6 +136,22 @@ const SCENE_METADATA = {
     description: 'Click any 3D node to inspect docs & teleport live · Filter by Past, Present & Future',
     accent: '#38bdf8',
   },
+  Games: {
+    eyebrow: '05 // GAMES HUB',
+    title: 'GAMES',
+    subtitle: 'Playable 3D hypergraph puzzles & interactive projects',
+    subtitleMono: false,
+    description: 'Click a 3D project portal to enter · Hover to preview',
+    accent: '#34d399',
+  },
+  PuzzleHub: {
+    eyebrow: '05A // PUZZLE CONSTELLATION',
+    title: 'PUZZLES',
+    subtitle: '12-stage 3D Hypergraph Reconstruction Constellation across 4 complexity tiers',
+    subtitleMono: false,
+    description: 'Click any 3D hypergraph stage to launch directly into Puzzle Mode',
+    accent: '#22d3ee',
+  },
 };
 
 export class SceneManager {
@@ -757,10 +773,25 @@ export class SceneManager {
     }
 
     // Keep browser URL canonically synchronized 1:1 with the active scene & state
-    syncBrowserUrl(toSceneName, currentSnap);
+    const isPrivateDev = Boolean(sceneInstance?.isPrivateDevScene);
+    syncBrowserUrl(toSceneName, currentSnap, { preservePath: isPrivateDev });
 
-    // Emit local user navigation into the clickstream (contract untouched)
-    visitorStream.recordLocalEvent(fromSceneName, toSceneName);
+    // Optional clean full-screen gameplay chrome toggle for interactive game scenes
+    const hideChrome = Boolean(sceneInstance?.hidePortfolioChrome);
+    document.body.classList.toggle('is-gameplay-fullscreen', hideChrome);
+    const uiLayer = document.getElementById('ui-layer');
+    if (uiLayer) uiLayer.hidden = hideChrome;
+    this.navDock.setVisible(!hideChrome);
+    if (this.navRenderPass) this.navRenderPass.enabled = !hideChrome;
+    if (this.promptsRenderPass) this.promptsRenderPass.enabled = !hideChrome;
+    if (this.spatialPrompts?.labelsLayer) {
+      this.spatialPrompts.labelsLayer.hidden = hideChrome;
+    }
+
+    // Emit local user navigation into the clickstream (contract untouched; skip private dev scenes)
+    if (!isPrivateDev) {
+      visitorStream.recordLocalEvent(fromSceneName, toSceneName);
+    }
 
     // Update Home & Atlas icon states & record scene visit for Achievements
     if (this.homeBtn) {
@@ -776,8 +807,10 @@ export class SceneManager {
       if (isAtlas) this.atlasBtn.setAttribute('aria-current', 'page');
       else this.atlasBtn.removeAttribute('aria-current');
     }
-    achievements.recordSceneVisit(toSceneName);
-    this.refreshSpatialPrompts();
+    if (!isPrivateDev) {
+      achievements.recordSceneVisit(toSceneName);
+      this.refreshSpatialPrompts();
+    }
   }
 
   onWindowResize() {
@@ -814,8 +847,8 @@ export class SceneManager {
     audioEngine.unlock();
     ambientSoundtrack.onUserGestureUnlock();
 
-    // Persistent 3D Back / History / Forward dock has top click priority
-    if (this.navDock.handleClick(this.mouse)) {
+    // Persistent 3D Back / History / Forward dock has top click priority (when visible)
+    if (this.navDock.visible && this.navDock.handleClick(this.mouse)) {
       return;
     }
 
@@ -942,8 +975,12 @@ export class SceneManager {
 
     if (this.activeScene) {
       const isTransitioning = Boolean(this.activeScene._isTransitioning);
-      const navHovered = this.navDock.update(rawDeltaTime, this.mouse, !isTransitioning);
-      this.spatialPrompts?.update(rawDeltaTime, simElapsedTime);
+      const navHovered = this.navDock.visible
+        ? this.navDock.update(rawDeltaTime, this.mouse, !isTransitioning)
+        : false;
+      if (this.promptsRenderPass?.enabled !== false) {
+        this.spatialPrompts?.update(rawDeltaTime, simElapsedTime);
+      }
       const resonatorHovered = this.harmonicResonator?.update(rawDeltaTime, simElapsedTime, this.mouse);
 
       if (this.activeScene.camera) {

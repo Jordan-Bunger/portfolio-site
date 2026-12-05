@@ -47,17 +47,14 @@ import {
   buildCurvePreviewPoints,
   describeRepeatDistribution,
 } from '../math/stochasticRhythm.js';
-
-const PUZZLE_LADDER_IDS = [
-  'e0-empty',
-  'e1-singleton',
-  'e2-disjoint',
-  'e2-overlapping',
-  'e2-subsetting',
-  'e3-01',
-  'e3-03',
-  'e3-29',
-];
+import {
+  PUZZLE_LADDER_IDS,
+  getPuzzleProgressSnapshot,
+  getPuzzleStageIndex,
+  markPuzzleSolved,
+  puzzleProgress,
+  subscribePuzzleProgress,
+} from '../data/puzzleLadder.js';
 
 function buildAlignedMatrixHTML(matrix, { activeRow = -1, activeVertices = [], edgeColors = true } = {}) {
   const { numCols, rows } = formatMatrixAlignedRows(matrix);
@@ -143,6 +140,8 @@ export class HypergraphHUD {
     onNavigateVisualProofs,
     onNavigateTransversalOp,
     onNavigateBooleanSieve,
+    onNavigatePuzzleHub,
+    onNavigateGamesHub,
     onSelectWitness,
     onRandomConfigChange,
     onToggleRandomMode,
@@ -169,6 +168,8 @@ export class HypergraphHUD {
       onNavigateVisualProofs,
       onNavigateTransversalOp,
       onNavigateBooleanSieve,
+      onNavigatePuzzleHub,
+      onNavigateGamesHub,
       onSelectWitness,
       onRandomConfigChange,
       onToggleRandomMode,
@@ -209,13 +210,21 @@ export class HypergraphHUD {
     this.activeStepRow = -1;
     this.activeStepVertices = [];
 
-    // Puzzle state
+    // Puzzle state (backed by shared persistent src/data/puzzleLadder.js store)
     this.puzzleIndex = 0;
     this.puzzleMatchMode = 'isomorphic'; // 'isomorphic' | 'strict'
     this.puzzleBlindAudio = false;
     this.puzzleUserMatrix = [];
     this.puzzleFeedback = null;
-    this.puzzleSolvedSet = new Set();
+    this.puzzleSolvedSet = getPuzzleProgressSnapshot().solvedSet;
+    this.puzzleStrictSet = getPuzzleProgressSnapshot().strictSet;
+    this._unsubPuzzleProgress = subscribePuzzleProgress((snap) => {
+      this.puzzleSolvedSet = snap.solvedSet;
+      this.puzzleStrictSet = snap.strictSet;
+      if (this._mounted && this.activeTab === 'puzzle') {
+        this._renderBody();
+      }
+    });
 
     // Database state
     this.dbParsed = null;
@@ -490,10 +499,24 @@ export class HypergraphHUD {
     }
   }
 
+  openPuzzleStageById(stageId) {
+    const idx = getPuzzleStageIndex(stageId);
+    this.puzzleIndex = idx >= 0 ? idx : 0;
+    this.activeTab = 'puzzle';
+    this.collapsed = false;
+    if (this.panelEl) {
+      this.panelEl.classList.remove('is-collapsed');
+    }
+    this.tabBtns?.forEach((b) => b.classList.toggle('is-active', b.dataset.tab === 'puzzle'));
+    this._initPuzzleStage(this.puzzleIndex);
+    this._renderBody();
+  }
+
   _initPuzzleStage(stageIdx) {
     const clamped = ((stageIdx % PUZZLE_LADDER_IDS.length) + PUZZLE_LADDER_IDS.length) % PUZZLE_LADDER_IDS.length;
     this.puzzleIndex = clamped;
     const target = getHypergraphById(PUZZLE_LADDER_IDS[clamped]);
+    puzzleProgress.setLastStage(target.id);
     this.puzzleFeedback = null;
 
     if (target.numEdges === 0) {
@@ -1405,11 +1428,14 @@ export class HypergraphHUD {
   _renderPuzzleTab() {
     const target = getHypergraphById(PUZZLE_LADDER_IDS[this.puzzleIndex]);
     const isSolved = this.puzzleSolvedSet.has(target.id);
+    const isStrictSolved = this.puzzleStrictSet?.has(target.id);
 
     const stagePills = PUZZLE_LADDER_IDS.map((id, idx) => {
       const done = this.puzzleSolvedSet.has(id);
+      const strict = this.puzzleStrictSet?.has(id);
       const act = idx === this.puzzleIndex;
-      return `<button type="button" class="hg-pill ${act ? 'is-active' : ''}" data-puzzle-stage="${idx}">${done ? '✓ ' : ''}#${idx + 1}</button>`;
+      const mark = strict ? '★ ' : done ? '✓ ' : '';
+      return `<button type="button" class="hg-pill ${act ? 'is-active' : ''}" data-puzzle-stage="${idx}">${mark}#${idx + 1}</button>`;
     }).join('');
 
     let gridMarkup = '';
@@ -1449,11 +1475,16 @@ export class HypergraphHUD {
         : '';
 
     this.bodyEl.innerHTML = `
+      <div class="hg-puzzle-hub-bar">
+        <button type="button" class="hg-pill" data-action="back-puzzle-hub">&larr; 3D Puzzle Hub</button>
+        <button type="button" class="hg-pill" data-action="back-games-hub">Games Hub</button>
+      </div>
+
       <div class="hg-section">
         <div class="hg-row-between">
           <div class="hg-title-group">
             <span class="hg-eyebrow">PROGRESSIVE DISCOVERY · STAGE ${this.puzzleIndex + 1}/${PUZZLE_LADDER_IDS.length}</span>
-            <h2 class="hg-title">Reconstruct ${target.numEdges}E × ${target.numVertices}V ${isSolved ? '✓' : ''}</h2>
+            <h2 class="hg-title">Reconstruct ${target.numEdges}E × ${target.numVertices}V ${isStrictSolved ? '★' : isSolved ? '✓' : ''}</h2>
           </div>
         </div>
         <div class="hg-edge-pills">${stagePills}</div>
@@ -1488,6 +1519,16 @@ export class HypergraphHUD {
         <button type="button" class="hg-pill is-active" data-action="puzzle-next">Next Stage &rarr;</button>
       </div>
     `;
+
+    this.bodyEl.querySelector('[data-action="back-puzzle-hub"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.callbacks.onNavigatePuzzleHub?.();
+    });
+
+    this.bodyEl.querySelector('[data-action="back-games-hub"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.callbacks.onNavigateGamesHub?.();
+    });
 
     this.bodyEl.querySelectorAll('[data-puzzle-stage]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
@@ -1543,7 +1584,9 @@ export class HypergraphHUD {
 
       if (this.puzzleMatchMode === 'strict') {
         if (exactMatch) {
-          this.puzzleSolvedSet.add(target.id);
+          markPuzzleSolved(target.id, { strict: true });
+          this.puzzleSolvedSet = getPuzzleProgressSnapshot().solvedSet;
+          this.puzzleStrictSet = getPuzzleProgressSnapshot().strictSet;
           this.puzzleFeedback = {
             type: 'success',
             text: `Exact canonical solve! ${target.name} (${target.word}).`,
@@ -1562,14 +1605,19 @@ export class HypergraphHUD {
           };
         }
       } else if (isoMatch) {
-        this.puzzleSolvedSet.add(target.id);
+        markPuzzleSolved(target.id, { strict: exactMatch });
+        this.puzzleSolvedSet = getPuzzleProgressSnapshot().solvedSet;
+        this.puzzleStrictSet = getPuzzleProgressSnapshot().strictSet;
         this.puzzleFeedback = {
           type: 'success',
           text: exactMatch
             ? `Solved (exact canonical)! ${target.name} (${target.word}).`
             : `Solved (isomorphic match to ${target.word})! ${target.name}.`,
         };
-        achievements.recordPuzzleSolved({ matchMode: 'isomorphic', numEdges: target.numEdges });
+        achievements.recordPuzzleSolved({
+          matchMode: exactMatch ? 'strict' : 'isomorphic',
+          numEdges: target.numEdges,
+        });
         this.callbacks.onPuzzleSolved?.(target);
       } else {
         this.puzzleFeedback = {

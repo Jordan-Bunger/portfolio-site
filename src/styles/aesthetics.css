@@ -2075,3 +2075,150 @@
   border: 1.5px dashed #1d3557;
   color: #1d3557;
 }
+
+
+/* =========================================================================
+   P4: GamesHUD & PuzzleHubHUD High-Contrast Overrides (Light & Risograph)
+   ========================================================================= */
+
+:root[data-aesthetic='atelier-light'] .games-hud,
+:root[data-aesthetic='atelier-light'] .puzzle-hub-hud {
+  background: rgba(250, 248, 243, 0.94);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+}
+
+:root[data-aesthetic='atelier-light'] .games-hud__detail,
+:root[data-aesthetic='atelier-light'] .ph-detail,
+:root[data-aesthetic='atelier-light'] .games-hud__item,
+:root[data-aesthetic='atelier-light'] .ph-stage-chip,
+:root[data-aesthetic='atelier-light'] .ph-pill,
+:root[data-aesthetic='atelier-light'] .games-hud__collapse-btn,
+:root[data-aesthetic='atelier-light'] .ph-collapse-btn,
+:root[data-aesthetic='atelier-light'] .ph-back-btn,
+:root[data-aesthetic='atelier-light'] .games-hud__btn,
+:root[data-aesthetic='atelier-light'] .ph-btn {
+  background: rgba(241, 237, 228, 0.9);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .games-hud__detail-desc,
+:root[data-aesthetic='atelier-light'] .ph-detail-hint,
+:root[data-aesthetic='atelier-light'] .games-hud__meta,
+:root[data-aesthetic='atelier-light'] .ph-detail-meta,
+:root[data-aesthetic='atelier-light'] .games-hud__item-text small {
+  color: #334155;
+}
+
+:root[data-aesthetic='atelier-light'] .games-hud__eyebrow,
+:root[data-aesthetic='atelier-light'] .ph-eyebrow,
+:root[data-aesthetic='atelier-light'] .ph-stage-eyebrow {
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .games-hud__btn--primary,
+:root[data-aesthetic='atelier-light'] .ph-btn--primary,
+:root[data-aesthetic='atelier-light'] .ph-pill.is-active,
+:root[data-aesthetic='atelier-light'] .ph-stage-chip.is-selected {
+  background: #0284c7;
+  border-color: #0369a1;
+  color: #ffffff;
+}
+
+:root[data-aesthetic='atelier-light'] .puzzle-tier-badge {
+  background: rgba(250, 248, 243, 0.92);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.3);
+}
+
+:root[data-aesthetic='atelier-light'] .ph-status--strict {
+  background: rgba(217, 119, 6, 0.16);
+  border-color: rgba(180, 83, 9, 0.55);
+  color: #92400e;
+}
+
+:root[data-aesthetic='atelier-light'] .ph-status--solved,
+:root[data-aesthetic='atelier-light'] .games-hud__badge--live {
+  background: rgba(5, 150, 105, 0.14);
+  border-color: rgba(4, 120, 87, 0.5);
+  color: #065f46;
+}
+
+:root[data-aesthetic='atelier-light'] .ph-status--next {
+  background: rgba(2, 132, 199, 0.14);
+  border-color: rgba(3, 105, 161, 0.5);
+  color: #075985;
+}
+
+:root[data-aesthetic='atelier-light'] .games-hud__badge--sealed,
+:root[data-aesthetic='atelier-light'] .games-hud__redacted-bar {
+  background: rgba(180, 83, 9, 0.12);
+  border-color: rgba(180, 83, 9, 0.45);
+  color: #92400e;
+}
+
+:root[data-aesthetic='risograph'] .games-hud,
+:root[data-aesthetic='risograph'] .puzzle-hub-hud {
+  background: #faf7ef;
+  border: 1.5px solid #1d3557;
+  color: #1d3557;
+  box-shadow: 4px 4px 0 #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .games-hud__detail,
+:root[data-aesthetic='risograph'] .ph-detail,
+:root[data-aesthetic='risograph'] .games-hud__item,
+:root[data-aesthetic='risograph'] .ph-stage-chip,
+:root[data-aesthetic='risograph'] .ph-pill,
+:root[data-aesthetic='risograph'] .games-hud__collapse-btn,
+:root[data-aesthetic='risograph'] .ph-collapse-btn,
+:root[data-aesthetic='risograph'] .ph-back-btn,
+:root[data-aesthetic='risograph'] .games-hud__btn,
+:root[data-aesthetic='risograph'] .ph-btn {
+  background: #f5f1e6;
+  border: 1px solid rgba(29, 53, 87, 0.45);
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .games-hud__eyebrow,
+:root[data-aesthetic='risograph'] .ph-eyebrow,
+:root[data-aesthetic='risograph'] .ph-stage-eyebrow {
+  color: #e63946;
+}
+
+:root[data-aesthetic='risograph'] .games-hud__detail-desc,
+:root[data-aesthetic='risograph'] .ph-detail-hint,
+:root[data-aesthetic='risograph'] .games-hud__meta,
+:root[data-aesthetic='risograph'] .ph-detail-meta,
+:root[data-aesthetic='risograph'] .games-hud__item-text small {
+  color: #334e68;
+}
+
+:root[data-aesthetic='risograph'] .games-hud__btn--primary,
+:root[data-aesthetic='risograph'] .ph-btn--primary,
+:root[data-aesthetic='risograph'] .ph-pill.is-active,
+:root[data-aesthetic='risograph'] .ph-stage-chip.is-selected {
+  background: #e63946;
+  border-color: #1d3557;
+  color: #faf7ef;
+  box-shadow: 2px 2px 0 #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .puzzle-tier-badge {
+  background: #faf7ef;
+  color: #1d3557;
+  border-color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .ph-status--strict,
+:root[data-aesthetic='risograph'] .ph-status--solved,
+:root[data-aesthetic='risograph'] .ph-status--next,
+:root[data-aesthetic='risograph'] .games-hud__badge--live,
+:root[data-aesthetic='risograph'] .games-hud__badge--sealed,
+:root[data-aesthetic='risograph'] .games-hud__redacted-bar {
+  background: #efeadd;
+  border-color: #1d3557;
+  color: #1d3557;
+}

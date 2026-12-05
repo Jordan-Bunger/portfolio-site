@@ -158,6 +158,19 @@ export const HYPEREDGE_HARMONY_PROFILES = Object.freeze({
     driftRate: 0.28,
     accent: '#a78bfa',
   },
+  'trail-games': {
+    id: 'trail-games',
+    name: 'Interactive Games & Puzzles',
+    rootMidi: 55, // G3 (196.00 Hz -> folded warm G2/G3)
+    modeName: 'Lydian Pentatonic',
+    chordSymbol: 'Gmaj9',
+    padIntervals: [0, 7, 11, 14, 16],
+    motifIntervals: [0, 2, 4, 6, 7, 9, 11, 14],
+    warmth: 0.62,
+    density: 0.54,
+    driftRate: 0.3,
+    accent: '#34d399',
+  },
 });
 
 /**

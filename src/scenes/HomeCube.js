@@ -7,7 +7,8 @@ const PORTAL_EDGE_IDLE_OPACITY = 0.78;
 const PORTAL_EDGE_HOVER_OPACITY = 1.0;
 
 // Affine self-similarity parameters for the infinite Droste fractal portal inside PROJECTS
-const RECURSIVE_PORTAL_POS = new THREE.Vector3(1.36, 0.44, 0.16);
+const RECURSIVE_PORTAL_POS = new THREE.Vector3(0.92, 0.08, 0.24);
+const GAMES_PORTAL_POS = new THREE.Vector3(1.94, 0.94, -0.06);
 const RECURSIVE_SCALE = 0.138;
 const RECURSIVE_MAX_DEPTH = 3;
 
@@ -32,7 +33,8 @@ export class HomeCube {
     aboutScene,
     contactScene,
     visitorsScene = null,
-    hypergraphScene = null
+    hypergraphScene = null,
+    gamesScene = null
   ) {
     this.sceneName = 'Home';
 
@@ -41,6 +43,7 @@ export class HomeCube {
     this.contactScene = contactScene;
     this.visitorsScene = visitorsScene;
     this.hypergraphScene = hypergraphScene;
+    this.gamesScene = gamesScene;
 
     // 2. Initialize scene & camera on deep midnight backdrop
     this.scene = new THREE.Scene();
@@ -143,6 +146,28 @@ export class HomeCube {
     this.hypergraphsPortal.position.set(0, 1.56, -0.32);
     this.scene.add(this.hypergraphsPortal);
 
+    // 7b. Games Hub Scene Portal — Upper-Right of PROJECTS Hyperedge (Octahedron Crystal, emerald #34d399)
+    this.gamesRenderTarget = new THREE.WebGLRenderTarget(1024, 1024);
+    const gamesGeo = new THREE.OctahedronGeometry(0.84, 0);
+    const gamesMat = new THREE.MeshStandardMaterial({
+      map: this.gamesRenderTarget.texture,
+      roughness: 0.38,
+      metalness: 0.16,
+    });
+    this.gamesPortal = new THREE.Mesh(gamesGeo, gamesMat);
+    this.gamesPortal.position.copy(GAMES_PORTAL_POS);
+    this._setupPolyPortalMeta(this.gamesPortal, {
+      geometry: gamesGeo,
+      targetScene: this.gamesScene,
+      name: 'Games',
+      slug: 'games',
+      accentHex: 0x34d399,
+      hoverEmissiveHex: 0x064e3b,
+      hoverFreq: NOTE_FREQUENCIES.GAMES,
+      labelOffsetY: -1.16,
+    });
+    this.scene.add(this.gamesPortal);
+
     // 8. Recursive Fractal Self-Portal — jordanbunger.info nested inside its own PROJECTS hyperedge!
     this.recursionDepth = 0;
     this.recursiveLoopMode = 'preserve'; // 'preserve' (loop from current viewpoint) | 'reset' (canonical front reset)
@@ -159,6 +184,7 @@ export class HomeCube {
       this.icosa,
       this.visitorsPortal,
       this.hypergraphsPortal,
+      this.gamesPortal,
       this.recursiveHomePortal,
     ];
     this._isTransitioning = false;
@@ -387,6 +413,12 @@ export class HomeCube {
       0x22d3ee,
       useLiveTextures ? this.visitorsRenderTarget.texture : null
     );
+    const miniGames = makeMiniPoly(
+      new THREE.OctahedronGeometry(0.84, 0),
+      GAMES_PORTAL_POS,
+      0x34d399,
+      useLiveTextures ? this.gamesRenderTarget.texture : null
+    );
 
     // Mini Hypergraphs Twin-Sphere Venn portal
     const miniHg = new THREE.Group();
@@ -487,7 +519,7 @@ export class HomeCube {
       group.add(cg);
     };
 
-    makeMiniCluster(apex, right, 0x22d3ee, 0x064e63, 0.11, [3.14, 1.62, 1.52]);
+    makeMiniCluster(apex, right, 0x22d3ee, 0x064e63, 0.11, [3.26, 1.88, 1.62]);
     makeMiniCluster(left, center, 0xc084fc, 0x3b0764, 0.065, [2.52, 1.46, 1.38]);
 
     // Mini inner portal ring + next fractal recursion layer sitting inside this layer's PROJECTS hyperedge!
@@ -515,6 +547,7 @@ export class HomeCube {
       miniCube,
       miniIcosa,
       miniVisitors,
+      miniGames,
       miniHg,
       nextRing,
     });
@@ -600,17 +633,22 @@ export class HomeCube {
       });
     };
 
-    // Primary translucent PROJECTS hyperedge wrapping { Hypergraphs, Visitors, This Site ∞ }
+    // Primary translucent PROJECTS hyperedge wrapping { Hypergraphs, Games, Visitors, This Site ∞ }
     makeHyperedgeCluster({
       id: 'projects',
-      label: 'PROJECTS · { HYPERGRAPHS, VISITORS, THIS SITE ∞ }',
+      label: 'PROJECTS · { HYPERGRAPHS, GAMES, VISITORS, THIS SITE ∞ }',
       compactLabel: 'PROJECTS',
-      memberPortals: [this.hypergraphsPortal, this.visitorsPortal, this.recursiveHomePortal],
+      memberPortals: [
+        this.hypergraphsPortal,
+        this.visitorsPortal,
+        this.gamesPortal,
+        this.recursiveHomePortal,
+      ],
       colorHex: 0x22d3ee,
       emissiveHex: 0x064e63,
       baseOpacity: 0.11,
-      radii: [3.14, 1.62, 1.52],
-      badgeWorldOffset: new THREE.Vector3(1.46, 1.44, 0),
+      radii: [3.26, 1.88, 1.62],
+      badgeWorldOffset: new THREE.Vector3(1.58, 1.66, 0),
     });
 
     // Subtle companion PROFILE hyperedge wrapping { About, Contact }
@@ -1340,11 +1378,18 @@ export class HomeCube {
         this.hypergraphScene.update(elapsedTime, deltaTime, renderer, null, false);
       }
 
+      // 4b. Render Games Hub to its live octahedron portal texture
+      if (this.gamesScene) {
+        renderer.setRenderTarget(this.gamesRenderTarget);
+        renderer.clear();
+        this.gamesScene.update(elapsedTime, deltaTime, renderer, null, false);
+      }
+
       // 5. Restore main output (SceneManager renders via EffectComposer)
       renderer.setRenderTarget(null);
     }
 
-    // Continuous idle rotation across all 4 tetrahedral portals (synced across fractal depths!)
+    // Continuous idle rotation across all primary portals (synced across fractal depths!)
     this.cube.rotation.x = elapsedTime * 0.2;
     this.cube.rotation.y = elapsedTime * 0.3;
     this.icosa.rotation.x = elapsedTime * -0.15;
@@ -1353,11 +1398,18 @@ export class HomeCube {
     this.visitorsPortal.rotation.y = elapsedTime * -0.22;
     this.hypergraphsPortal.rotation.y = elapsedTime * 0.34;
     this.hypergraphsPortal.rotation.x = Math.sin(elapsedTime * 0.5) * 0.18;
+    if (this.gamesPortal) {
+      this.gamesPortal.rotation.y = elapsedTime * 0.32;
+      this.gamesPortal.rotation.x = elapsedTime * 0.16;
+    }
 
     for (const layer of this._fractalAnimLayers) {
       layer.miniCube.rotation.copy(this.cube.rotation);
       layer.miniIcosa.rotation.copy(this.icosa.rotation);
       layer.miniVisitors.rotation.copy(this.visitorsPortal.rotation);
+      if (layer.miniGames && this.gamesPortal) {
+        layer.miniGames.rotation.copy(this.gamesPortal.rotation);
+      }
       layer.miniHg.rotation.copy(this.hypergraphsPortal.rotation);
       layer.nextRing.rotation.z = -elapsedTime * 0.42;
     }

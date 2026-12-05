@@ -1,12 +1,15 @@
 /**
  * 1:1 Canonical URL Deep-Link Router & Serializer
  *
- * Keeps `window.location.search` canonically synchronized 1:1 with the active scene
- * and its live combinatorial state via `history.replaceState` (without polluting
- * browser Back history, preserving the 3D GlobalNavDock as the spatial router).
+ * Supports both clean SPA pathnames (`/games`, `/games/puzzles`) and canonical
+ * query-string deep links (`/?scene=...`) via `history.replaceState` without
+ * polluting browser Back history (preserving GlobalNavDock as the spatial router).
  *
  * Examples:
  *   Home:              /
+ *   Games Hub:         /games
+ *   Puzzle Hub:        /games/puzzles
+ *   Puzzle Stage:      /?scene=hypergraphs&mode=puzzle&stage=e3-03
  *   Encyclopedia:      /?scene=hypergraphs&word=110|011&witness=tau&dual=1
  *   Property Gallery:  /?gallery=non-helly&overlay=tertiary
  *   Boolean Sieve:     /?scene=gallery&query=Helly+AND+NOT+Linear&overlay=kinship
@@ -46,6 +49,9 @@ const SCENE_SLUG_TO_NAME = {
   conjectures: 'Conjectures',
   proofs: 'VisualProofs',
   atlas: 'SiteAtlas',
+  games: 'Games',
+  puzzles: 'PuzzleHub',
+  'puzzle-hub': 'PuzzleHub',
 };
 
 const SCENE_NAME_TO_SLUG = {
@@ -63,7 +69,30 @@ const SCENE_NAME_TO_SLUG = {
   Conjectures: 'conjectures',
   VisualProofs: 'proofs',
   SiteAtlas: 'atlas',
+  Games: 'games',
+  PuzzleHub: 'puzzles',
 };
+
+const CLEAN_PATH_TO_SCENE = {
+  '/games': 'Games',
+  '/games/puzzles': 'PuzzleHub',
+};
+
+const SCENE_TO_CLEAN_PATH = {
+  Games: '/games',
+  PuzzleHub: '/games/puzzles',
+};
+
+/**
+ * Normalizes a pathname by trimming trailing slashes (except root `/`).
+ */
+export function normalizePathname(pathname) {
+  const raw = String(pathname || '/').trim();
+  if (!raw || raw === '/') return '/';
+  const withSlash = raw.startsWith('/') ? raw : `/${raw}`;
+  const trimmed = withSlash.replace(/\/+$/, '');
+  return trimmed || '/';
+}
 
 /**
  * Parses a formal word like `110|011` into a binary matrix (returns null if invalid).
@@ -82,15 +111,44 @@ export function parseWordToMatrix(word) {
 }
 
 /**
- * Builds the canonical query string (starting with `?`, or `""` for Home) 1:1 from scene state.
+ * Builds the canonical query string (starting with `?`, or `""` for Home / clean paths)
+ * 1:1 from scene state.
  */
 export function buildCanonicalQueryString(sceneName, snap = null) {
   if (!sceneName || sceneName === 'Home') return '';
 
   const p = new URLSearchParams();
 
+  if (sceneName === 'Games') {
+    if (snap?.selectedProjectId && snap.selectedProjectId !== 'hypergraph-puzzles') {
+      p.set('project', snap.selectedProjectId);
+    }
+    const qs = p.toString();
+    return qs ? `?${qs}` : '';
+  }
+
+  if (sceneName === 'PuzzleHub') {
+    if (snap?.tier && snap.tier !== 'all') {
+      p.set('tier', snap.tier);
+    }
+    if (snap?.stageId) {
+      p.set('stage', snap.stageId);
+    }
+    const qs = p.toString();
+    return qs ? `?${qs}` : '';
+  }
+
   if (sceneName === 'Hypergraphs') {
     p.set('scene', 'hypergraphs');
+    if (snap?.tab === 'puzzle') {
+      p.set('mode', 'puzzle');
+      if (snap?.puzzleStageId) {
+        p.set('stage', snap.puzzleStageId);
+      } else if (snap?.hypergraphId) {
+        p.set('stage', snap.hypergraphId);
+      }
+      return `?${p.toString()}`;
+    }
     if (snap?.source === 'catalog' && snap?.hypergraphId) {
       p.set('id', snap.hypergraphId);
     } else if (snap?.word && snap.word.length <= 120) {
@@ -175,14 +233,49 @@ export function buildCanonicalQueryString(sceneName, snap = null) {
 }
 
 /**
- * Parses an incoming query string into a canonical route descriptor.
+ * Builds the complete canonical URL (`pathname + search`) 1:1 from scene state.
+ * Clean-path scenes serialize to `/games` or `/games/puzzles`, while all other
+ * scenes normalize back to `/` + canonical query string.
  */
-export function parseCanonicalQueryString(searchStr) {
-  const p = new URLSearchParams(searchStr || '');
-  if ([...p.keys()].length === 0) return null;
+export function buildCanonicalUrl(sceneName, snap = null) {
+  if (!sceneName || sceneName === 'Home') return '/';
+  const cleanPath = SCENE_TO_CLEAN_PATH[sceneName] || '/';
+  const query = buildCanonicalQueryString(sceneName, snap);
+  return `${cleanPath}${query}`;
+}
+
+/**
+ * Parses an incoming clean pathname and/or query string into a canonical route descriptor.
+ * Accepts either:
+ *   - `parseCanonicalQueryString('/games/puzzles?tier=tier-binary')`
+ *   - `parseCanonicalQueryString('?scene=games')`
+ *   - `parseCanonicalQueryString('?tier=tier-binary', '/games/puzzles')`
+ */
+export function parseCanonicalQueryString(inputStr, pathnameOverride = '') {
+  let rawPath = pathnameOverride || '';
+  let rawSearch = String(inputStr || '').trim();
+
+  // Support passing a full relative URL like `/games/puzzles?tier=tier-binary` in a single arg
+  if (rawSearch.startsWith('/')) {
+    const qIdx = rawSearch.indexOf('?');
+    if (qIdx >= 0) {
+      rawPath = rawSearch.slice(0, qIdx);
+      rawSearch = rawSearch.slice(qIdx);
+    } else {
+      rawPath = rawSearch;
+      rawSearch = '';
+    }
+  }
+
+  const normPath = rawPath ? normalizePathname(rawPath).toLowerCase() : '';
+  const pathSceneName = CLEAN_PATH_TO_SCENE[normPath] || null;
+
+  const p = new URLSearchParams(rawSearch || '');
+  const hasParams = [...p.keys()].length > 0;
+  if (!hasParams && !pathSceneName) return null;
 
   const rawScene = (p.get('scene') || '').toLowerCase().trim();
-  let sceneName = SCENE_SLUG_TO_NAME[rawScene] || null;
+  let sceneName = SCENE_SLUG_TO_NAME[rawScene] || pathSceneName || null;
 
   // Support concise shorthands like ?gallery=non-helly&overlay=tertiary or ?word=110|011
   if (!sceneName) {
@@ -200,10 +293,13 @@ export function parseCanonicalQueryString(searchStr) {
   if (!sceneName) return null;
 
   const rawPreset = (p.get('preset') || '').toLowerCase().trim();
-  const presetId = PRESET_SHORT_ALIASES[rawPreset] || (CONJECTURE_BENCHMARKS.some((b) => b.id === rawPreset) ? rawPreset : null);
+  const presetId =
+    PRESET_SHORT_ALIASES[rawPreset] ||
+    (CONJECTURE_BENCHMARKS.some((b) => b.id === rawPreset) ? rawPreset : null);
 
   return {
     sceneName,
+    pathname: normPath || '/',
     id: p.get('id') || null,
     word: p.get('word') || null,
     witness: p.get('witness') || null,
@@ -223,17 +319,22 @@ export function parseCanonicalQueryString(searchStr) {
     operands: p.get('operands') ? p.get('operands').split(',').filter(Boolean) : null,
     filter: p.get('filter') || null,
     node: p.get('node') || null,
+    stage: p.get('stage') || null,
+    tier: p.get('tier') || null,
+    project: p.get('project') || null,
   };
 }
 
 /**
  * Silently updates the browser URL in-place (1:1 canonical sync) via history.replaceState.
+ * Preserves dev-only non-public paths when a scene opts into `preserveUrlPath`.
  */
-export function syncBrowserUrl(sceneName, snap = null) {
+export function syncBrowserUrl(sceneName, snap = null, { preservePath = false } = {}) {
   if (typeof window === 'undefined' || !window.history?.replaceState) return;
   try {
-    const query = buildCanonicalQueryString(sceneName, snap);
-    const nextUrl = `${window.location.pathname}${query}${window.location.hash || ''}`;
+    if (preservePath) return;
+    const canonical = buildCanonicalUrl(sceneName, snap);
+    const nextUrl = `${canonical}${window.location.hash || ''}`;
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash || ''}`;
     if (nextUrl !== currentUrl) {
       window.history.replaceState(null, '', nextUrl);
@@ -244,16 +345,23 @@ export function syncBrowserUrl(sceneName, snap = null) {
 }
 
 /**
- * Resolves initial URL deep-link on boot, hydrating the target scene and returning it.
+ * Resolves initial URL deep-link on boot (or internal teleport), hydrating the target scene.
  */
-export function resolveInitialDeepLink(searchStr, registry) {
-  const parsed = parseCanonicalQueryString(searchStr);
+export function resolveInitialDeepLink(searchOrPath, registry, pathnameOverride = '') {
+  const parsed = parseCanonicalQueryString(searchOrPath, pathnameOverride);
   if (!parsed) return registry.Home || null;
 
   const targetScene = registry[parsed.sceneName];
   if (!targetScene) return registry.Home || null;
 
   if (parsed.sceneName === 'Hypergraphs') {
+    if (parsed.mode === 'puzzle' && typeof targetScene.openPuzzleStage === 'function') {
+      targetScene.openPuzzleStage(parsed.stage || parsed.id || 'e0-empty', {
+        returnToHub: true,
+      });
+      return targetScene;
+    }
+
     let hg = null;
     if (parsed.id) {
       hg = getHypergraphById(parsed.id);
@@ -279,6 +387,17 @@ export function resolveInitialDeepLink(searchStr, registry) {
     }
     if (parsed.dual) {
       targetScene.dualCompareOpen = true;
+    }
+  } else if (parsed.sceneName === 'Games') {
+    if (parsed.project && typeof targetScene.restoreHistorySnapshot === 'function') {
+      targetScene.restoreHistorySnapshot({ selectedProjectId: parsed.project });
+    }
+  } else if (parsed.sceneName === 'PuzzleHub') {
+    if (typeof targetScene.restoreHistorySnapshot === 'function') {
+      targetScene.restoreHistorySnapshot({
+        tier: parsed.tier || 'all',
+        stageId: parsed.stage || null,
+      });
     }
   } else if (parsed.sceneName === 'PropertyGallery') {
     if (parsed.overlay) {
@@ -318,9 +437,11 @@ export function resolveInitialDeepLink(searchStr, registry) {
     if (parsed.mode === 'glossary') {
       targetScene.hudMode = 'glossary';
     }
-    targetScene.setProof(parsed.proof || 'berge-gilmore', Number.isFinite(parsed.step) ? parsed.step : 0, {
-      gyoCyclic: parsed.cyclic,
-    });
+    targetScene.setProof(
+      parsed.proof || 'berge-gilmore',
+      Number.isFinite(parsed.step) ? parsed.step : 0,
+      { gyoCyclic: parsed.cyclic }
+    );
   } else if (parsed.sceneName === 'HypergraphOps') {
     targetScene.restoreHistorySnapshot({
       opMode: parsed.mode === 'unary' ? 'unary' : 'binary',

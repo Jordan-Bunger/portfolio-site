@@ -218,6 +218,24 @@ export const NAV_NODES = [
     accent: '#38bdf8',
     tags: ['atlas', 'roadmap', 'docs', 'map', 'help', 'past', 'present', 'future', 'guide'],
   },
+  {
+    id: 'games',
+    sceneName: 'Games',
+    title: '3D Games Hub',
+    shortDesc: 'Playable 3D hypergraph puzzles & interactive projects constellation',
+    query: '/games',
+    accent: '#34d399',
+    tags: ['games', 'play', 'arcade', 'playable', 'puzzles', 'interactive'],
+  },
+  {
+    id: 'puzzle-hub',
+    sceneName: 'PuzzleHub',
+    title: '3D Hypergraph Puzzle Constellation',
+    shortDesc: '12-stage 3D combinatorial reconstruction ladder across 4 complexity tiers',
+    query: '/games/puzzles',
+    accent: '#22d3ee',
+    tags: ['puzzles', 'puzzle', 'constellation', 'ladder', 'challenge', 'reconstruct', 'game'],
+  },
 ];
 
 export const NAV_HYPEREDGES = [
@@ -258,10 +276,16 @@ export const NAV_HYPEREDGES = [
     members: ['hypergraphs', 'soundproof', 'hg-venn', 'favorites', 'history'],
   },
   {
+    id: 'trail-games',
+    name: 'Interactive Games & Puzzles',
+    weight: 1.2,
+    members: ['games', 'puzzle-hub', 'hypergraphs', 'soundproof', 'favorites'],
+  },
+  {
     id: 'trail-overview',
     name: 'Portfolio Highlights',
     weight: 1.0,
-    members: ['home', 'atlas', 'about', 'visitors', 'hypergraphs', 'conj-frankl', 'proof-berge', 'contact'],
+    members: ['home', 'atlas', 'about', 'visitors', 'hypergraphs', 'games', 'conj-frankl', 'proof-berge', 'contact'],
   },
 ];
 
@@ -318,6 +342,8 @@ export function resolveCurrentNavNodeId(sceneName, snap = null) {
   if (sceneName === 'Favorites') return 'favorites';
   if (sceneName === 'History') return 'history';
   if (sceneName === 'SiteAtlas') return 'atlas';
+  if (sceneName === 'Games') return 'games';
+  if (sceneName === 'PuzzleHub') return 'puzzle-hub';
 
   if (sceneName === 'Hypergraphs') {
     if (snap?.hypergraphId === 'e3-03') return 'hg-non-helly';
@@ -481,6 +507,14 @@ export function rankNextDestinations({
     boost('conj-frankl', 0.52);
     boost('gallery-non-helly', 0.48);
     boost('soundproof', 0.44);
+  } else if (currentScene === 'Games') {
+    boost('puzzle-hub', 0.72);
+    boost('hypergraphs', 0.44);
+    boost('soundproof', 0.36);
+  } else if (currentScene === 'PuzzleHub') {
+    boost('hypergraphs', 0.58);
+    boost('games', 0.42);
+    boost('soundproof', 0.38);
   }
 
   const ppr = computeHypergraphPPR(restart);
@@ -516,8 +550,8 @@ export function rankNextDestinations({
     if (node.id === curId) continue;
     if (node.sceneName === 'Home') continue; // Dedicated Home button already exists in top-left!
     if (node.sceneName === 'History' && (historyEntries?.length || 0) < 3) continue;
-    if (currentScene === 'Home' && ['about', 'contact', 'visitors', 'hypergraphs'].includes(node.id)) {
-      // On Home, the 4 primary portals are already front-and-center in 3D!
+    if (currentScene === 'Home' && ['about', 'contact', 'visitors', 'hypergraphs', 'games'].includes(node.id)) {
+      // On Home, the 5 primary portals are already front-and-center in 3D!
       continue;
     }
 

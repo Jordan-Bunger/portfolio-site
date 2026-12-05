@@ -30,6 +30,8 @@ const ALL_SCENES = [
   'Favorites',
   'History',
   'SiteAtlas',
+  'Games',
+  'PuzzleHub',
 ];
 
 const ALL_AESTHETICS = [
@@ -72,7 +74,7 @@ test('Every NAV_NODES vertex resolves to normalized hyperedge memberships summin
   }
 });
 
-test('All 14 scenes derive valid hypergraph-aligned voicings and distinct thematic trails', () => {
+test('All 16 scenes derive valid hypergraph-aligned voicings and distinct thematic trails', () => {
   const trailByScene = new Map();
 
   for (const sceneName of ALL_SCENES) {
@@ -97,6 +99,8 @@ test('All 14 scenes derive valid hypergraph-aligned voicings and distinct themat
   assert.equal(trailByScene.get('Conjectures'), 'trail-extremal');
   assert.equal(trailByScene.get('RelationCube'), 'trail-topology');
   assert.equal(trailByScene.get('HypergraphOps'), 'trail-algebra');
+  assert.equal(trailByScene.get('Games'), 'trail-games');
+  assert.equal(trailByScene.get('PuzzleHub'), 'trail-games');
 });
 
 test('Active mathematical hypergraph properties modulate chord color and density safely', () => {

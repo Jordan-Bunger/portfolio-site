@@ -48,7 +48,7 @@ export const NAVIGATOR_TOOL_DECLARATIONS = [
   {
     name: 'navigate',
     description:
-      'Navigate the 3D portfolio directly to any scene, hypergraph, 3D witness, conjecture, visual proof, or the 3D Site Atlas using a 1:1 canonical URL query string (e.g. "?scene=atlas", "?scene=atlas&filter=future", "?scene=visitors", "?scene=hypergraphs&id=e3-03&witness=tau", "?scene=proofs&proof=berge-gilmore&step=1", "?scene=conjectures&conjecture=frankl&preset=bench-fano", "?gallery=non-helly&overlay=tertiary").',
+      'Navigate the 3D portfolio directly to any scene, hypergraph, 3D witness, conjecture, visual proof, the Games Hub ("/games"), the 3D Puzzle Constellation ("/games/puzzles"), or the 3D Site Atlas using a 1:1 canonical URL query or clean path (e.g. "/games", "/games/puzzles", "?scene=atlas", "?scene=visitors", "?scene=hypergraphs&id=e3-03&witness=tau", "?scene=proofs&proof=berge-gilmore&step=1", "?scene=conjectures&conjecture=frankl&preset=bench-fano", "?gallery=non-helly&overlay=tertiary").',
     parameters: {
       type: 'OBJECT',
       properties: {

@@ -215,6 +215,7 @@ sceneManager.setAtlasScene(siteAtlasScene);
 homeScene.onNavigate = navigate;
 homeScene.onOpenArchitecture = () =>
   sceneManager.navigateByCanonicalQuery('?scene=visitors&arch=1');
+bindSnapshotSync(aboutScene);
 bindSnapshotSync(visitorsScene);
 
 // Infinite Droste fractal self-portal completion hook (honors 'preserve' vs 'reset' loop origin mode!)

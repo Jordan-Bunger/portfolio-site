@@ -13,6 +13,7 @@ import { P5_P6_CHROME_MESSAGES } from './p5p6Chrome.js';
 import { PROOFS_CONJECTURES_MESSAGES } from './proofsAndConjectures.js';
 import { P7_SYNTH_DECK_MESSAGES } from './p7SynthDeck.js';
 import { P8_STRUCTURES_MESSAGES } from './p8Structures.js';
+import { ABOUT_GLOBE_MESSAGES } from './aboutGlobe.js';
 
 export const SUPPORTED_LOCALES = Object.freeze([
   { code: 'en', shortLabel: 'EN', nativeName: 'English', dir: 'ltr' },
@@ -965,6 +966,7 @@ export const LOCALE_MESSAGES = Object.freeze(
         ...(PROOFS_CONJECTURES_MESSAGES[code] || {}),
         ...(P7_SYNTH_DECK_MESSAGES[code] || {}),
         ...(P8_STRUCTURES_MESSAGES[code] || {}),
+        ...(ABOUT_GLOBE_MESSAGES[code] || {}),
       }),
     ])
   )

@@ -48,9 +48,9 @@ const SCENE_METADATA = {
   About: {
     eyebrow: '01 // ABOUT',
     title: 'ABOUT',
-    subtitle: 'Career, stack & creative engineering',
+    subtitle: 'Interactive 3D GeoJSON career globe, stack & creative engineering',
     subtitleMono: false,
-    description: 'Click an orbital node \u00b7 \u2190 / \u2192 to cycle',
+    description: 'Click a 3D globe pin or scrub the timeline \u00b7 \u2190 / \u2192 to cycle',
     accent: '#ec4899',
   },
   Contact: {

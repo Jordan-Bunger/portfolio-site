@@ -2348,3 +2348,285 @@
 :root[data-aesthetic='risograph'] .hud-locale-option.is-active .hud-locale-option__code {
   color: #faf7ef;
 }
+
+/* ==========================================================================
+   About 3D GeoJSON Globe + Career Timeline Scrubber — 8-Aesthetic Parity
+   ========================================================================== */
+
+/* Neon Mesh */
+:root[data-aesthetic='neon-mesh'] .about-timeline {
+  background: rgba(2, 6, 14, 0.9);
+  border-color: rgba(0, 245, 255, 0.45);
+  box-shadow: 0 0 24px rgba(0, 245, 255, 0.14), inset 0 0 18px rgba(0, 245, 255, 0.05);
+}
+
+:root[data-aesthetic='neon-mesh'] .about-timeline__play,
+:root[data-aesthetic='neon-mesh'] .about-timeline__stop.is-active,
+:root[data-aesthetic='neon-mesh'] .about-card__topic-btn.is-active {
+  border-color: rgba(0, 245, 255, 0.85);
+  background: rgba(0, 245, 255, 0.18);
+}
+
+:root[data-aesthetic='neon-mesh'] .about-timeline__leg,
+:root[data-aesthetic='neon-mesh'] .about-card__topic-num {
+  color: #00f5ff;
+}
+
+/* Drafting Light (atelier-light) */
+:root[data-aesthetic='atelier-light'] .about-timeline {
+  background: rgba(252, 250, 245, 0.92);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+:root[data-aesthetic='atelier-light'] .about-timeline__telemetry,
+:root[data-aesthetic='atelier-light'] .about-timeline__dist,
+:root[data-aesthetic='atelier-light'] .about-stop-summary,
+:root[data-aesthetic='atelier-light'] .about-stop-banner__role {
+  color: #334155;
+}
+
+:root[data-aesthetic='atelier-light'] .about-timeline__leg,
+:root[data-aesthetic='atelier-light'] .about-stop-banner__leg,
+:root[data-aesthetic='atelier-light'] .about-card__topic-num,
+:root[data-aesthetic='atelier-light'] .about-timeline__stop-num {
+  color: #be123c;
+}
+
+:root[data-aesthetic='atelier-light'] .about-timeline__stop.is-hub .about-timeline__stop-num,
+:root[data-aesthetic='atelier-light'] .about-stop-banner.is-hub .about-stop-banner__leg {
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .about-timeline__play {
+  background: rgba(190, 18, 60, 0.12);
+  border-color: rgba(190, 18, 60, 0.42);
+  color: #881337;
+}
+
+:root[data-aesthetic='atelier-light'] .about-timeline__play:hover,
+:root[data-aesthetic='atelier-light'] .about-timeline__play:focus-visible {
+  background: rgba(190, 18, 60, 0.2);
+  border-color: rgba(190, 18, 60, 0.72);
+}
+
+:root[data-aesthetic='atelier-light'] .about-timeline__play.is-playing {
+  background: rgba(2, 132, 199, 0.16);
+  border-color: rgba(2, 132, 199, 0.65);
+  color: #0c4a6e;
+}
+
+:root[data-aesthetic='atelier-light'] .about-timeline__collapse,
+:root[data-aesthetic='atelier-light'] .about-timeline__stop,
+:root[data-aesthetic='atelier-light'] .about-card__topic-btn,
+:root[data-aesthetic='atelier-light'] .about-card__share {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #1e293b;
+}
+
+:root[data-aesthetic='atelier-light'] .about-timeline__stop:hover,
+:root[data-aesthetic='atelier-light'] .about-timeline__stop.is-active,
+:root[data-aesthetic='atelier-light'] .about-card__topic-btn.is-active {
+  background: rgba(190, 18, 60, 0.14);
+  border-color: rgba(190, 18, 60, 0.68);
+  color: #0f172a;
+  box-shadow: none;
+}
+
+:root[data-aesthetic='atelier-light'] .about-timeline__stop.is-hub.is-active {
+  background: rgba(2, 132, 199, 0.14);
+  border-color: rgba(2, 132, 199, 0.72);
+  color: #0c4a6e;
+}
+
+:root[data-aesthetic='atelier-light'] .about-card__topics {
+  background: rgba(241, 237, 229, 0.7);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+:root[data-aesthetic='atelier-light'] .about-stop-banner {
+  background: rgba(190, 18, 60, 0.07);
+  border-color: rgba(190, 18, 60, 0.26);
+}
+
+:root[data-aesthetic='atelier-light'] .about-stop-banner.is-hub {
+  background: rgba(2, 132, 199, 0.08);
+  border-color: rgba(2, 132, 199, 0.3);
+}
+
+:root[data-aesthetic='atelier-light'] .about-stop-banner__place {
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .about-stop-banner__badge {
+  color: #9f1239;
+  background: rgba(190, 18, 60, 0.12);
+  border-color: rgba(190, 18, 60, 0.35);
+}
+
+:root[data-aesthetic='atelier-light'] .about-stop-banner.is-hub .about-stop-banner__badge {
+  color: #0369a1;
+  background: rgba(2, 132, 199, 0.12);
+  border-color: rgba(2, 132, 199, 0.35);
+}
+
+:root[data-aesthetic='atelier-light'] .about-stop-banner__meta {
+  color: #475569;
+}
+
+:root[data-aesthetic='atelier-light'] .about-timeline__rail {
+  background: rgba(15, 23, 42, 0.14);
+}
+
+/* Monochrome Noir */
+:root[data-aesthetic='monochrome-noir'] .about-timeline {
+  background: rgba(10, 11, 14, 0.88);
+  border-color: rgba(228, 228, 231, 0.3);
+}
+
+:root[data-aesthetic='monochrome-noir'] .about-timeline__rail-fill {
+  background: linear-gradient(90deg, #a1a1aa 0%, #f4f4f5 100%);
+}
+
+/* Synthwave */
+:root[data-aesthetic='synthwave'] .about-timeline {
+  background: rgba(16, 7, 38, 0.86);
+  border-color: rgba(255, 46, 151, 0.48);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.56), 0 0 22px rgba(0, 240, 255, 0.14);
+}
+
+/* Blueprint Cyanotype */
+:root[data-aesthetic='blueprint'] .about-timeline {
+  background: rgba(10, 37, 64, 0.9);
+  border-color: rgba(234, 246, 255, 0.42);
+}
+
+:root[data-aesthetic='blueprint'] .about-timeline__play,
+:root[data-aesthetic='blueprint'] .about-timeline__stop.is-active,
+:root[data-aesthetic='blueprint'] .about-card__topic-btn.is-active {
+  border-color: rgba(234, 246, 255, 0.85);
+  background: rgba(56, 189, 248, 0.22);
+}
+
+:root[data-aesthetic='blueprint'] .about-timeline__leg,
+:root[data-aesthetic='blueprint'] .about-card__topic-num,
+:root[data-aesthetic='blueprint'] .about-timeline__stop-num {
+  color: #7dd3fc;
+}
+
+/* Bioluminescent Abyss */
+:root[data-aesthetic='bioluminescent'] .about-timeline {
+  background: rgba(2, 16, 22, 0.88);
+  border-color: rgba(0, 245, 160, 0.4);
+}
+
+:root[data-aesthetic='bioluminescent'] .about-timeline__leg,
+:root[data-aesthetic='bioluminescent'] .about-card__topic-num,
+:root[data-aesthetic='bioluminescent'] .about-timeline__stop-num {
+  color: #00f5a0;
+}
+
+:root[data-aesthetic='bioluminescent'] .about-timeline__rail-fill {
+  background: linear-gradient(90deg, #00f5a0 0%, #00d9f5 100%);
+}
+
+/* Risograph / E-Ink */
+:root[data-aesthetic='risograph'] .about-timeline {
+  background: #faf7ef;
+  border: 1.5px solid #1d3557;
+  box-shadow: 4px 4px 0 #1d3557;
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .about-timeline__telemetry,
+:root[data-aesthetic='risograph'] .about-timeline__dist,
+:root[data-aesthetic='risograph'] .about-stop-summary,
+:root[data-aesthetic='risograph'] .about-stop-banner__role,
+:root[data-aesthetic='risograph'] .about-stop-banner__meta {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .about-timeline__leg,
+:root[data-aesthetic='risograph'] .about-stop-banner__leg,
+:root[data-aesthetic='risograph'] .about-card__topic-num,
+:root[data-aesthetic='risograph'] .about-timeline__stop-num {
+  color: #e63946;
+}
+
+:root[data-aesthetic='risograph'] .about-timeline__play {
+  background: #e63946;
+  border: 1.5px solid #1d3557;
+  color: #faf7ef;
+}
+
+:root[data-aesthetic='risograph'] .about-timeline__play.is-playing {
+  background: #1d3557;
+  border-color: #1d3557;
+  color: #faf7ef;
+}
+
+:root[data-aesthetic='risograph'] .about-timeline__collapse,
+:root[data-aesthetic='risograph'] .about-timeline__stop,
+:root[data-aesthetic='risograph'] .about-card__topic-btn,
+:root[data-aesthetic='risograph'] .about-card__share {
+  background: #f5f1e6;
+  border: 1.5px solid #1d3557;
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .about-timeline__stop.is-active,
+:root[data-aesthetic='risograph'] .about-card__topic-btn.is-active {
+  background: #e63946;
+  border-color: #1d3557;
+  color: #faf7ef;
+  box-shadow: none;
+}
+
+:root[data-aesthetic='risograph'] .about-timeline__stop.is-active .about-timeline__stop-num,
+:root[data-aesthetic='risograph'] .about-card__topic-btn.is-active .about-card__topic-num {
+  color: #faf7ef;
+}
+
+:root[data-aesthetic='risograph'] .about-timeline__stop.is-hub.is-active {
+  background: #1d3557;
+  color: #faf7ef;
+}
+
+:root[data-aesthetic='risograph'] .about-card__topics {
+  background: #f1ece0;
+  border-color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .about-stop-banner {
+  background: #f5f1e6;
+  border: 1.5px solid #e63946;
+}
+
+:root[data-aesthetic='risograph'] .about-stop-banner.is-hub {
+  border-color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .about-stop-banner__place {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .about-stop-banner__badge {
+  background: #e63946;
+  border-color: #1d3557;
+  color: #faf7ef;
+}
+
+:root[data-aesthetic='risograph'] .about-stop-banner.is-hub .about-stop-banner__badge {
+  background: #1d3557;
+  color: #faf7ef;
+}
+
+:root[data-aesthetic='risograph'] .about-timeline__rail {
+  background: rgba(29, 53, 87, 0.22);
+}
+
+:root[data-aesthetic='risograph'] .about-timeline__rail-fill {
+  background: #e63946;
+}

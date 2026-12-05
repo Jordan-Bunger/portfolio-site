@@ -207,6 +207,8 @@ export function resolveBreadcrumbState(sceneName = 'Home', snapshot = null) {
   if (sceneName === 'Visitors' && snapshot?.archOpen) {
     subLabel = '3D Architecture';
     subLabelKey = 'crumb.visitorsArch';
+  } else if (sceneName === 'About' && snapshot?.stopLabel) {
+    subLabel = String(snapshot.stopLabel);
   } else if (sceneName === 'Structures' && snapshot?.name) {
     subLabel = String(snapshot.name);
   } else if (sceneName === 'Hypergraphs' && snapshot?.name) {

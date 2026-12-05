@@ -146,6 +146,15 @@ export const ACHIEVEMENT_CATALOG = [
     desc: 'Summon and converse with the 3D Holographic Live Agent avatar.',
     target: 1,
   },
+  {
+    id: 'geodesic-chronicler',
+    category: 'Exploration',
+    tier: 'rare',
+    icon: '🌍',
+    title: 'Geodesic Chronicler',
+    desc: 'Trace at least 3 career stops along the interactive 3D GeoJSON Globe & Timeline.',
+    target: 3,
+  },
 
   // Combinatorics
   {
@@ -350,6 +359,7 @@ function defaultStore() {
     unlocked: {}, // id -> timestamp
     visitedScenes: [],
     visitedAesthetics: ['midnight'],
+    visitedAboutStops: [],
     spacetimeFlags: { timeBent: false, modeSwitched: false },
   };
 }
@@ -363,6 +373,7 @@ function loadStore() {
       unlocked: parsed?.unlocked && typeof parsed.unlocked === 'object' ? parsed.unlocked : {},
       visitedScenes: Array.isArray(parsed?.visitedScenes) ? parsed.visitedScenes : [],
       visitedAesthetics: Array.isArray(parsed?.visitedAesthetics) ? parsed.visitedAesthetics : ['midnight'],
+      visitedAboutStops: Array.isArray(parsed?.visitedAboutStops) ? parsed.visitedAboutStops : [],
       spacetimeFlags: {
         timeBent: Boolean(parsed?.spacetimeFlags?.timeBent),
         modeSwitched: Boolean(parsed?.spacetimeFlags?.modeSwitched),
@@ -459,6 +470,8 @@ class AchievementsService {
       }
       case 'chameleon':
         return { current: Math.min(this.store.visitedAesthetics.length, 5), target: 5 };
+      case 'geodesic-chronicler':
+        return { current: Math.min(this.store.visitedAboutStops.length, 3), target: 3 };
       case 'puzzle-constellation-master': {
         const solvedCount = getPuzzleProgressSnapshot().solvedCount;
         return { current: Math.min(solvedCount, 4), target: 4 };
@@ -622,6 +635,18 @@ class AchievementsService {
 
   recordHolographicAgent() {
     this._unlock('holographic-agent');
+  }
+
+  recordAboutStopVisited(stopId) {
+    if (!stopId) return;
+    if (!this.store.visitedAboutStops.includes(stopId)) {
+      this.store.visitedAboutStops.push(stopId);
+      saveStore(this.store);
+      if (this.store.visitedAboutStops.length >= 3) {
+        this._unlock('geodesic-chronicler');
+      }
+      this._notifyAll();
+    }
   }
 
   recordSynthDeckPlayed() {

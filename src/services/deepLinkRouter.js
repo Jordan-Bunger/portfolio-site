@@ -257,6 +257,14 @@ export function buildCanonicalQueryString(sceneName, snap = null) {
     return `?${p.toString()}`;
   }
 
+  if (sceneName === 'About') {
+    p.set('scene', 'about');
+    if (snap?.stopId) {
+      p.set('stop', snap.stopId);
+    }
+    return `?${p.toString()}`;
+  }
+
   const slug = SCENE_NAME_TO_SLUG[sceneName];
   if (slug && slug !== 'home') {
     p.set('scene', slug);
@@ -321,6 +329,8 @@ export function parseCanonicalQueryString(inputStr, pathnameOverride = '') {
       sceneName = 'VisualProofs';
     } else if (p.has('word') || p.has('id')) {
       sceneName = 'Hypergraphs';
+    } else if (p.has('stop')) {
+      sceneName = 'About';
     }
   }
 
@@ -360,6 +370,7 @@ export function parseCanonicalQueryString(inputStr, pathnameOverride = '') {
     tier: p.get('tier') || null,
     project: p.get('project') || null,
     arch: p.get('arch') === '1' || p.get('arch') === 'true',
+    stop: p.get('stop') || null,
   };
 }
 
@@ -517,6 +528,12 @@ export function resolveInitialDeepLink(searchOrPath, registry, pathnameOverride 
     if (typeof targetScene.restoreHistorySnapshot === 'function') {
       targetScene.restoreHistorySnapshot({
         archOpen: Boolean(parsed.arch),
+      });
+    }
+  } else if (parsed.sceneName === 'About') {
+    if (parsed.stop && typeof targetScene.restoreHistorySnapshot === 'function') {
+      targetScene.restoreHistorySnapshot({
+        stopId: parsed.stop,
       });
     }
   }

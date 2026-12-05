@@ -12,8 +12,10 @@ export const ABOUT_TOPICS = [
     label: 'EXPERIENCE',
     eyebrow: '01 // EXPERIENCE',
     title: 'Data & AI Engineering Leadership',
-    latDeg: 22,
-    lonDeg: -32,
+    latDeg: 40.4406,
+    lonDeg: -79.9959,
+    primaryStopId: 'pittsburgh',
+    stopIds: ['pittsburgh', 'bozeman'],
     hoverFreq: NOTE_FREQUENCIES.ABOUT_NODES[0],
     bullets: [
       {
@@ -36,8 +38,10 @@ export const ABOUT_TOPICS = [
     label: 'DATA & AI STACK',
     eyebrow: '02 // DATA & AI STACK',
     title: 'Production Streaming & Cloud',
-    latDeg: -18,
-    lonDeg: 58,
+    latDeg: 47.6062,
+    lonDeg: -122.3321,
+    primaryStopId: 'seattle',
+    stopIds: ['seattle', 'pittsburgh'],
     hoverFreq: NOTE_FREQUENCIES.ABOUT_NODES[1],
     bullets: [
       {
@@ -60,8 +64,10 @@ export const ABOUT_TOPICS = [
     label: 'CREATIVE TECH',
     eyebrow: '03 // CREATIVE TECH',
     title: 'Graphics, Games & Nonlinear Tools',
-    latDeg: 20,
-    lonDeg: 148,
+    latDeg: 48.7519,
+    lonDeg: -122.4787,
+    primaryStopId: 'bellingham',
+    stopIds: ['bellingham', 'bay-area'],
     hoverFreq: NOTE_FREQUENCIES.ABOUT_NODES[2],
     bullets: [
       {
@@ -84,8 +90,10 @@ export const ABOUT_TOPICS = [
     label: 'COORDINATES',
     eyebrow: '04 // COORDINATES',
     title: "Journey & What's Next",
-    latDeg: -22,
-    lonDeg: -122,
+    latDeg: 52.52,
+    lonDeg: 13.405,
+    primaryStopId: 'berlin',
+    stopIds: ['berlin', 'bay-area', 'seattle'],
     hoverFreq: NOTE_FREQUENCIES.ABOUT_NODES[3],
     bullets: [
       {

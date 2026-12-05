@@ -3,42 +3,314 @@ import gsap from 'gsap';
 import { BackButton } from '../ui/BackButton.js';
 import { AboutHUD } from '../ui/AboutHUD.js';
 import { ABOUT_TOPICS } from '../data/aboutTopics.js';
-import { audioEngine } from '../services/audioEngine.js';
+import { WORLD_GEOJSON, extractGeoJsonLineSegments } from '../data/worldGeoJson.js';
+import {
+  ABOUT_JOURNEY_DATA,
+  ABOUT_JOURNEY_STOPS,
+  GLOBE_RADIUS,
+  computeGlobeFocusOrientation,
+  getIncomingLegForStopIndex,
+  getPrimaryStopIndexForTopicId,
+  getStopIndexById,
+  getStopSurfacePosition,
+} from '../data/aboutJourney.js';
+import { latLonTo3D } from '../math/structures/geographiesPlugin.js';
+import { audioEngine, NOTE_FREQUENCIES } from '../services/audioEngine.js';
+import { achievements } from '../services/achievements.js';
+import { a11yService } from '../services/a11yService.js';
+import { subscribeLocale, t } from '../services/i18n.js';
 
-const SPHERE_RADIUS = 1.72;
-const NODE_ORBIT_RADIUS = 2.08;
-const LABEL_OFFSET_RADIUS = 2.34;
-const IDLE_SPIN_SPEED = 0.22;
-const HOVER_SPIN_SPEED = 0.035;
+const SPHERE_RADIUS = GLOBE_RADIUS;
+const IDLE_SPIN_SPEED = 0.16;
+const HOVER_SPIN_SPEED = 0.025;
+const AUTOPLAY_INTERVAL_SEC = 4.6;
 
-const COLOR_MAGENTA = new THREE.Color(0xec4899);
-const COLOR_PINK_SOFT = new THREE.Color(0xf472b6);
-const COLOR_PINK_HOT = new THREE.Color(0xfbcfe8);
-const HALO_IDLE_COLOR = new THREE.Color(0.95, 0.32, 0.64);
-const HALO_ACTIVE_COLOR = new THREE.Color(1.9, 0.68, 1.25);
+/**
+ * Curated per-aesthetic 3D globe palettes so the GeoJSON globe, borders, arcs,
+ * pins, and sub-bloom 3D labels read crisply across all 8 aesthetics.
+ */
+const GLOBE_AESTHETIC_PALETTES = {
+  midnight: {
+    ocean: 0x071022,
+    oceanOpacity: 0.88,
+    graticule: 0x263859,
+    graticuleOpacity: 0.34,
+    country: 0xec4899,
+    countryOpacity: 0.78,
+    state: 0x9d4edd,
+    stateOpacity: 0.36,
+    equator: 0xf472b6,
+    equatorOpacity: 0.24,
+    chapterArc: 0xf472b6,
+    chapterArcActive: 0xfbcfe8,
+    hubArc: 0x38bdf8,
+    hubArcActive: 0x7dd3fc,
+    chapterPin: 0xec4899,
+    hubPin: 0x38bdf8,
+    pulse: 0xfbbf24,
+    spriteBg: 'rgba(6, 10, 22, 0.82)',
+    spriteBorder: 'rgba(244, 114, 182, 0.52)',
+    spriteBorderHub: 'rgba(56, 189, 248, 0.56)',
+    spriteText: '#dce6f2',
+    spriteNum: '#e879a9',
+    spriteNumHub: '#67c8f5',
+    spriteTint: [0.76, 0.77, 0.79], // Strictly < 0.80 luminance (sub-bloom)
+  },
+  'neon-mesh': {
+    ocean: 0x020612,
+    oceanOpacity: 0.84,
+    graticule: 0x164e63,
+    graticuleOpacity: 0.38,
+    country: 0x00f5ff,
+    countryOpacity: 0.85,
+    state: 0xff1f7a,
+    stateOpacity: 0.44,
+    equator: 0x00f5ff,
+    equatorOpacity: 0.28,
+    chapterArc: 0xff1f7a,
+    chapterArcActive: 0xff8dc7,
+    hubArc: 0x00f5ff,
+    hubArcActive: 0xa5f3fc,
+    chapterPin: 0xff1f7a,
+    hubPin: 0x00f5ff,
+    pulse: 0xffbe0b,
+    spriteBg: 'rgba(2, 6, 16, 0.88)',
+    spriteBorder: 'rgba(0, 245, 255, 0.62)',
+    spriteBorderHub: 'rgba(255, 31, 122, 0.64)',
+    spriteText: '#d9f6fb',
+    spriteNum: '#5ce1e6',
+    spriteNumHub: '#f472b6',
+    spriteTint: [0.74, 0.77, 0.78],
+  },
+  'atelier-light': {
+    ocean: 0xeae4d7,
+    oceanOpacity: 0.94,
+    graticule: 0x94a3b8,
+    graticuleOpacity: 0.42,
+    country: 0x1e293b,
+    countryOpacity: 0.88,
+    state: 0x64748b,
+    stateOpacity: 0.52,
+    equator: 0x0284c7,
+    equatorOpacity: 0.32,
+    chapterArc: 0xbe123c,
+    chapterArcActive: 0x9f1239,
+    hubArc: 0x0284c7,
+    hubArcActive: 0x0369a1,
+    chapterPin: 0xe11d48,
+    hubPin: 0x0284c7,
+    pulse: 0xd97706,
+    spriteBg: 'rgba(252, 250, 245, 0.94)',
+    spriteBorder: 'rgba(15, 23, 42, 0.32)',
+    spriteBorderHub: 'rgba(2, 132, 199, 0.45)',
+    spriteText: '#0f172a',
+    spriteNum: '#be123c',
+    spriteNumHub: '#0369a1',
+    spriteTint: [0.96, 0.96, 0.96],
+  },
+  'monochrome-noir': {
+    ocean: 0x0c0d10,
+    oceanOpacity: 0.9,
+    graticule: 0x3f3f46,
+    graticuleOpacity: 0.36,
+    country: 0xe4e4e7,
+    countryOpacity: 0.82,
+    state: 0x71717a,
+    stateOpacity: 0.42,
+    equator: 0xa1a1aa,
+    equatorOpacity: 0.25,
+    chapterArc: 0xf4f4f5,
+    chapterArcActive: 0xffffff,
+    hubArc: 0xa1a1aa,
+    hubArcActive: 0xe4e4e7,
+    chapterPin: 0xf4f4f5,
+    hubPin: 0xa1a1aa,
+    pulse: 0xffffff,
+    spriteBg: 'rgba(10, 11, 14, 0.86)',
+    spriteBorder: 'rgba(228, 228, 231, 0.48)',
+    spriteBorderHub: 'rgba(161, 161, 170, 0.5)',
+    spriteText: '#e4e4e7',
+    spriteNum: '#d4d4d8',
+    spriteNumHub: '#a1a1aa',
+    spriteTint: [0.76, 0.76, 0.76],
+  },
+  synthwave: {
+    ocean: 0x110728,
+    oceanOpacity: 0.88,
+    graticule: 0x4c1d95,
+    graticuleOpacity: 0.4,
+    country: 0xff2e97,
+    countryOpacity: 0.86,
+    state: 0x00f0ff,
+    stateOpacity: 0.42,
+    equator: 0x00f0ff,
+    equatorOpacity: 0.28,
+    chapterArc: 0xff2e97,
+    chapterArcActive: 0xfbcfe8,
+    hubArc: 0x00f0ff,
+    hubArcActive: 0xa5f3fc,
+    chapterPin: 0xff2e97,
+    hubPin: 0x00f0ff,
+    pulse: 0xff9e00,
+    spriteBg: 'rgba(15, 6, 36, 0.86)',
+    spriteBorder: 'rgba(255, 46, 151, 0.58)',
+    spriteBorderHub: 'rgba(0, 240, 255, 0.58)',
+    spriteText: '#f1e4ff',
+    spriteNum: '#ff6ab5',
+    spriteNumHub: '#5beeff',
+    spriteTint: [0.75, 0.75, 0.78],
+  },
+  blueprint: {
+    ocean: 0x0b2a4a,
+    oceanOpacity: 0.92,
+    graticule: 0x3b76ad,
+    graticuleOpacity: 0.42,
+    country: 0xeaf6ff,
+    countryOpacity: 0.9,
+    state: 0x93c5fd,
+    stateOpacity: 0.52,
+    equator: 0x7dd3fc,
+    equatorOpacity: 0.34,
+    chapterArc: 0xffffff,
+    chapterArcActive: 0xeaf6ff,
+    hubArc: 0x7dd3fc,
+    hubArcActive: 0xdbeafe,
+    chapterPin: 0xeaf6ff,
+    hubPin: 0x38bdf8,
+    pulse: 0xfde68a,
+    spriteBg: 'rgba(9, 34, 62, 0.9)',
+    spriteBorder: 'rgba(234, 246, 255, 0.62)',
+    spriteBorderHub: 'rgba(125, 211, 252, 0.62)',
+    spriteText: '#eaf6ff',
+    spriteNum: '#93c5fd',
+    spriteNumHub: '#7dd3fc',
+    spriteTint: [0.78, 0.79, 0.8],
+  },
+  bioluminescent: {
+    ocean: 0x03141c,
+    oceanOpacity: 0.88,
+    graticule: 0x115e59,
+    graticuleOpacity: 0.38,
+    country: 0x00f5a0,
+    countryOpacity: 0.82,
+    state: 0x00d9f5,
+    stateOpacity: 0.4,
+    equator: 0x2dd4bf,
+    equatorOpacity: 0.25,
+    chapterArc: 0x00f5a0,
+    chapterArcActive: 0xa7f3d0,
+    hubArc: 0x00d9f5,
+    hubArcActive: 0xa5f3fc,
+    chapterPin: 0x00f5a0,
+    hubPin: 0x00d9f5,
+    pulse: 0xfde047,
+    spriteBg: 'rgba(2, 16, 22, 0.86)',
+    spriteBorder: 'rgba(0, 245, 160, 0.54)',
+    spriteBorderHub: 'rgba(0, 217, 245, 0.56)',
+    spriteText: '#d6faf0',
+    spriteNum: '#34d399',
+    spriteNumHub: '#38bdf8',
+    spriteTint: [0.74, 0.78, 0.77],
+  },
+  risograph: {
+    ocean: 0xf1ece0,
+    oceanOpacity: 0.96,
+    graticule: 0xa8a293,
+    graticuleOpacity: 0.46,
+    country: 0x1d3557,
+    countryOpacity: 0.92,
+    state: 0x457b9d,
+    stateOpacity: 0.58,
+    equator: 0xe63946,
+    equatorOpacity: 0.35,
+    chapterArc: 0xe63946,
+    chapterArcActive: 0xb91c1c,
+    hubArc: 0x1d3557,
+    hubArcActive: 0x0f172a,
+    chapterPin: 0xe63946,
+    hubPin: 0x1d3557,
+    pulse: 0xd97706,
+    spriteBg: 'rgba(248, 244, 234, 0.96)',
+    spriteBorder: 'rgba(29, 53, 87, 0.65)',
+    spriteBorderHub: 'rgba(230, 57, 70, 0.65)',
+    spriteText: '#1d3557',
+    spriteNum: '#e63946',
+    spriteNumHub: '#1d3557',
+    spriteTint: [0.96, 0.96, 0.96],
+  },
+};
 
-function latLonToDirection(latDeg, lonDeg) {
-  const lat = THREE.MathUtils.degToRad(latDeg);
-  const lon = THREE.MathUtils.degToRad(lonDeg);
-  const cosLat = Math.cos(lat);
-  return new THREE.Vector3(
-    cosLat * Math.sin(lon),
-    Math.sin(lat),
-    cosLat * Math.cos(lon)
-  ).normalize();
+// Stagger pin stems and label offsets slightly for Pacific NW neighbors (Bellingham & Seattle)
+const PIN_LAYOUT_TUNING = {
+  bellingham: { stemHeight: 0.22, labelTangentLat: 0.14, labelTangentLon: -0.14 },
+  bozeman: { stemHeight: 0.17, labelTangentLat: 0.1, labelTangentLon: 0.08 },
+  berlin: { stemHeight: 0.18, labelTangentLat: 0.11, labelTangentLon: 0.04 },
+  pittsburgh: { stemHeight: 0.19, labelTangentLat: -0.06, labelTangentLon: 0.1 },
+  seattle: { stemHeight: 0.13, labelTangentLat: -0.1, labelTangentLon: -0.16 },
+  'bay-area': { stemHeight: 0.16, labelTangentLat: -0.12, labelTangentLon: -0.12 },
+};
+
+function getCurrentAestheticId() {
+  if (typeof document === 'undefined') return 'midnight';
+  const id = document.documentElement?.dataset?.aesthetic;
+  return id && GLOBE_AESTHETIC_PALETTES[id] ? id : 'midnight';
 }
 
-function shortestAngleDelta(current, target) {
-  let delta = (target - current) % (Math.PI * 2);
-  if (delta > Math.PI) delta -= Math.PI * 2;
-  if (delta < -Math.PI) delta += Math.PI * 2;
-  return delta;
+function drawStopSpriteCanvas(canvas, stop, palette, { active = false, hovered = false } = {}) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const isHub = stop.kind === 'hub';
+  const padX = 14;
+  const padY = 12;
+  const rw = w - padX * 2;
+  const rh = h - padY * 2;
+  const radius = rh / 2;
+
+  ctx.save();
+  // Pill background
+  ctx.beginPath();
+  ctx.roundRect(padX, padY, rw, rh, radius);
+  ctx.fillStyle = palette.spriteBg;
+  ctx.fill();
+
+  ctx.lineWidth = active ? 5 : hovered ? 4 : 2.5;
+  ctx.strokeStyle = isHub ? palette.spriteBorderHub : palette.spriteBorder;
+  ctx.stroke();
+
+  // Status dot
+  const dotX = padX + 26;
+  const dotY = h / 2;
+  ctx.beginPath();
+  ctx.arc(dotX, dotY, active ? 7.5 : 6, 0, Math.PI * 2);
+  ctx.fillStyle = isHub ? palette.spriteNumHub : palette.spriteNum;
+  ctx.fill();
+
+  // Index number
+  ctx.font = '700 26px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = isHub ? palette.spriteNumHub : palette.spriteNum;
+  ctx.fillText(stop.number, dotX + 16, dotY + 1);
+
+  // Stop city label
+  ctx.font = active
+    ? '800 28px system-ui, -apple-system, Segoe UI, sans-serif'
+    : '700 26px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillStyle = palette.spriteText;
+  ctx.fillText(stop.shortLabel, dotX + 58, dotY + 1, rw - 92);
+  ctx.restore();
 }
 
 export class AboutScene {
   constructor(width, height) {
     this.sceneName = 'About';
-    this.parentScene = null; // Set via main.js
+    this.parentScene = null;
+    this.onStateSnapshot = null;
 
     this.viewportWidth = Math.max(width || window.innerWidth, 1);
     this.viewportHeight = Math.max(height || window.innerHeight, 1);
@@ -46,7 +318,7 @@ export class AboutScene {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x060913);
 
-    this.defaultCameraZ = 5.2;
+    this.defaultCameraZ = 5.3;
     this.camera = new THREE.PerspectiveCamera(
       75,
       this.viewportWidth / this.viewportHeight,
@@ -55,76 +327,115 @@ export class AboutScene {
     );
     this.camera.position.set(0, 0, this.defaultCameraZ);
 
-    // Lighting tuned for deep midnight backdrop + magenta emissive bloom
-    const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.65);
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.72);
     this.scene.add(ambientLight);
 
-    const keyLight = new THREE.PointLight(0xf9a8d4, 1.5, 28);
+    const keyLight = new THREE.PointLight(0xf9a8d4, 1.45, 28);
     keyLight.position.set(4.5, 4.5, 6);
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x818cf8, 0.6);
+    const rimLight = new THREE.DirectionalLight(0x818cf8, 0.65);
     rimLight.position.set(-4, -2, -4);
     this.scene.add(rimLight);
 
-    // Hierarchy: globeRig handles viewport framing; globeSpinGroup handles sphere + node rotation
+    // Hierarchy: globeRig handles viewport framing; globeSpinGroup handles quaternion globe orientation
     this.globeRig = new THREE.Group();
     this.scene.add(this.globeRig);
 
     this.globeSpinGroup = new THREE.Group();
-    this.globeSpinGroup.rotation.order = 'XYZ';
     this.globeRig.add(this.globeSpinGroup);
 
-    this.orbitalNodes = [];
-    this.nodeHitTargets = [];
+    this.pinNodes = [];
+    this.pinHitTargets = [];
+    this.journeyArcs = [];
     this._disposables = [];
 
+    this._aestheticId = getCurrentAestheticId();
+
     this._buildAmbientStars();
-    this._buildCentralGlobe();
-    this._buildOrbitalNodes();
+    this._buildGeoJsonGlobe();
+    this._buildJourneyArcs();
+    this._buildGeographicPins();
 
     this.backButton = new BackButton(this.scene, {
       position: new THREE.Vector3(0, -2.9, 0),
       labelOffsetY: -0.52,
     });
-    // Superseded by persistent GlobalNavDock rendered in SceneManager
     this.backButton.group.visible = false;
     this.backButton.hide();
 
-    this.hud = new AboutHUD(ABOUT_TOPICS, {
+    this.hud = new AboutHUD(ABOUT_TOPICS, ABOUT_JOURNEY_STOPS, ABOUT_JOURNEY_DATA, {
       onClose: () => this.clearSelection(),
-      onPrev: () => this.cycleNode(-1),
-      onNext: () => this.cycleNode(1),
-      onSelect: (index) => this.selectNode(index),
+      onPrevStop: () => this.cycleStop(-1),
+      onNextStop: () => this.cycleStop(1),
+      onSelectStop: (index) => this.selectStop(index),
+      onSelectTopic: (topicIndex) => this.selectTopic(topicIndex),
+      onToggleAutoplay: () => this.toggleAutoplay(),
+      onTimelineToggle: () => this.updateResponsiveFraming(true),
     });
 
-    // Interaction & animation state
+    // Interaction, slerp & autoplay state
     this.isSceneActive = false;
     this._isTransitioning = false;
-    this.selectedNodeIndex = -1;
-    this.hoveredNodeIndex = -1;
-    this._hoveredLabelIndex = -1;
+    this.selectedStopIndex = -1;
+    this.selectedTopicIndex = 0;
+    this.hoveredPinIndex = -1;
+    this.isAutoplaying = false;
+    this._autoplayTimer = 0;
+    this._pendingStopId = null;
 
-    this.spinState = {
-      yaw: 0.28,
-      pitch: 0.06,
-      spinSpeed: IDLE_SPIN_SPEED,
-    };
+    // Initial globe orientation showing North America & Atlantic slightly tilted
+    const initialOri = computeGlobeFocusOrientation(42, -96, {
+      targetAzimuth: -0.08,
+      targetElevation: 0.04,
+    });
+    this._idleYaw = initialOri.yaw;
+    this._idlePitch = initialOri.pitch;
+    this._spinSpeed = IDLE_SPIN_SPEED;
+    this._tmpEuler = new THREE.Euler(this._idlePitch, this._idleYaw, 0, 'XYZ');
+    this.globeSpinGroup.quaternion.setFromEuler(this._tmpEuler);
 
-    // Dynamic label layer (mounted only while About is active)
-    this.labelsLayer = null;
-    this._labelCleanupFns = [];
+    // Quaternion slerp state
+    this._slerpActive = false;
+    this._slerpStartQuat = new THREE.Quaternion();
+    this._slerpTargetQuat = new THREE.Quaternion();
+    this._slerpState = { t: 1 };
 
-    // Reusable scratch vectors to prevent per-frame allocations
+    // Scratch vectors
     this._sphereWorldPos = new THREE.Vector3();
-    this._nodeWorldPos = new THREE.Vector3();
-    this._labelWorldPos = new THREE.Vector3();
+    this._pinWorldPos = new THREE.Vector3();
     this._radialDir = new THREE.Vector3();
     this._toCamDir = new THREE.Vector3();
-    this._projVec = new THREE.Vector3();
     this._tmpColor = new THREE.Color();
+    this._baseColorA = new THREE.Color();
+    this._baseColorB = new THREE.Color();
 
     this._onKeyDown = this._handleKeyDown.bind(this);
+    this._unsubLocale = subscribeLocale(() => this._refreshSpritesForThemeOrLocale());
+    this._unsubA11y = a11yService.subscribe((state) => {
+      if (state.reducedMotion && this.isAutoplaying) {
+        this.stopAutoplay();
+      }
+    });
+
+    // Observe aesthetic changes on <html data-aesthetic="..."> so custom globe layers stay in sync
+    this._aestheticObserver = null;
+    if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+      this._aestheticObserver = new MutationObserver(() => {
+        const next = getCurrentAestheticId();
+        if (next !== this._aestheticId) {
+          this._aestheticId = next;
+          this._applyGlobeAestheticPalette();
+        }
+      });
+      this._aestheticObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-aesthetic'],
+      });
+    }
+
+    this._applyGlobeAestheticPalette();
   }
 
   _trackDisposable(resource) {
@@ -132,6 +443,10 @@ export class AboutScene {
       this._disposables.push(resource);
     }
     return resource;
+  }
+
+  _getPalette() {
+    return GLOBE_AESTHETIC_PALETTES[this._aestheticId] || GLOBE_AESTHETIC_PALETTES.midnight;
   }
 
   _buildAmbientStars() {
@@ -151,7 +466,7 @@ export class AboutScene {
         color: 0x6b4b7a,
         size: 0.042,
         transparent: true,
-        opacity: 0.52,
+        opacity: 0.5,
         depthWrite: false,
       })
     );
@@ -160,52 +475,169 @@ export class AboutScene {
     this.scene.add(this.stars);
   }
 
-  _buildCentralGlobe() {
-    // Subtle dark inner volume gives depth cues so back-facing nodes read behind the sphere
-    const coreGeo = this._trackDisposable(new THREE.SphereGeometry(SPHERE_RADIUS - 0.05, 28, 22));
-    const coreMat = this._trackDisposable(
+  _buildGeoJsonGlobe() {
+    // 1. Translucent ocean core volume (provides strong front/back hemisphere occlusion)
+    const coreGeo = this._trackDisposable(new THREE.SphereGeometry(SPHERE_RADIUS * 0.986, 48, 36));
+    this.oceanMat = this._trackDisposable(
       new THREE.MeshBasicMaterial({
-        color: 0x080c1c,
+        color: 0x071022,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.88,
       })
     );
-    this.innerCore = new THREE.Mesh(coreGeo, coreMat);
+    this.innerCore = new THREE.Mesh(coreGeo, this.oceanMat);
+    this.innerCore.userData.isAestheticDecor = true;
     this.globeSpinGroup.add(this.innerCore);
 
-    // Iconic magenta wireframe sphere anchor (ready to evolve into geographic globe + timeline)
-    const wireGeo = this._trackDisposable(new THREE.SphereGeometry(SPHERE_RADIUS, 28, 20));
-    const wireMat = this._trackDisposable(
-      new THREE.MeshBasicMaterial({
-        color: 0xec4899,
-        wireframe: true,
+    // 2. Fine Lat/Lon Graticule (single LineSegments draw call)
+    const gratPts = [];
+    const gratRadius = SPHERE_RADIUS * 1.001;
+    // Parallels (-60..60 every 30°)
+    for (let lat = -60; lat <= 60; lat += 30) {
+      for (let lon = -180; lon < 180; lon += 10) {
+        const a = latLonTo3D(lat, lon, { radius: gratRadius, projection: 'globe' });
+        const b = latLonTo3D(lat, lon + 10, { radius: gratRadius, projection: 'globe' });
+        gratPts.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+      }
+    }
+    // Meridians (-180..150 every 30°)
+    for (let lon = -180; lon < 180; lon += 30) {
+      for (let lat = -80; lat < 80; lat += 10) {
+        const a = latLonTo3D(lat, lon, { radius: gratRadius, projection: 'globe' });
+        const b = latLonTo3D(lat + 10, lon, { radius: gratRadius, projection: 'globe' });
+        gratPts.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+      }
+    }
+    const gratGeo = this._trackDisposable(new THREE.BufferGeometry());
+    gratGeo.setAttribute('position', new THREE.Float32BufferAttribute(gratPts, 3));
+    this.graticuleMat = this._trackDisposable(
+      new THREE.LineBasicMaterial({
+        color: 0x263859,
         transparent: true,
-        opacity: 0.44,
+        opacity: 0.34,
       })
     );
-    this.sphere = new THREE.Mesh(wireGeo, wireMat);
-    this.globeSpinGroup.add(this.sphere);
+    this.graticuleLines = new THREE.LineSegments(gratGeo, this.graticuleMat);
+    this.graticuleLines.raycast = () => {};
+    this.graticuleLines.userData.isAestheticDecor = true;
+    this.globeSpinGroup.add(this.graticuleLines);
 
-    // Subtle equatorial orbital track accent
-    const equatorGeo = this._trackDisposable(new THREE.TorusGeometry(SPHERE_RADIUS + 0.015, 0.006, 8, 96));
-    const equatorMat = this._trackDisposable(
+    // 3. Embedded GeoJSON US States & Canadian Provinces (1 LineSegments draw call)
+    const stateSegs = extractGeoJsonLineSegments(WORLD_GEOJSON, {
+      radius: SPHERE_RADIUS * 1.003,
+      layer: 'state',
+    });
+    const stateGeo = this._trackDisposable(new THREE.BufferGeometry());
+    stateGeo.setAttribute('position', new THREE.Float32BufferAttribute(stateSegs, 3));
+    this.stateBorderMat = this._trackDisposable(
+      new THREE.LineBasicMaterial({
+        color: 0x9d4edd,
+        transparent: true,
+        opacity: 0.36,
+      })
+    );
+    this.stateBorderLines = new THREE.LineSegments(stateGeo, this.stateBorderMat);
+    this.stateBorderLines.raycast = () => {};
+    this.stateBorderLines.userData.isAestheticDecor = true;
+    this.globeSpinGroup.add(this.stateBorderLines);
+
+    // 4. Embedded GeoJSON World Country Outlines (1 LineSegments draw call)
+    const countrySegs = extractGeoJsonLineSegments(WORLD_GEOJSON, {
+      radius: SPHERE_RADIUS * 1.006,
+      layer: 'country',
+    });
+    const countryGeo = this._trackDisposable(new THREE.BufferGeometry());
+    countryGeo.setAttribute('position', new THREE.Float32BufferAttribute(countrySegs, 3));
+    this.countryBorderMat = this._trackDisposable(
+      new THREE.LineBasicMaterial({
+        color: 0xec4899,
+        transparent: true,
+        opacity: 0.78,
+      })
+    );
+    this.countryBorderLines = new THREE.LineSegments(countryGeo, this.countryBorderMat);
+    this.countryBorderLines.raycast = () => {};
+    this.countryBorderLines.userData.isAestheticDecor = true;
+    this.globeSpinGroup.add(this.countryBorderLines);
+
+    // 5. Subtle equatorial halo track
+    const equatorGeo = this._trackDisposable(
+      new THREE.TorusGeometry(SPHERE_RADIUS + 0.018, 0.005, 8, 96)
+    );
+    this.equatorMat = this._trackDisposable(
       new THREE.MeshBasicMaterial({
         color: 0xf472b6,
         transparent: true,
         opacity: 0.24,
       })
     );
-    this.equatorRing = new THREE.Mesh(equatorGeo, equatorMat);
+    this.equatorRing = new THREE.Mesh(equatorGeo, this.equatorMat);
     this.equatorRing.rotation.x = Math.PI / 2;
+    this.equatorRing.userData.isAestheticDecor = true;
     this.globeSpinGroup.add(this.equatorRing);
   }
 
-  _buildOrbitalNodes() {
-    const anchorGeo = this._trackDisposable(new THREE.SphereGeometry(0.036, 10, 10));
-    const coreGeo = this._trackDisposable(new THREE.OctahedronGeometry(0.105, 1));
-    const haloGeo = this._trackDisposable(new THREE.RingGeometry(0.155, 0.185, 32));
-    const activeRingGeo = this._trackDisposable(new THREE.RingGeometry(0.225, 0.246, 36));
-    const hitGeo = this._trackDisposable(new THREE.SphereGeometry(0.38, 12, 12));
+  _buildJourneyArcs() {
+    const pulseGeo = this._trackDisposable(new THREE.SphereGeometry(0.032, 10, 8));
+    this.pulseMat = this._trackDisposable(
+      new THREE.MeshBasicMaterial({
+        color: 0xfbbf24,
+      })
+    );
+
+    ABOUT_JOURNEY_DATA.legs.forEach((leg, idx) => {
+      const pts = leg.points.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+      const geo = this._trackDisposable(new THREE.BufferGeometry().setFromPoints(pts));
+      const isHub = leg.kind === 'hub';
+
+      const mat = this._trackDisposable(
+        isHub
+          ? new THREE.LineDashedMaterial({
+              color: 0x38bdf8,
+              dashSize: 0.075,
+              gapSize: 0.045,
+              transparent: true,
+              opacity: 0.62,
+            })
+          : new THREE.LineBasicMaterial({
+              color: 0xf472b6,
+              transparent: true,
+              opacity: 0.72,
+            })
+      );
+
+      const line = new THREE.Line(geo, mat);
+      if (isHub) line.computeLineDistances();
+      line.raycast = () => {};
+      line.userData.isAestheticDecor = true;
+      this.globeSpinGroup.add(line);
+
+      const pulseMesh = new THREE.Mesh(pulseGeo, this.pulseMat);
+      pulseMesh.raycast = () => {};
+      pulseMesh.userData.isAestheticDecor = true;
+      pulseMesh.position.copy(pts[0]);
+      this.globeSpinGroup.add(pulseMesh);
+
+      this.journeyArcs.push({
+        leg,
+        index: idx,
+        isHub,
+        pts,
+        line,
+        mat,
+        pulseMesh,
+        phase: idx * 0.21,
+      });
+    });
+  }
+
+  _buildGeographicPins() {
+    const surfaceRingGeo = this._trackDisposable(new THREE.RingGeometry(0.03, 0.052, 20));
+    const chapterHeadGeo = this._trackDisposable(new THREE.OctahedronGeometry(0.068, 0));
+    const hubHeadGeo = this._trackDisposable(new THREE.OctahedronGeometry(0.062, 1));
+    const haloGeo = this._trackDisposable(new THREE.RingGeometry(0.095, 0.118, 28));
+    const activeRingGeo = this._trackDisposable(new THREE.RingGeometry(0.142, 0.16, 32));
+    const hitGeo = this._trackDisposable(new THREE.SphereGeometry(0.19, 12, 12));
     const hitMat = this._trackDisposable(
       new THREE.MeshBasicMaterial({
         transparent: true,
@@ -214,275 +646,465 @@ export class AboutScene {
       })
     );
 
-    ABOUT_TOPICS.forEach((topic, index) => {
-      const localDir = latLonToDirection(topic.latDeg, topic.lonDeg);
-      const surfacePos = localDir.clone().multiplyScalar(SPHERE_RADIUS);
-      const orbitPos = localDir.clone().multiplyScalar(NODE_ORBIT_RADIUS);
+    const palette = this._getPalette();
+
+    ABOUT_JOURNEY_STOPS.forEach((stop, index) => {
+      const tuning = PIN_LAYOUT_TUNING[stop.id] || {
+        stemHeight: 0.17,
+        labelTangentLat: 0.1,
+        labelTangentLon: 0,
+      };
+      const surfaceArr = getStopSurfacePosition(stop, SPHERE_RADIUS);
+      const surfacePos = new THREE.Vector3(surfaceArr[0], surfaceArr[1], surfaceArr[2]);
+      const normalDir = surfacePos.clone().normalize();
+      const tipPos = normalDir.clone().multiplyScalar(SPHERE_RADIUS + tuning.stemHeight);
+      const isHub = stop.kind === 'hub';
 
       const assembly = new THREE.Group();
       this.globeSpinGroup.add(assembly);
 
-      // 1. Surface anchor dot where tether meets the wireframe
-      const anchorMat = this._trackDisposable(
+      // 1. Surface beacon ring lying tangent on the globe
+      const beaconMat = this._trackDisposable(
         new THREE.MeshBasicMaterial({
-          color: 0xf472b6,
+          color: isHub ? palette.hubPin : palette.chapterPin,
+          side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.85,
+          opacity: 0.78,
+          depthWrite: false,
         })
       );
-      const anchorMesh = new THREE.Mesh(anchorGeo, anchorMat);
-      anchorMesh.position.copy(surfacePos);
-      assembly.add(anchorMesh);
+      const beaconMesh = new THREE.Mesh(surfaceRingGeo, beaconMat);
+      beaconMesh.position.copy(normalDir).multiplyScalar(SPHERE_RADIUS * 1.008);
+      beaconMesh.lookAt(normalDir.clone().multiplyScalar(SPHERE_RADIUS * 2));
+      beaconMesh.userData.isAestheticDecor = true;
+      assembly.add(beaconMesh);
 
-      // 2. Thin radial tether/pin connecting surface to orbital node
-      const tetherGeo = this._trackDisposable(
+      // 2. Radial pin stem
+      const stemGeo = this._trackDisposable(
         new THREE.BufferGeometry().setFromPoints([
           surfacePos,
-          localDir.clone().multiplyScalar(NODE_ORBIT_RADIUS - 0.08),
+          normalDir.clone().multiplyScalar(SPHERE_RADIUS + tuning.stemHeight - 0.045),
         ])
       );
-      const tetherMat = this._trackDisposable(
+      const stemMat = this._trackDisposable(
         new THREE.LineBasicMaterial({
-          color: COLOR_MAGENTA.clone(),
+          color: isHub ? palette.hubPin : palette.chapterPin,
           transparent: true,
-          opacity: 0.65,
+          opacity: 0.72,
         })
       );
-      const tetherLine = new THREE.Line(tetherGeo, tetherMat);
-      assembly.add(tetherLine);
+      const stemLine = new THREE.Line(stemGeo, stemMat);
+      stemLine.userData.isAestheticDecor = true;
+      assembly.add(stemLine);
 
-      // 3. Node pivot placed slightly offset from sphere surface
-      const nodeGroup = new THREE.Group();
-      nodeGroup.position.copy(orbitPos);
-      assembly.add(nodeGroup);
+      // 3. Gem pin head pivot
+      const headGroup = new THREE.Group();
+      headGroup.position.copy(tipPos);
+      assembly.add(headGroup);
 
-      // Glowing orbital node core
-      const coreMat = this._trackDisposable(
+      const baseHex = isHub ? palette.hubPin : palette.chapterPin;
+      const headMat = this._trackDisposable(
         new THREE.MeshStandardMaterial({
-          color: COLOR_MAGENTA.clone(),
-          emissive: COLOR_MAGENTA.clone(),
-          emissiveIntensity: 1.1,
-          roughness: 0.25,
+          color: baseHex,
+          emissive: baseHex,
+          emissiveIntensity: 0.85,
+          roughness: 0.28,
           metalness: 0.2,
         })
       );
-      const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-      nodeGroup.add(coreMesh);
+      const headMesh = new THREE.Mesh(isHub ? hubHeadGeo : chapterHeadGeo, headMat);
+      headMesh.userData.isAestheticDecor = true;
+      headGroup.add(headMesh);
 
-      // Pulsing camera-facing halo ring
+      // Pulsing camera-facing halo
       const haloMat = this._trackDisposable(
         new THREE.MeshBasicMaterial({
-          color: HALO_IDLE_COLOR.clone(),
+          color: baseHex,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.55,
+          opacity: 0.45,
           depthWrite: false,
-          toneMapped: false,
         })
       );
       const haloMesh = new THREE.Mesh(haloGeo, haloMat);
-      nodeGroup.add(haloMesh);
+      haloMesh.userData.isAestheticDecor = true;
+      headGroup.add(haloMesh);
 
-      // Outer bright focus ring shown on hover/selection
+      // Outer active ring
       const activeRingMat = this._trackDisposable(
         new THREE.MeshBasicMaterial({
-          color: HALO_ACTIVE_COLOR.clone(),
+          color: baseHex,
           side: THREE.DoubleSide,
           transparent: true,
           opacity: 0,
           depthWrite: false,
-          toneMapped: false,
         })
       );
       const activeRingMesh = new THREE.Mesh(activeRingGeo, activeRingMat);
-      nodeGroup.add(activeRingMesh);
+      activeRingMesh.userData.isAestheticDecor = true;
+      headGroup.add(activeRingMesh);
 
-      // Forgiving invisible hit sphere for easy clicking/hovering
+      // Forgiving invisible hit sphere
       const hitTarget = new THREE.Mesh(hitGeo, hitMat);
-      hitTarget.userData = { nodeIndex: index, isInteractable: true };
-      nodeGroup.add(hitTarget);
-      this.nodeHitTargets.push(hitTarget);
+      hitTarget.userData = { pinIndex: index, stopId: stop.id, isInteractable: true };
+      headGroup.add(hitTarget);
+      this.pinHitTargets.push(hitTarget);
 
-      this.orbitalNodes.push({
+      // 4. Crisp Sub-Bloom 3D Floating Sprite Label (< 0.80 luminance)
+      let labelSprite = null;
+      let labelCanvas = null;
+      let labelTexture = null;
+      let labelMat = null;
+
+      if (typeof document !== 'undefined') {
+        labelCanvas = document.createElement('canvas');
+        labelCanvas.width = 320;
+        labelCanvas.height = 84;
+        drawStopSpriteCanvas(labelCanvas, stop, palette);
+
+        labelTexture = this._trackDisposable(new THREE.CanvasTexture(labelCanvas));
+        labelTexture.colorSpace = THREE.SRGBColorSpace;
+        labelMat = this._trackDisposable(
+          new THREE.SpriteMaterial({
+            map: labelTexture,
+            color: new THREE.Color(...palette.spriteTint),
+            transparent: true,
+            opacity: 0.92,
+            depthWrite: false,
+          })
+        );
+        labelSprite = new THREE.Sprite(labelMat);
+        labelSprite.userData.isAestheticDecor = true;
+
+        // Compute tangent-displaced label offset so neighboring cities never collide
+        const upVec = new THREE.Vector3(0, 1, 0);
+        const eastVec = new THREE.Vector3().crossVectors(upVec, normalDir).normalize();
+        const northVec = new THREE.Vector3().crossVectors(normalDir, eastVec).normalize();
+        const labelPos = normalDir
+          .clone()
+          .multiplyScalar(SPHERE_RADIUS + tuning.stemHeight + 0.145)
+          .addScaledVector(northVec, tuning.labelTangentLat)
+          .addScaledVector(eastVec, tuning.labelTangentLon);
+
+        labelSprite.position.copy(labelPos);
+        labelSprite.scale.set(0.68, 0.18, 1);
+        labelSprite.raycast = () => {};
+        assembly.add(labelSprite);
+      }
+
+      this.pinNodes.push({
         index,
-        topic,
-        localDir,
-        latRad: THREE.MathUtils.degToRad(topic.latDeg),
-        lonRad: THREE.MathUtils.degToRad(topic.lonDeg),
+        stop,
+        isHub,
+        normalDir,
         assembly,
-        nodeGroup,
-        coreMesh,
-        coreMat,
+        headGroup,
+        headMesh,
+        headMat,
         haloMesh,
         haloMat,
         activeRingMesh,
         activeRingMat,
-        tetherMat,
-        anchorMat,
+        stemMat,
+        beaconMat,
         hitTarget,
+        labelSprite,
+        labelCanvas,
+        labelTexture,
+        labelMat,
         hoverBlend: 0,
         activeBlend: 0,
-        labelEl: null,
       });
     });
   }
 
-  _mountNodeLabels() {
-    if (this.labelsLayer) return;
+  _applyGlobeAestheticPalette() {
+    const p = this._getPalette();
+    const isLight = this._aestheticId === 'atelier-light' || this._aestheticId === 'risograph';
 
-    this.labelsLayer = document.createElement('div');
-    this.labelsLayer.className = 'about-labels-layer';
+    if (this.oceanMat) {
+      this.oceanMat.color.setHex(p.ocean);
+      this.oceanMat.opacity = p.oceanOpacity;
+    }
+    if (this.graticuleMat) {
+      this.graticuleMat.color.setHex(p.graticule);
+      this.graticuleMat.opacity = p.graticuleOpacity;
+    }
+    if (this.countryBorderMat) {
+      this.countryBorderMat.color.setHex(p.country);
+      this.countryBorderMat.opacity = p.countryOpacity;
+    }
+    if (this.stateBorderMat) {
+      this.stateBorderMat.color.setHex(p.state);
+      this.stateBorderMat.opacity = p.stateOpacity;
+    }
+    if (this.equatorMat) {
+      this.equatorMat.color.setHex(p.equator);
+      this.equatorMat.opacity = p.equatorOpacity;
+    }
+    if (this.pulseMat) {
+      this.pulseMat.color.setHex(p.pulse);
+    }
 
-    this.orbitalNodes.forEach((node) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'about-node-label';
-      btn.dataset.nodeIndex = String(node.index);
-      btn.setAttribute('aria-label', `Inspect ${node.topic.label}`);
-      btn.innerHTML = `<span class="about-node-label__dot" aria-hidden="true"></span><span class="about-node-label__index">${node.topic.number}</span><span>${node.topic.label}</span>`;
+    for (const arc of this.journeyArcs) {
+      arc.mat.color.setHex(arc.isHub ? p.hubArc : p.chapterArc);
+    }
 
-      const onEnterLabel = () => {
-        if (!this.isSceneActive || this._isTransitioning) return;
-        this._hoveredLabelIndex = node.index;
-      };
-      const onLeaveLabel = () => {
-        if (this._hoveredLabelIndex === node.index) {
-          this._hoveredLabelIndex = -1;
-        }
-      };
-      const onClickLabel = (event) => {
-        event.stopPropagation();
-        if (!this.isSceneActive || this._isTransitioning) return;
-        this.selectNode(node.index);
-      };
+    for (const pin of this.pinNodes) {
+      const hex = pin.isHub ? p.hubPin : p.chapterPin;
+      pin.headMat.color.setHex(hex);
+      pin.headMat.emissive.setHex(hex);
+      pin.headMat.emissiveIntensity = isLight ? 0.14 : 0.85;
+      pin.headMat.roughness = this._aestheticId === 'risograph' ? 0.96 : isLight ? 0.42 : 0.25;
+      pin.headMat.metalness = isLight ? 0.02 : 0.22;
+      pin.stemMat.color.setHex(hex);
+      pin.beaconMat.color.setHex(hex);
+      pin.haloMat.color.setHex(hex);
+      pin.activeRingMat.color.setHex(hex);
 
-      btn.addEventListener('mouseenter', onEnterLabel);
-      btn.addEventListener('mouseleave', onLeaveLabel);
-      btn.addEventListener('focus', onEnterLabel);
-      btn.addEventListener('blur', onLeaveLabel);
-      btn.addEventListener('click', onClickLabel);
-
-      this._labelCleanupFns.push(() => {
-        btn.removeEventListener('mouseenter', onEnterLabel);
-        btn.removeEventListener('mouseleave', onLeaveLabel);
-        btn.removeEventListener('focus', onEnterLabel);
-        btn.removeEventListener('blur', onLeaveLabel);
-        btn.removeEventListener('click', onClickLabel);
-      });
-
-      this.labelsLayer.appendChild(btn);
-      node.labelEl = btn;
-    });
-
-    document.body.appendChild(this.labelsLayer);
-  }
-
-  _unmountNodeLabels() {
-    while (this._labelCleanupFns.length > 0) {
-      const cleanup = this._labelCleanupFns.pop();
-      try {
-        cleanup();
-      } catch {
-        // Ignore cleanup errors
+      if (pin.labelMat) {
+        pin.labelMat.color.setRGB(...p.spriteTint);
       }
     }
 
-    if (this.labelsLayer && this.labelsLayer.parentNode) {
-      this.labelsLayer.parentNode.removeChild(this.labelsLayer);
-    }
-    this.labelsLayer = null;
-    this._hoveredLabelIndex = -1;
+    this._refreshSpritesForThemeOrLocale();
+  }
 
-    this.orbitalNodes.forEach((node) => {
-      node.labelEl = null;
+  _refreshSpritesForThemeOrLocale() {
+    const p = this._getPalette();
+    for (const pin of this.pinNodes) {
+      if (!pin.labelCanvas || !pin.labelTexture) continue;
+      drawStopSpriteCanvas(pin.labelCanvas, pin.stop, p, {
+        active: pin.index === this.selectedStopIndex,
+        hovered: pin.index === this.hoveredPinIndex,
+      });
+      pin.labelTexture.needsUpdate = true;
+    }
+  }
+
+  _focusStopOrientation(stop, animate = true) {
+    if (!stop) return;
+    const isMobile = this.hud.isMobileLayout(this.viewportWidth);
+    const targetAzimuth = isMobile ? 0 : -0.18;
+    const targetElevation = isMobile ? 0.08 : 0.06;
+
+    const { yaw, pitch } = computeGlobeFocusOrientation(stop.latDeg, stop.lonDeg, {
+      targetAzimuth,
+      targetElevation,
+    });
+
+    this._idleYaw = yaw;
+    this._idlePitch = pitch;
+    this._spinSpeed = 0;
+
+    this._tmpEuler.set(pitch, yaw, 0, 'XYZ');
+    this._slerpTargetQuat.setFromEuler(this._tmpEuler);
+
+    gsap.killTweensOf(this._slerpState);
+
+    const reduced = a11yService.isReducedMotion();
+    if (animate && !reduced) {
+      this._slerpStartQuat.copy(this.globeSpinGroup.quaternion);
+      this._slerpState.t = 0;
+      this._slerpActive = true;
+      gsap.to(this._slerpState, {
+        t: 1,
+        duration: 0.85,
+        ease: 'power3.out',
+        onUpdate: () => {
+          this.globeSpinGroup.quaternion
+            .copy(this._slerpStartQuat)
+            .slerp(this._slerpTargetQuat, this._slerpState.t);
+        },
+        onComplete: () => {
+          this.globeSpinGroup.quaternion.copy(this._slerpTargetQuat);
+          this._slerpActive = false;
+        },
+      });
+    } else {
+      this._slerpActive = false;
+      this._slerpState.t = 1;
+      this.globeSpinGroup.quaternion.copy(this._slerpTargetQuat);
+    }
+  }
+
+  _emitSnapshot() {
+    if (typeof this.onStateSnapshot !== 'function') return;
+    const snap = this.getHistorySnapshot();
+    const label = snap?.stopLabel ? `About · ${snap.stopLabel}` : 'ABOUT';
+    this.onStateSnapshot(snap, label);
+  }
+
+  getHistorySnapshot() {
+    const stop = this.selectedStopIndex >= 0 ? ABOUT_JOURNEY_STOPS[this.selectedStopIndex] : null;
+    const topic = ABOUT_TOPICS[this.selectedTopicIndex] || ABOUT_TOPICS[0];
+    return {
+      stopId: stop?.id || null,
+      stopLabel: stop?.fullLabel || null,
+      topicId: topic?.id || null,
+    };
+  }
+
+  restoreHistorySnapshot(snap) {
+    if (!snap || typeof snap !== 'object') return;
+    if (snap.stopId) {
+      if (this.isSceneActive) {
+        const idx = getStopIndexById(snap.stopId);
+        if (idx >= 0) {
+          this.selectStop(idx, { silent: true });
+        }
+      } else {
+        this._pendingStopId = snap.stopId;
+      }
+    }
+  }
+
+  selectStopById(stopId, options = {}) {
+    const idx = getStopIndexById(stopId);
+    if (idx < 0) return false;
+    this.selectStop(idx, options);
+    return true;
+  }
+
+  selectStop(
+    index,
+    { openHud = true, syncTopic = true, fromAutoplay = false, silent = false } = {}
+  ) {
+    if (!this.isSceneActive || this._isTransitioning) return;
+    const count = this.pinNodes.length;
+    if (count === 0) return;
+
+    if (!fromAutoplay && this.isAutoplaying) {
+      this.stopAutoplay();
+    }
+
+    const normalizedIndex = ((index % count) + count) % count;
+    const pin = this.pinNodes[normalizedIndex];
+    if (!pin) return;
+
+    const changed = this.selectedStopIndex !== normalizedIndex;
+    this.selectedStopIndex = normalizedIndex;
+
+    if (syncTopic) {
+      const linkedIdx = ABOUT_TOPICS.findIndex((tp) => tp.id === pin.stop.linkedTopicId);
+      if (linkedIdx >= 0) {
+        this.selectedTopicIndex = linkedIdx;
+      }
+    }
+
+    if (changed && !silent) {
+      const freq =
+        NOTE_FREQUENCIES.ABOUT_NODES[pin.stop.noteIndex % NOTE_FREQUENCIES.ABOUT_NODES.length] ||
+        NOTE_FREQUENCIES.ABOUT;
+      audioEngine.playNote(freq);
+    }
+
+    achievements.recordAboutStopVisited?.(pin.stop.id);
+
+    if (openHud) {
+      this.hud.showStopAndTopic(normalizedIndex, this.selectedTopicIndex);
+    } else {
+      this.hud.setActiveStop(normalizedIndex);
+    }
+
+    this._refreshSpritesForThemeOrLocale();
+    this._focusStopOrientation(pin.stop, true);
+    this.updateResponsiveFraming(true);
+    this._emitSnapshot();
+
+    // Polite screen-reader announcement
+    const leg = getIncomingLegForStopIndex(normalizedIndex);
+    const legMsg = leg ? ` · ${leg.km.toLocaleString()} km` : '';
+    a11yService.announce(
+      t(
+        'aboutGlobe.a11yStopFocused',
+        {
+          place: pin.stop.fullLabel,
+          order: pin.stop.order,
+          total: ABOUT_JOURNEY_STOPS.length,
+          leg: legMsg,
+        },
+        `Focused ${pin.stop.fullLabel} (${pin.stop.order} of ${ABOUT_JOURNEY_STOPS.length})${legMsg}`
+      )
+    );
+  }
+
+  selectTopic(topicIndex) {
+    if (!this.isSceneActive || this._isTransitioning) return;
+    const count = ABOUT_TOPICS.length;
+    if (count === 0) return;
+
+    if (this.isAutoplaying) {
+      this.stopAutoplay();
+    }
+
+    const normTopic = ((topicIndex % count) + count) % count;
+    this.selectedTopicIndex = normTopic;
+    const topic = ABOUT_TOPICS[normTopic];
+    if (!topic) return;
+
+    const targetStopIndex = getPrimaryStopIndexForTopicId(topic.id);
+    this.selectStop(targetStopIndex, {
+      openHud: true,
+      syncTopic: false,
+      fromAutoplay: false,
     });
   }
 
-  _focusNodeRotation(node, animate = true) {
-    const isMobile = this.hud.isMobileLayout(this.viewportWidth);
-    // Face forward-left on desktop so the node sits prominently without hugging the left viewport edge
-    const targetAzimuth = isMobile ? 0 : -0.2;
-    const targetElevation = isMobile ? 0.04 : 0.08;
-
-    const desiredYawMod = targetAzimuth - node.lonRad;
-    const targetYaw =
-      this.spinState.yaw + shortestAngleDelta(this.spinState.yaw, desiredYawMod);
-
-    const yAfterYaw = Math.sin(node.latRad);
-    const zAfterYaw = Math.cos(node.latRad) * Math.cos(targetAzimuth);
-    const elevationAngle = Math.atan2(yAfterYaw, zAfterYaw);
-    const targetPitch = THREE.MathUtils.clamp(elevationAngle - targetElevation, -0.55, 0.55);
-
-    gsap.killTweensOf(this.spinState);
-
-    if (animate) {
-      gsap.to(this.spinState, {
-        yaw: targetYaw,
-        pitch: targetPitch,
-        spinSpeed: 0,
-        duration: 0.78,
-        ease: 'power3.out',
-      });
-    } else {
-      this.spinState.yaw = targetYaw;
-      this.spinState.pitch = targetPitch;
-      this.spinState.spinSpeed = 0;
-    }
-  }
-
-  selectNode(index) {
+  cycleStop(direction) {
     if (!this.isSceneActive || this._isTransitioning) return;
-    const count = this.orbitalNodes.length;
+    const count = this.pinNodes.length;
     if (count === 0) return;
 
-    const normalizedIndex = ((index % count) + count) % count;
-    const node = this.orbitalNodes[normalizedIndex];
-    if (!node) return;
-
-    const changed = this.selectedNodeIndex !== normalizedIndex;
-    this.selectedNodeIndex = normalizedIndex;
-
-    if (changed) {
-      audioEngine.playNote(node.topic.hoverFreq);
-    }
-
-    this.hud.showTopic(normalizedIndex);
-    this._syncLabelClasses();
-    this._focusNodeRotation(node, true);
-    this.updateResponsiveFraming(true);
-  }
-
-  cycleNode(direction) {
-    if (!this.isSceneActive || this._isTransitioning) return;
-    const count = this.orbitalNodes.length;
-    if (count === 0) return;
-
-    if (this.selectedNodeIndex === -1) {
-      this.selectNode(direction >= 0 ? 0 : count - 1);
+    if (this.selectedStopIndex === -1) {
+      this.selectStop(direction >= 0 ? 0 : count - 1);
       return;
     }
 
-    this.selectNode(this.selectedNodeIndex + direction);
+    this.selectStop(this.selectedStopIndex + direction);
+  }
+
+  toggleAutoplay() {
+    if (this.isAutoplaying) {
+      this.stopAutoplay();
+      return;
+    }
+    if (a11yService.isReducedMotion()) {
+      // Respect P5.2 reduced motion by advancing a single manual stop instead of continuous autoplay
+      this.cycleStop(1);
+      return;
+    }
+    this.isAutoplaying = true;
+    this._autoplayTimer = 0;
+    this.hud.setAutoplaying(true);
+
+    const nextIdx =
+      this.selectedStopIndex === -1
+        ? 0
+        : (this.selectedStopIndex + 1) % this.pinNodes.length;
+    this.selectStop(nextIdx, { fromAutoplay: true, openHud: true });
+  }
+
+  stopAutoplay() {
+    if (!this.isAutoplaying) return;
+    this.isAutoplaying = false;
+    this._autoplayTimer = 0;
+    this.hud.setAutoplaying(false);
   }
 
   clearSelection() {
-    if (this.selectedNodeIndex === -1 && !this.hud.isOpen()) return;
+    this.stopAutoplay();
+    if (this.selectedStopIndex === -1 && !this.hud.isOpen()) return;
 
-    this.selectedNodeIndex = -1;
-    gsap.killTweensOf(this.spinState);
-    this.spinState.spinSpeed = 0;
+    this.selectedStopIndex = -1;
+    gsap.killTweensOf(this._slerpState);
+    this._slerpActive = false;
+    this._spinSpeed = 0;
 
     this.hud.close();
-    this._syncLabelClasses();
+    this._refreshSpritesForThemeOrLocale();
     this.updateResponsiveFraming(true);
-  }
-
-  _syncLabelClasses() {
-    this.orbitalNodes.forEach((node) => {
-      if (!node.labelEl) return;
-      node.labelEl.classList.toggle('is-active', node.index === this.selectedNodeIndex);
-      node.labelEl.classList.toggle('is-hovered', node.index === this.hoveredNodeIndex);
-    });
+    this._emitSnapshot();
   }
 
   _handleKeyDown(event) {
@@ -494,10 +1116,10 @@ export class AboutScene {
 
     if (event.key === 'ArrowRight') {
       event.preventDefault();
-      this.cycleNode(1);
+      this.cycleStop(1);
     } else if (event.key === 'ArrowLeft') {
       event.preventDefault();
-      this.cycleNode(-1);
+      this.cycleStop(-1);
     }
   }
 
@@ -510,22 +1132,23 @@ export class AboutScene {
     const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const isMobile = this.hud.isMobileLayout(width);
     const cardOpen = this.hud.isOpen();
+    const reduced = a11yService.isReducedMotion();
 
     let targetX = 0;
-    let targetY = 0.2;
+    let targetY = 0.28;
     let targetZ = this.defaultCameraZ;
     let backButtonY = -2.9;
 
     if (isMobile) {
-      const requiredZWidth = 2.65 / (0.9 * aspect * tanHalfFov);
+      const requiredZWidth = 2.68 / (0.88 * aspect * tanHalfFov);
       targetZ = THREE.MathUtils.clamp(
-        Math.max(5.4, requiredZWidth) + (cardOpen ? 0.95 : 0),
-        5.4,
-        9.6
+        Math.max(5.55, requiredZWidth) + (cardOpen ? 1.1 : 0),
+        5.55,
+        9.8
       );
       const visibleHalfHeight = targetZ * tanHalfFov;
       targetX = 0;
-      targetY = cardOpen ? visibleHalfHeight * 0.34 : 0.22;
+      targetY = cardOpen ? visibleHalfHeight * 0.36 : 0.34;
       backButtonY = -visibleHalfHeight * 0.76;
     } else {
       const reservedRightPx = this.hud.getReservedRightWidth(width);
@@ -533,8 +1156,8 @@ export class AboutScene {
         reservedRightPx > 0 ? Math.min(reservedRightPx, width * 0.44) : 0;
       const freeFraction = Math.max((width - effectiveReservedPx) / width, 0.52);
 
-      const requiredZWidth = 2.55 / (0.86 * freeFraction * aspect * tanHalfFov);
-      const requiredZHeight = 3.2 / tanHalfFov;
+      const requiredZWidth = 2.6 / (0.85 * freeFraction * aspect * tanHalfFov);
+      const requiredZHeight = 3.35 / tanHalfFov;
       targetZ = THREE.MathUtils.clamp(
         Math.max(this.defaultCameraZ, requiredZWidth, requiredZHeight),
         this.defaultCameraZ,
@@ -546,7 +1169,7 @@ export class AboutScene {
         effectiveReservedPx > 0 ? -(effectiveReservedPx / width) * worldHalfWidth : 0;
       const maxLeftShift = Math.max(0, worldHalfWidth - 2.75);
       targetX = Math.max(rawShiftX, -maxLeftShift);
-      targetY = 0.22;
+      targetY = 0.32;
 
       const visibleHalfHeight = targetZ * tanHalfFov;
       backButtonY = -Math.min(visibleHalfHeight * 0.74, 3.05);
@@ -556,7 +1179,7 @@ export class AboutScene {
     gsap.killTweensOf(this.camera.position);
     gsap.killTweensOf(this.backButton.group.position);
 
-    if (animate) {
+    if (animate && !reduced) {
       gsap.to(this.globeRig.position, {
         x: targetX,
         y: targetY,
@@ -583,13 +1206,12 @@ export class AboutScene {
   onEnter() {
     this.isSceneActive = true;
     this._isTransitioning = false;
-    this.selectedNodeIndex = -1;
-    this.hoveredNodeIndex = -1;
-    this._hoveredLabelIndex = -1;
+    this.hoveredPinIndex = -1;
+    this.stopAutoplay();
 
     gsap.killTweensOf(this.camera.position);
     gsap.killTweensOf(this.globeRig.position);
-    gsap.killTweensOf(this.spinState);
+    gsap.killTweensOf(this._slerpState);
     gsap.killTweensOf(this.backButton.group.position);
 
     this.viewportWidth = window.innerWidth;
@@ -597,38 +1219,62 @@ export class AboutScene {
     this.camera.aspect = this.viewportWidth / Math.max(this.viewportHeight, 1);
     this.camera.updateProjectionMatrix();
 
-    this.spinState.spinSpeed = IDLE_SPIN_SPEED;
+    this._spinSpeed = IDLE_SPIN_SPEED;
     this.backButton.group.visible = false;
 
+    this._aestheticId = getCurrentAestheticId();
+    this._applyGlobeAestheticPalette();
+
     this.hud.mount();
-    this._mountNodeLabels();
     window.addEventListener('keydown', this._onKeyDown);
 
+    // Hydrate deep-linked stop if set prior to enter
+    if (this._pendingStopId) {
+      const pending = this._pendingStopId;
+      this._pendingStopId = null;
+      const idx = getStopIndexById(pending);
+      if (idx >= 0) {
+        this.selectedStopIndex = idx;
+        const linkedIdx = ABOUT_TOPICS.findIndex(
+          (tp) => tp.id === ABOUT_JOURNEY_STOPS[idx].linkedTopicId
+        );
+        if (linkedIdx >= 0) this.selectedTopicIndex = linkedIdx;
+        this.hud.showStopAndTopic(idx, this.selectedTopicIndex);
+        this._refreshSpritesForThemeOrLocale();
+        this._focusStopOrientation(ABOUT_JOURNEY_STOPS[idx], false);
+        this.updateResponsiveFraming(false);
+        achievements.recordAboutStopVisited?.(ABOUT_JOURNEY_STOPS[idx].id);
+        return;
+      }
+    }
+
+    this.selectedStopIndex = -1;
+    this.hud.setActiveStop(-1);
+    this._refreshSpritesForThemeOrLocale();
     this.updateResponsiveFraming(false);
-    this._updateNodeLabels();
   }
 
   onExit() {
     this.isSceneActive = false;
     this._isTransitioning = false;
-    this.selectedNodeIndex = -1;
-    this.hoveredNodeIndex = -1;
-    this._hoveredLabelIndex = -1;
+    this.selectedStopIndex = -1;
+    this.hoveredPinIndex = -1;
+    this.stopAutoplay();
 
     window.removeEventListener('keydown', this._onKeyDown);
     gsap.killTweensOf(this.camera.position);
     gsap.killTweensOf(this.globeRig.position);
-    gsap.killTweensOf(this.spinState);
+    gsap.killTweensOf(this._slerpState);
     gsap.killTweensOf(this.backButton.group.position);
+    this._slerpActive = false;
 
-    this._unmountNodeLabels();
     this.hud.unmount();
     this.backButton.hide();
 
     // Restore dead-center framing for HomeCube's off-screen render target preview
     this.globeRig.position.set(0, 0, 0);
     this.camera.position.set(0, 0, this.defaultCameraZ);
-    this.spinState.spinSpeed = IDLE_SPIN_SPEED;
+    this._spinSpeed = IDLE_SPIN_SPEED;
     document.body.style.cursor = 'default';
   }
 
@@ -640,19 +1286,22 @@ export class AboutScene {
 
     if (this.isSceneActive) {
       this.updateResponsiveFraming(false);
-      if (this.selectedNodeIndex !== -1) {
-        const activeNode = this.orbitalNodes[this.selectedNodeIndex];
-        if (activeNode) {
-          this._focusNodeRotation(activeNode, false);
+      if (this.selectedStopIndex !== -1) {
+        const activePin = this.pinNodes[this.selectedStopIndex];
+        if (activePin) {
+          this._focusStopOrientation(activePin.stop, false);
         }
       }
       this.backButton.updateLabelPosition(this.camera);
-      this._updateNodeLabels();
     }
   }
 
   handleEscape() {
-    if (this.selectedNodeIndex !== -1 || this.hud.isOpen()) {
+    if (this.isAutoplaying) {
+      this.stopAutoplay();
+      return true;
+    }
+    if (this.selectedStopIndex !== -1 || this.hud.isOpen()) {
       this.clearSelection();
       return true;
     }
@@ -662,19 +1311,16 @@ export class AboutScene {
   returnHome(navigate) {
     if (this._isTransitioning || !this.parentScene) return;
     this._isTransitioning = true;
+    this.stopAutoplay();
 
     this.hud.close();
-    if (this.labelsLayer) {
-      this.labelsLayer.style.opacity = '0';
-      this.labelsLayer.style.pointerEvents = 'none';
-    }
     this.backButton.hide();
     document.body.style.cursor = 'default';
 
     gsap.killTweensOf(this.camera.position);
     gsap.to(this.camera.position, {
       z: 10,
-      duration: 0.75,
+      duration: a11yService.isReducedMotion() ? 0.08 : 0.75,
       ease: 'power2.inOut',
       onComplete: () => {
         navigate(this.parentScene);
@@ -692,174 +1338,183 @@ export class AboutScene {
       return;
     }
 
-    const hits = raycaster.intersectObjects(this.nodeHitTargets, false);
+    const hits = raycaster.intersectObjects(this.pinHitTargets, false);
     if (hits.length > 0) {
-      const nodeIndex = hits[0].object.userData?.nodeIndex;
-      if (Number.isInteger(nodeIndex)) {
-        this.selectNode(nodeIndex);
+      const pinIndex = hits[0].object.userData?.pinIndex;
+      if (Number.isInteger(pinIndex)) {
+        this.selectStop(pinIndex);
         return;
       }
     }
 
-    // Clicking empty space closes any open card and resumes gentle idle rotation
-    if (this.selectedNodeIndex !== -1 || this.hud.isOpen()) {
+    // Clicking empty space closes open detail card & resumes gentle globe spin
+    if (this.selectedStopIndex !== -1 || this.hud.isOpen()) {
       this.clearSelection();
     }
   }
 
-  _updateNodeLabels() {
-    if (!this.isSceneActive || !this.labelsLayer || this._isTransitioning) return;
+  _updateHoverPinsAndArcs(elapsedTime, dt, raycaster, isActive) {
+    const reduced = a11yService.isReducedMotion();
+    const p = this._getPalette();
+    const isLight = this._aestheticId === 'atelier-light' || this._aestheticId === 'risograph';
 
-    this.camera.updateMatrixWorld();
-    this.globeSpinGroup.updateWorldMatrix(true, false);
-    this.globeSpinGroup.getWorldPosition(this._sphereWorldPos);
-
-    this._toCamDir.copy(this.camera.position).sub(this._sphereWorldPos).normalize();
-
-    const width = window.innerWidth;
-    const height = window.innerHeight;
-
-    for (const node of this.orbitalNodes) {
-      const labelEl = node.labelEl;
-      if (!labelEl) continue;
-
-      node.nodeGroup.getWorldPosition(this._nodeWorldPos);
-      this._radialDir.copy(this._nodeWorldPos).sub(this._sphereWorldPos).normalize();
-
-      const frontness = this._radialDir.dot(this._toCamDir);
-      const isFocused =
-        node.index === this.selectedNodeIndex || node.index === this.hoveredNodeIndex;
-
-      let alpha = THREE.MathUtils.smoothstep(frontness, -0.18, 0.36);
-      if (isFocused) {
-        alpha = Math.max(alpha, 0.96);
-      }
-
-      // Project slightly radially outward from the node so the pill never covers the glowing core
-      this._labelWorldPos
-        .copy(this._sphereWorldPos)
-        .addScaledVector(this._radialDir, LABEL_OFFSET_RADIUS);
-      this._projVec.copy(this._labelWorldPos).project(this.camera);
-
-      if (this._projVec.z > 1 || alpha <= 0.02) {
-        labelEl.style.opacity = '0';
-        labelEl.style.pointerEvents = 'none';
-        continue;
-      }
-
-      const rawX = (this._projVec.x * 0.5 + 0.5) * width;
-      const rawY = (-this._projVec.y * 0.5 + 0.5) * height;
-      const scale = isFocused ? 1.06 : 0.92 + alpha * 0.08;
-
-      // Softly keep visible pills within viewport horizontal safe margins so text never clips
-      const halfPillW = ((labelEl.offsetWidth || 120) * scale) / 2 + 14;
-      const x = THREE.MathUtils.clamp(rawX, halfPillW, Math.max(halfPillW, width - halfPillW));
-      const y = THREE.MathUtils.clamp(rawY, 68, Math.max(68, height - 42));
-
-      labelEl.style.opacity = alpha.toFixed(3);
-      labelEl.style.pointerEvents = alpha > 0.36 ? 'auto' : 'none';
-      labelEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
-    }
-  }
-
-  _updateHoverAndNodes(elapsedTime, dt, raycaster, isActive) {
     let nextHovered = -1;
-
-    if (isActive && !this._isTransitioning && !this.backButton.hovered) {
-      if (this._hoveredLabelIndex !== -1) {
-        nextHovered = this._hoveredLabelIndex;
-      } else if (raycaster) {
-        const hits = raycaster.intersectObjects(this.nodeHitTargets, false);
-        if (hits.length > 0) {
-          const hitIndex = hits[0].object.userData?.nodeIndex;
-          if (Number.isInteger(hitIndex)) {
-            nextHovered = hitIndex;
-          }
+    if (isActive && !this._isTransitioning && !this.backButton.hovered && raycaster) {
+      const hits = raycaster.intersectObjects(this.pinHitTargets, false);
+      if (hits.length > 0) {
+        const hitIndex = hits[0].object.userData?.pinIndex;
+        if (Number.isInteger(hitIndex)) {
+          nextHovered = hitIndex;
         }
       }
     }
 
-    if (nextHovered !== this.hoveredNodeIndex) {
-      this.hoveredNodeIndex = nextHovered;
+    if (nextHovered !== this.hoveredPinIndex) {
+      this.hoveredPinIndex = nextHovered;
       if (nextHovered !== -1 && isActive) {
-        audioEngine.playNote(this.orbitalNodes[nextHovered].topic.hoverFreq);
+        const stop = this.pinNodes[nextHovered].stop;
+        const freq =
+          NOTE_FREQUENCIES.ABOUT_NODES[stop.noteIndex % NOTE_FREQUENCIES.ABOUT_NODES.length] ||
+          NOTE_FREQUENCIES.ABOUT;
+        audioEngine.playNote(freq);
       }
-      this._syncLabelClasses();
+      this._refreshSpritesForThemeOrLocale();
     }
 
     if (isActive && !this._isTransitioning) {
       document.body.style.cursor =
-        this.backButton.hovered || this.hoveredNodeIndex !== -1 ? 'pointer' : 'default';
+        this.backButton.hovered || this.hoveredPinIndex !== -1 ? 'pointer' : 'default';
     }
 
+    // World vectors for hemisphere-aware label fading
+    this.globeSpinGroup.updateWorldMatrix(true, false);
+    this.globeSpinGroup.getWorldPosition(this._sphereWorldPos);
+    this._toCamDir.copy(this.camera.position).sub(this._sphereWorldPos).normalize();
+
     const blendStep = Math.min(1, dt * 10);
+    for (const pin of this.pinNodes) {
+      const isHovered = pin.index === this.hoveredPinIndex;
+      const isSelected = pin.index === this.selectedStopIndex;
 
-    for (const node of this.orbitalNodes) {
-      const isHovered = node.index === this.hoveredNodeIndex;
-      const isSelected = node.index === this.selectedNodeIndex;
+      pin.hoverBlend += ((isHovered ? 1 : 0) - pin.hoverBlend) * blendStep;
+      pin.activeBlend += ((isSelected ? 1 : 0) - pin.activeBlend) * blendStep;
+      const emphasis = Math.max(pin.hoverBlend * 0.85, pin.activeBlend);
 
-      node.hoverBlend += ((isHovered ? 1 : 0) - node.hoverBlend) * blendStep;
-      node.activeBlend += ((isSelected ? 1 : 0) - node.activeBlend) * blendStep;
+      if (!reduced) {
+        pin.headMesh.rotation.y += dt * (0.9 + emphasis * 1.5);
+        pin.headMesh.rotation.x += dt * (0.45 + emphasis * 0.7);
+      }
+      const headScale = 1 + pin.hoverBlend * 0.28 + pin.activeBlend * 0.42;
+      pin.headMesh.scale.setScalar(headScale);
 
-      const emphasis = Math.max(node.hoverBlend * 0.85, node.activeBlend);
+      pin.headMat.emissiveIntensity = (isLight ? 0.14 : 0.85) + emphasis * (isLight ? 0.28 : 0.95);
+      pin.stemMat.opacity = 0.62 + emphasis * 0.38;
+      pin.beaconMat.opacity = 0.65 + emphasis * 0.35;
 
-      // Gentle core spin + scale boost on hover/selection
-      node.coreMesh.rotation.y += dt * (0.9 + emphasis * 1.4);
-      node.coreMesh.rotation.x += dt * (0.45 + emphasis * 0.7);
-      const coreScale = 1 + node.hoverBlend * 0.25 + node.activeBlend * 0.32;
-      node.coreMesh.scale.setScalar(coreScale);
+      const pulse = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(elapsedTime * 2.5 + pin.index * 1.3);
+      pin.haloMesh.scale.setScalar(1 + pulse * 0.14 + emphasis * 0.3);
+      pin.haloMesh.lookAt(this.camera.position);
+      pin.haloMat.opacity = 0.3 + pulse * 0.22 + emphasis * 0.45;
 
-      node.coreMat.emissiveIntensity = 1.1 + node.hoverBlend * 0.75 + node.activeBlend * 1.1;
-      node.coreMat.color.copy(COLOR_MAGENTA).lerp(COLOR_PINK_HOT, emphasis * 0.55);
+      pin.activeRingMesh.scale.setScalar(1 + (1 - pulse) * 0.08 + pin.activeBlend * 0.2);
+      pin.activeRingMesh.lookAt(this.camera.position);
+      pin.activeRingMat.opacity = emphasis * 0.85;
 
-      // Tether and anchor brighten subtly on interaction
-      node.tetherMat.color.copy(COLOR_MAGENTA).lerp(COLOR_PINK_HOT, emphasis * 0.65);
-      node.tetherMat.opacity = 0.58 + emphasis * 0.42;
-      node.anchorMat.opacity = 0.75 + emphasis * 0.25;
+      // Hemisphere fade for 3D sub-bloom floating labels (hidden in tiny HomeCube preview for clarity)
+      if (pin.labelSprite && pin.labelMat) {
+        if (!isActive) {
+          pin.labelSprite.visible = false;
+        } else {
+          pin.headGroup.getWorldPosition(this._pinWorldPos);
+          this._radialDir.copy(this._pinWorldPos).sub(this._sphereWorldPos).normalize();
+          const frontness = this._radialDir.dot(this._toCamDir);
+          let alpha = THREE.MathUtils.smoothstep(frontness, -0.15, 0.32);
+          if (isSelected || isHovered) {
+            alpha = Math.max(alpha, 0.96);
+          }
+          pin.labelSprite.visible = alpha > 0.04;
+          pin.labelMat.opacity = alpha * 0.95;
+          const s = isSelected ? 1.1 : isHovered ? 1.05 : 0.96;
+          pin.labelSprite.scale.set(0.68 * s, 0.18 * s, 1);
+        }
+      }
+    }
 
-      // Pulsing camera-facing halo ring
-      const pulse = 0.5 + 0.5 * Math.sin(elapsedTime * 2.6 + node.index * 1.55);
-      const haloScale = 1 + pulse * 0.14 + emphasis * 0.26;
-      node.haloMesh.scale.setScalar(haloScale);
-      node.haloMesh.lookAt(this.camera.position);
-      node.haloMat.color.copy(HALO_IDLE_COLOR).lerp(HALO_ACTIVE_COLOR, emphasis);
-      node.haloMat.opacity = 0.34 + pulse * 0.24 + emphasis * 0.4;
+    // Update animated great-circle journey arcs & traveling signal pulses
+    const activeLegIdx = this.selectedStopIndex > 0 ? this.selectedStopIndex - 1 : -1;
+    const nextLegIdx =
+      this.selectedStopIndex >= 0 && this.selectedStopIndex < this.journeyArcs.length
+        ? this.selectedStopIndex
+        : -1;
 
-      // Secondary active/hover focus ring
-      const outerScale = 1 + (1 - pulse) * 0.08 + node.activeBlend * 0.16;
-      node.activeRingMesh.scale.setScalar(outerScale);
-      node.activeRingMesh.lookAt(this.camera.position);
-      node.activeRingMat.opacity = emphasis * 0.78;
+    for (const arc of this.journeyArcs) {
+      const isActiveLeg = arc.index === activeLegIdx || arc.index === nextLegIdx;
+      const baseHex = arc.isHub ? p.hubArc : p.chapterArc;
+      const activeHex = arc.isHub ? p.hubArcActive : p.chapterArcActive;
+
+      this._baseColorA.setHex(baseHex);
+      this._baseColorB.setHex(activeHex);
+      arc.mat.color.copy(this._baseColorA).lerp(this._baseColorB, isActiveLeg ? 0.9 : 0);
+      arc.mat.opacity = isActiveLeg ? 0.96 : arc.isHub ? 0.45 : 0.62;
+
+      if (arc.pts.length > 1) {
+        if (reduced) {
+          const midIdx = Math.floor((arc.pts.length - 1) * 0.5);
+          arc.pulseMesh.position.copy(arc.pts[midIdx]);
+          arc.pulseMesh.visible = isActiveLeg;
+        } else {
+          const speed = isActiveLeg ? 0.42 : 0.22;
+          const u = (elapsedTime * speed + arc.phase) % 1;
+          const exactIdx = u * (arc.pts.length - 1);
+          const i0 = Math.floor(exactIdx);
+          const i1 = Math.min(arc.pts.length - 1, i0 + 1);
+          const frac = exactIdx - i0;
+          arc.pulseMesh.position.lerpVectors(arc.pts[i0], arc.pts[i1], frac);
+          arc.pulseMesh.visible = true;
+          arc.pulseMesh.scale.setScalar(isActiveLeg ? 1.35 : 0.85);
+        }
+      }
     }
   }
 
   update(elapsedTime, deltaTime, renderer, raycaster, isActive = true) {
     const dt = Number.isFinite(deltaTime) ? THREE.MathUtils.clamp(deltaTime, -0.1, 0.1) : 0.016;
     const uiDt = Math.max(Math.abs(dt), 0.016);
+    const reduced = a11yService.isReducedMotion();
 
-    // Idle rotation when no node is locked in focus; gently slows when hovering a node
-    if (!isActive || this.selectedNodeIndex === -1) {
-      const targetSpeed =
-        isActive && this.hoveredNodeIndex !== -1 ? HOVER_SPIN_SPEED : IDLE_SPIN_SPEED;
-      this.spinState.spinSpeed +=
-        (targetSpeed - this.spinState.spinSpeed) * Math.min(1, uiDt * 6);
-      this.spinState.yaw += this.spinState.spinSpeed * dt;
-
-      const idlePitch = Math.sin(elapsedTime * 0.42) * 0.14;
-      this.spinState.pitch += (idlePitch - this.spinState.pitch) * Math.min(1, Math.abs(dt) * 2.5);
+    // Autoplay step progression when active
+    if (isActive && this.isAutoplaying && !reduced && !this._isTransitioning) {
+      this._autoplayTimer += uiDt;
+      if (this._autoplayTimer >= AUTOPLAY_INTERVAL_SEC) {
+        this._autoplayTimer = 0;
+        const nextIdx = (this.selectedStopIndex + 1) % this.pinNodes.length;
+        this.selectStop(nextIdx, { fromAutoplay: true, openHud: true });
+      }
     }
 
-    this.globeSpinGroup.rotation.y = this.spinState.yaw;
-    this.globeSpinGroup.rotation.x = this.spinState.pitch;
+    // Idle rotation when no stop is focused
+    if ((!isActive || this.selectedStopIndex === -1) && !this._slerpActive) {
+      if (!reduced || !isActive) {
+        const targetSpeed =
+          isActive && this.hoveredPinIndex !== -1 ? HOVER_SPIN_SPEED : IDLE_SPIN_SPEED;
+        this._spinSpeed += (targetSpeed - this._spinSpeed) * Math.min(1, uiDt * 6);
+        this._idleYaw += this._spinSpeed * dt;
 
-    if (this.stars) {
-      this.stars.rotation.y = elapsedTime * 0.014;
+        const targetIdlePitch = 0.26 + Math.sin(elapsedTime * 0.36) * 0.12;
+        this._idlePitch += (targetIdlePitch - this._idlePitch) * Math.min(1, Math.abs(dt) * 2.2);
+
+        this._tmpEuler.set(this._idlePitch, this._idleYaw, 0, 'XYZ');
+        this.globeSpinGroup.quaternion.setFromEuler(this._tmpEuler);
+      }
     }
 
-    this._updateHoverAndNodes(elapsedTime, uiDt, raycaster, isActive);
+    if (this.stars && !reduced) {
+      this.stars.rotation.y = elapsedTime * 0.012;
+    }
+
+    this._updateHoverPinsAndArcs(elapsedTime, uiDt, raycaster, isActive);
 
     if (isActive) {
-      this._updateNodeLabels();
       return;
     }
 
@@ -889,6 +1544,9 @@ export class AboutScene {
 
   dispose() {
     this.onExit();
+    this._unsubLocale?.();
+    this._unsubA11y?.();
+    this._aestheticObserver?.disconnect();
     this.backButton.dispose();
     this.hud.dispose();
 

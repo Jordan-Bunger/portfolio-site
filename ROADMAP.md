@@ -21,19 +21,8 @@ Work is organized into two explicit execution tiers so daily progress stays cons
 ```mermaid
 flowchart LR
   PAST["PAST · Shipped\nStreaming Pipeline +\n3D Hypergraph Workbench +\nPPR & ⌘K Navigator"]
-<<<<<<< Updated upstream
-  P0["PRESENT · P0 Hygiene\nCopy, Cloud Scheduler 3D,\nLiving Docs, Mobile & UI Pass"]
-  P1["P1 · Live AI + SQL\nCloud Run Gemini /chat +\nRead-Only BigQuery Text-to-SQL"]
-  P2["P2 · 3D Site Atlas\nPast / Present / Future\nHypergraph Synced w/ ROADMAP"]
-  P3["P3 · Ambient Soundtrack\nNAV_HYPEREDGES Harmony +\nSmart Ducking + 3D Controls"]
-  P4["P4 · 3D Games Hub\n/games + 12-Stage\n3D Puzzle Constellation"]
-  BACKLOG["Creative Backlog\nGeoJSON Globe · PDF/Blender/WGSL\nPlayable 3D Micro-Game"]
-
-  PAST --> P0 --> P1 --> P2 --> P3 --> P4
-  P0 -. "2-3 hr/day track" .-> BACKLOG
-=======
   P0P3["P0–P3 · Local Complete\nHygiene · Live AI/SQL (P1.5 deploy) ·\n3D Site Atlas (P2.4 arch) · Ambient Audio"]
-  P4["P4 · ACTIVE NEXT\n/games Hub + 3D Puzzle Hub +\nUnannounced Prototype (Private)"]
+  P4["P4 · Games Hub Shipped\n/games + 12-Stage 3D Puzzle Hub\n(P4.4 Private Prototype Active)"]
   P5["P5 · UX & Reach\nHypergraph Breadcrumbs +\nWCAG a11y & Reduced Motion"]
   P6["P6 · Global & Embodied\nSite i18n (6+ Locales) +\n3D Holographic Live Agent"]
   P7["P7 · Interactive Audio\n3D Synth / DJ Deck +\nCopyright-Safe AI Steering"]
@@ -42,7 +31,6 @@ flowchart LR
 
   PAST --> P0P3 --> P4 --> P5 --> P6 --> P7 --> P8
   P4 -. "2-3 hr/day track" .-> BACKLOG
->>>>>>> Stashed changes
 ```
 
 ---
@@ -161,7 +149,6 @@ Introduce an opt-in, harmonically cohesive global soundscape that reacts to your
 - [x] **P3.4 — Interactive 3D Soundtrack Controls** *(completed locally)*
   - Built the toggleable global **3D Harmonic Resonator** ([`src/ui/HarmonicResonator3D.js`](src/ui/HarmonicResonator3D.js), `[M]` shortcut, dedicated `SceneManager` `RenderPass` with draggable 3D orbital rings for Volume / Warmth / Density & clickable crystal core), top-right Music toggle pill next to Mute across all 8 aesthetics, and a compact embedded 3D Ambient Companion Orb inside [`SoundProofScene.js`](src/scenes/SoundProofScene.js).
 
-<<<<<<< Updated upstream
 ### P4 — 3D Games Hub & Hypergraph Puzzle Constellation
 Promote playable interactive projects into a dedicated `/games` 3D hub inside the Home `PROJECTS` hyperedge, backed by clean SPA routing and a 12-stage 3D Hypergraph Puzzle Constellation.
 
@@ -173,18 +160,6 @@ Promote playable interactive projects into a dedicated `/games` 3D hub inside th
 - [x] **P4.3 — 3D Hypergraph Puzzle Constellation (`PuzzleHubScene` + `puzzleLadder.js`)** *(completed locally)*
   - Extracted the shared 12-stage progressive ladder and `localStorage` persistence store into pure-JS [`src/data/puzzleLadder.js`](src/data/puzzleLadder.js) shared with [`HypergraphHUD.js`](src/ui/HypergraphHUD.js).
   - Built [`src/scenes/PuzzleHubScene.js`](src/scenes/PuzzleHubScene.js) and [`src/ui/PuzzleHubHUD.js`](src/ui/PuzzleHubHUD.js) grouping all 12 stages across 4 PCA 3D tier envelopes (Foundations, Binary Relations, 3-Edge Structures, Extremal & Venn Mastery) with solved/strict/recommended visual states, 1-click stage launch into [`HypergraphScene.js`](src/scenes/HypergraphScene.js), and direct return links.
-=======
-### P4 — Games Hub (`/games`) & 3D Hypergraph Puzzle Constellation *(Active Next)*
-Launch a dedicated playable-projects hub directly inside the Home `PROJECTS` hyperedge, uniting existing puzzle gameplay with a scalable 3D portal architecture for upcoming games.
-
-- [ ] **P4.1 — `/games` Clean Path Routing & Home `PROJECTS` Portal**
-  - Add clean pathname route support (`/games` ↔ `?scene=games`) in [`src/services/deepLinkRouter.js`](src/services/deepLinkRouter.js) (leveraging Firebase Hosting's SPA rewrite) and add a live `Games` portal inside [`src/scenes/HomeCube.js`](src/scenes/HomeCube.js)'s `PROJECTS` hyperedge envelope (including Droste miniature mirror, `NAV_HYPEREDGES`, `ambientHarmony.js`, `siteAtlas.js`, and achievements).
-- [ ] **P4.2 — 3D Games Hub Hypergraph (`GamesScene`)**
-  - Build a logically ordered 3D hypergraph hub of playable projects at `/games`, seeded with:
-    - **Hypergraph Puzzle Portal:** Represented by a rotating, self-animating 3D solve of a canonical hypergraph puzzle inside the hub.
-    - **Project 02 — Unannounced Prototype (Placeholder):** A sealed/redacted placeholder portal slot in the hub hypergraph (`Classified Prototype · TBD`) with zero public spoilers until reveal.
-- [ ] **P4.3 — 3D Hypergraph Puzzle Hub Scene**
-  - Extract/elevate the puzzle ladder (`PUZZLE_LADDER_IDS`) into a navigable 3D constellation hub arranged logically by complexity and combinatorial structure, visually distinguishing **solved** vs. **unsolved** stages (persisted locally) with 1-click launch into each puzzle.
 - [ ] **P4.4 — Unannounced Prototype Vertical Slice *(Private Development Track)***
   - Early vertical slice for Project 02 developed privately on a separate/unlisted track until ready for public unveiling as a free playable browser level on `/games`.
 
@@ -227,7 +202,6 @@ Supersede and superset the `Hypergraphs` Home portal with a generalized, paramet
   - Native Three.js Grammar-of-Graphics plotting layer (`ggplot2`-inspired declarative aesthetic mappings: 2D/3D scatter, line, surface, bar/voxel, text, and facet layers).
 - [ ] **P8.4 — Graphs, Trees/Forests, Higher-Dimensional Polytopes & Geographies**
   - Rooted/unrooted trees & forests, directed/weighted/multigraphs, 2D/3D polygons & polyhedra, `nD → 3D` projected polytopes (e.g., rotating 4D tesseract & 24-cell), and geospatial structures—unified alongside the existing T₀ Hypergraph Workbench.
->>>>>>> Stashed changes
 
 ---
 

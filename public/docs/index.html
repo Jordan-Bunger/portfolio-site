@@ -310,14 +310,9 @@
     }
 
     .badge--p4 {
-<<<<<<< Updated upstream
       color: #a7f3d0;
       background: rgba(52, 211, 153, 0.15);
       border: 1px solid rgba(52, 211, 153, 0.44);
-=======
-      color: #fed7aa;
-      background: rgba(251, 146, 60, 0.18);
-      border: 1px solid rgba(251, 146, 60, 0.45);
     }
 
     .badge--next {
@@ -330,7 +325,6 @@
       color: #99f6e4;
       background: rgba(20, 184, 166, 0.16);
       border: 1px solid rgba(20, 184, 166, 0.42);
->>>>>>> Stashed changes
     }
 
     .badge--backlog {
@@ -469,7 +463,7 @@
     <section class="grid" id="cards-grid" aria-live="polite"></section>
 
     <footer>
-      <span>Synced with ROADMAP.md · Includes Repeating Tasks, P0–P3 Local Complete &amp; P4–P8 Next Phases</span>
+      <span>Synced with ROADMAP.md · Includes Repeating Tasks, P0–P4.3 Local Complete &amp; P4.4 / P5–P8 Next Phases</span>
       <span>Explore interactively in 3D: <a href="../?scene=atlas">?scene=atlas →</a></span>
     </footer>
   </main>
@@ -701,22 +695,6 @@
         ],
       },
 
-<<<<<<< Updated upstream
-      // --- P4: 3D GAMES HUB & PUZZLE CONSTELLATION ---
-      {
-        id: 'p4-games-hub',
-        title: 'P4.1–P4.3: 3D Games Hub (/games) & 12-Stage Puzzle Constellation (/games/puzzles)',
-        phase: 'p4',
-        phaseLabel: 'P4 · Built Locally',
-        kind: 'scene',
-        cadence: 'P4.1–P4.3 completed locally',
-        desc: 'Clean SPA path routing (/games, /games/puzzles), live emerald Games crystal portal inside HomeCube PROJECTS + recursive Droste mirror, 3D GamesScene with continuous self-solving hypergraph preview portal & sealed Prototype 02 node, and 12-stage 4-tier 3D PuzzleHubScene backed by shared localStorage persistence.',
-        tags: ['/games', '/games/puzzles', '3D Puzzle Constellation', 'GamesScene'],
-        links: [
-          { label: 'Enter Games Hub (/games)', href: '/games' },
-          { label: 'Puzzle Constellation (/games/puzzles)', href: '/games/puzzles' },
-          { label: 'P4 Spec in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p4--3d-games-hub--hypergraph-puzzle-constellation`, external: true },
-=======
       // --- REPEATING RELEASE & MAINTENANCE TASKS ---
       {
         id: 'repeating-release-checklist',
@@ -732,18 +710,20 @@
         ],
       },
 
-      // --- P4: GAMES HUB & 3D PUZZLE CONSTELLATION ---
+      // --- P4: 3D GAMES HUB & PUZZLE CONSTELLATION ---
       {
         id: 'p4-games-hub',
-        title: 'P4.1–P4.4: Games Hub (/games), 3D Puzzle Constellation & Prototype Track',
+        title: 'P4.1–P4.3: 3D Games Hub (/games) & 12-Stage Puzzle Constellation (/games/puzzles)',
         phase: 'p4',
-        phaseLabel: 'P4 · Active Next',
-        kind: 'roadmap',
-        cadence: '1 hr/day slices · Starting now',
-        desc: 'Add clean /games path routing and a live Games portal inside HomeCube’s PROJECTS hyperedge, build a 3D Games Hub hypergraph (featuring a rotating animated Hypergraph Puzzle solve + a classified placeholder slot for Project 02), and add a dedicated 3D Puzzle Hub showing solved vs. unsolved stages.',
-        tags: ['/games', 'Games Hub 3D', 'Puzzle Constellation', 'PROJECTS Hyperedge'],
+        phaseLabel: 'P4 · Built Locally (P4.4 Private)',
+        kind: 'scene',
+        cadence: 'P4.1–P4.3 done · P4.4 private track',
+        desc: 'Clean SPA path routing (/games, /games/puzzles), live emerald Games crystal portal inside HomeCube PROJECTS + recursive Droste mirror, 3D GamesScene with continuous self-solving hypergraph preview portal & sealed Prototype 02 slot, and 12-stage 4-tier 3D PuzzleHubScene backed by shared localStorage persistence.',
+        tags: ['/games', '/games/puzzles', '3D Puzzle Constellation', 'GamesScene'],
         links: [
-          { label: 'P4 Spec in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p4--games-hub-games--3d-hypergraph-puzzle-constellation-active-next`, external: true },
+          { label: 'Enter Games Hub (/games)', href: '/games' },
+          { label: 'Puzzle Constellation (/games/puzzles)', href: '/games/puzzles' },
+          { label: 'P4 Spec in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p4--3d-games-hub--hypergraph-puzzle-constellation`, external: true },
         ],
       },
 
@@ -798,7 +778,6 @@
         tags: ['Data Structures 3D', '3D Data Cubes', 'Grammar of Graphics', 'Soundproofs'],
         links: [
           { label: 'P8 Spec in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p8--unified-3d-data-structures--mathematical-audiovisualization-suite`, external: true },
->>>>>>> Stashed changes
         ],
       },
 
@@ -854,21 +833,13 @@
     const PHASE_FILTERS = [
       { id: 'all', label: 'All Phases' },
       { id: 'shipped', label: 'Past · Shipped' },
-<<<<<<< Updated upstream
-      { id: 'p0', label: 'Present · P0' },
-      { id: 'p1', label: 'Future · P1' },
-      { id: 'p2', label: 'Future · P2' },
-      { id: 'p3', label: 'P3 · Soundtrack' },
-      { id: 'p4', label: 'P4 · Games Hub' },
-=======
       { id: 'repeating', label: 'Repeating Tasks' },
       { id: 'p0', label: 'P0 · Done' },
       { id: 'p1', label: 'P1 · Agent' },
       { id: 'p2', label: 'P2 · Atlas' },
       { id: 'p3', label: 'P3 · Audio' },
-      { id: 'p4', label: 'P4 · Games (Next)' },
+      { id: 'p4', label: 'P4 · Games Hub' },
       { id: 'next', label: 'P5–P8 · Planned' },
->>>>>>> Stashed changes
       { id: 'backlog', label: 'Creative Backlog' },
     ];
 
@@ -885,24 +856,14 @@
 
     function renderStats() {
       const shipped = ATLAS_ENTRIES.filter((e) => e.phase === 'shipped').length;
-<<<<<<< Updated upstream
-      const activeP0 = ATLAS_ENTRIES.filter((e) => e.phase === 'p0').length;
-      const futureCore = ATLAS_ENTRIES.filter((e) => ['p1', 'p2', 'p3', 'p4'].includes(e.phase)).length;
-=======
-      const doneOrActive = ATLAS_ENTRIES.filter((e) => ['p0', 'p1', 'p2', 'p3'].includes(e.phase)).length;
-      const upcomingCore = ATLAS_ENTRIES.filter((e) => ['p4', 'next'].includes(e.phase)).length;
->>>>>>> Stashed changes
+      const doneOrActive = ATLAS_ENTRIES.filter((e) => ['p0', 'p1', 'p2', 'p3', 'p4'].includes(e.phase)).length;
+      const upcomingCore = ATLAS_ENTRIES.filter((e) => ['next'].includes(e.phase)).length;
       const backlog = ATLAS_ENTRIES.filter((e) => e.phase === 'backlog').length;
 
       const items = [
         { value: `${shipped}`, label: 'Shipped Pillars' },
-<<<<<<< Updated upstream
-        { value: `${activeP0}`, label: 'Active P0 Items' },
-        { value: `${futureCore}`, label: 'Core Phases (P1–P4)' },
-=======
-        { value: `${doneOrActive}`, label: 'P0–P3 Core Tracks' },
-        { value: `${upcomingCore}`, label: 'Upcoming (P4–P8)' },
->>>>>>> Stashed changes
+        { value: `${doneOrActive}`, label: 'P0–P4 Core Tracks' },
+        { value: `${upcomingCore}`, label: 'Upcoming (P5–P8)' },
         { value: `${backlog}`, label: 'Creative Backlog' },
       ];
       statsRow.innerHTML = items

@@ -20,6 +20,8 @@ import {
 import { rankNextDestinations } from './math/navigationHypergraph.js';
 import { SpatialNavPrompts } from './ui/SpatialNavPrompts.js';
 import { CommandNavigatorHUD } from './ui/CommandNavigatorHUD.js';
+import { ambientSoundtrack } from './audio/ambientSoundtrack.js';
+import { HarmonicResonator3D } from './ui/HarmonicResonator3D.js';
 
 const SCENE_METADATA = {
   Home: {
@@ -180,6 +182,25 @@ export class SceneManager {
     this.promptsRenderPass.clearDepth = true;
     this.composer.addPass(this.promptsRenderPass);
 
+    // Toggleable Global 3D Harmonic Resonator Overlay (Ambient Soundtrack 3D orbital controls)
+    this.harmonicResonator = new HarmonicResonator3D(this.canvas, {
+      onOpen: () => {
+        this.spacetimeHUD?.setOpen(false);
+        this.aestheticPicker?.setOpen(false);
+        this.achievementsHUD?.setOpen(false);
+        this._setMoreMenuOpen(false);
+        this._syncResonatorButtonState();
+      },
+    });
+    this.resonatorRenderPass = new RenderPass(
+      this.harmonicResonator.scene,
+      this.harmonicResonator.camera
+    );
+    this.resonatorRenderPass.clear = false;
+    this.resonatorRenderPass.clearDepth = true;
+    this.resonatorRenderPass.enabled = false;
+    this.composer.addPass(this.resonatorRenderPass);
+
     // ⌘K / Ctrl+K Natural-Language & Agentic Navigator Modal
     this.commandHUD = new CommandNavigatorHUD({
       onExecuted: () => this.refreshSpatialPrompts(),
@@ -222,6 +243,8 @@ export class SceneManager {
       onOpen: () => {
         this.aestheticPicker?.setOpen(false);
         this.achievementsHUD?.setOpen(false);
+        this.harmonicResonator?.setOpen(false);
+        this._syncResonatorButtonState();
         this._setMoreMenuOpen(false);
       },
     });
@@ -229,6 +252,8 @@ export class SceneManager {
       onOpen: () => {
         this.spacetimeHUD?.setOpen(false);
         this.achievementsHUD?.setOpen(false);
+        this.harmonicResonator?.setOpen(false);
+        this._syncResonatorButtonState();
         this._setMoreMenuOpen(false);
       },
     });
@@ -236,10 +261,19 @@ export class SceneManager {
       onOpen: () => {
         this.spacetimeHUD?.setOpen(false);
         this.aestheticPicker?.setOpen(false);
+        this.harmonicResonator?.setOpen(false);
+        this._syncResonatorButtonState();
         this._setMoreMenuOpen(false);
       },
     });
     this.aestheticEngine._applyBloomPreset();
+    ambientSoundtrack.setAesthetic(this.aestheticEngine.currentId);
+    this.harmonicResonator.setAesthetic(this.aestheticEngine.currentId);
+    this._unsubAestheticAudio = this.aestheticEngine.subscribe((aesthetic) => {
+      const id = aesthetic?.id || this.aestheticEngine.currentId;
+      ambientSoundtrack.setAesthetic(id);
+      this.harmonicResonator?.setAesthetic(id);
+    });
 
     this.clock = new THREE.Clock();
     this.activeScene = null;
@@ -252,6 +286,7 @@ export class SceneManager {
     this.descriptionEl = document.getElementById('ui-description');
 
     this._initAudioToggle();
+    this._initMusicControls();
     this._initHomeButton();
     this._initCommandNavButton();
     this._initAtlasButton();
@@ -266,7 +301,10 @@ export class SceneManager {
     window.addEventListener('resize', this.onWindowResize.bind(this));
     window.addEventListener('click', this.onClick.bind(this));
     window.addEventListener('keydown', this.onKeyDown.bind(this));
-    window.addEventListener('pointerdown', () => audioEngine.unlock(), {
+    window.addEventListener('pointerdown', () => {
+      audioEngine.unlock();
+      ambientSoundtrack.onUserGestureUnlock();
+    }, {
       once: true,
       passive: true,
     });
@@ -312,6 +350,11 @@ export class SceneManager {
       limit: 3,
     });
     this.spatialPrompts.setDestinations(ranked);
+    ambientSoundtrack.setSceneContext({
+      sceneName,
+      snapshot: currentSnap,
+      hypergraph: currentHypergraph,
+    });
   }
 
   setHomeScene(homeScene) {
@@ -341,10 +384,13 @@ export class SceneManager {
     this.atlasBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       audioEngine.unlock();
+    ambientSoundtrack.onUserGestureUnlock();
       this._setMoreMenuOpen(false);
       this.spacetimeHUD?.setOpen(false);
       this.aestheticPicker?.setOpen(false);
       this.achievementsHUD?.setOpen(false);
+      this.harmonicResonator?.setOpen(false);
+      this._syncResonatorButtonState();
       this.openAtlasScene();
     });
   }
@@ -355,6 +401,7 @@ export class SceneManager {
     this.homeBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       audioEngine.unlock();
+    ambientSoundtrack.onUserGestureUnlock();
       this._setMoreMenuOpen(false);
       this.goHome();
     });
@@ -366,10 +413,13 @@ export class SceneManager {
     this.commandNavBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       audioEngine.unlock();
+    ambientSoundtrack.onUserGestureUnlock();
       this._setMoreMenuOpen(false);
       this.spacetimeHUD?.setOpen(false);
       this.aestheticPicker?.setOpen(false);
       this.achievementsHUD?.setOpen(false);
+      this.harmonicResonator?.setOpen(false);
+      this._syncResonatorButtonState();
       this.commandHUD?.toggle();
     });
   }
@@ -383,11 +433,14 @@ export class SceneManager {
     this.moreMenuBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       audioEngine.unlock();
+    ambientSoundtrack.onUserGestureUnlock();
       const next = !this._moreMenuOpen;
       if (next) {
         this.spacetimeHUD?.setOpen(false);
         this.aestheticPicker?.setOpen(false);
         this.achievementsHUD?.setOpen(false);
+        this.harmonicResonator?.setOpen(false);
+        this._syncResonatorButtonState();
       }
       this._setMoreMenuOpen(next);
     });
@@ -460,6 +513,77 @@ export class SceneManager {
     toggleBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       audioEngine.toggleMute();
+    });
+  }
+
+  openHarmonicResonator(forceState = null) {
+    if (!this.harmonicResonator) return;
+    if (typeof forceState === 'boolean') {
+      this.harmonicResonator.setOpen(forceState);
+    } else {
+      this.harmonicResonator.toggle();
+    }
+    this._syncResonatorButtonState();
+  }
+
+  _syncResonatorButtonState() {
+    const open = Boolean(this.harmonicResonator?.isOpen);
+    if (this.resonatorRenderPass) {
+      this.resonatorRenderPass.enabled = open;
+    }
+    if (!this.resonatorBtn) return;
+    this.resonatorBtn.setAttribute('aria-pressed', String(open));
+  }
+
+  _initMusicControls() {
+    const pillEl = document.getElementById('music-pill');
+    const toggleBtn = document.getElementById('music-toggle');
+    const labelEl = document.getElementById('music-toggle-label');
+    this.resonatorBtn = document.getElementById('resonator-toggle');
+    if (!pillEl || !toggleBtn) return;
+
+    const syncUI = (snap) => {
+      const enabled = Boolean(snap?.enabled);
+      const muted = Boolean(snap?.muted);
+      const ducked = Boolean(enabled && !muted && snap?.harmonicLocked);
+      const activeSound = Boolean(enabled && !muted);
+      const chord = snap?.harmony?.chordLabel || 'Music';
+
+      pillEl.classList.toggle('is-playing', activeSound);
+      pillEl.classList.toggle('is-ducked', ducked);
+      pillEl.classList.toggle('is-muted-override', Boolean(enabled && muted));
+
+      toggleBtn.setAttribute('aria-pressed', String(enabled));
+      if (enabled && muted) {
+        toggleBtn.dataset.tooltip = 'Music Armed (Global Mute On) [Shift+M]';
+        if (labelEl) labelEl.textContent = 'Muted';
+      } else if (ducked) {
+        toggleBtn.dataset.tooltip = `Ambient Locked · ${chord} (-11 dB) [Shift+M]`;
+        if (labelEl) labelEl.textContent = chord.split(' ')[0];
+      } else if (enabled) {
+        toggleBtn.dataset.tooltip = `Ambient On · ${snap?.harmony?.primaryTrailName || ''} (${chord}) [Shift+M]`;
+        if (labelEl) labelEl.textContent = chord;
+      } else {
+        toggleBtn.dataset.tooltip = 'Ambient Music Off [Shift+M]';
+        if (labelEl) labelEl.textContent = 'Music';
+      }
+      this._syncResonatorButtonState();
+    };
+
+    syncUI(ambientSoundtrack.getState());
+    ambientSoundtrack.subscribe(syncUI);
+
+    toggleBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      ambientSoundtrack.toggle({ fromGesture: true });
+    });
+
+    this.resonatorBtn?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      audioEngine.unlock();
+      ambientSoundtrack.onUserGestureUnlock();
+      this._setMoreMenuOpen(false);
+      this.openHarmonicResonator();
     });
   }
 
@@ -664,6 +788,7 @@ export class SceneManager {
     this.composer.setSize(width, height);
     this.navDock.resize(width, height);
     this.spatialPrompts?.resize(width, height);
+    this.harmonicResonator?.resize(width, height);
 
     if (this.activeScene && typeof this.activeScene.resize === 'function') {
       this.activeScene.resize(width, height);
@@ -676,7 +801,8 @@ export class SceneManager {
     // Ignore clicks on interactive HTML overlays (HUD buttons, nav links, inputs)
     if (event && event.target !== this.canvas) return;
 
-    // Suppress click if pointer gesture was a camera Orbit / Pan / Fly drag
+    // Suppress click if pointer gesture was a camera Orbit / Pan / Fly drag or 3D Resonator ring drag
+    if (this.harmonicResonator?.consumeClickSuppression()) return;
     if (this.spacetime.consumeDragClickSuppression()) return;
 
     // Refresh NDC & raycaster from click coordinates so touch taps (without mousemove) hit accurately
@@ -686,6 +812,7 @@ export class SceneManager {
     }
 
     audioEngine.unlock();
+    ambientSoundtrack.onUserGestureUnlock();
 
     // Persistent 3D Back / History / Forward dock has top click priority
     if (this.navDock.handleClick(this.mouse)) {
@@ -739,17 +866,38 @@ export class SceneManager {
       return;
     }
 
+    if (event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'm') {
+      event.preventDefault();
+      ambientSoundtrack.toggle({ fromGesture: true });
+      return;
+    }
+
+    if (!event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'm') {
+      event.preventDefault();
+      audioEngine.unlock();
+      ambientSoundtrack.onUserGestureUnlock();
+      this.openHarmonicResonator();
+      return;
+    }
+
     if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
       this.spacetimeHUD?.setOpen(false);
       this.aestheticPicker?.setOpen(false);
       this.achievementsHUD?.setOpen(false);
+      this.harmonicResonator?.setOpen(false);
+      this._syncResonatorButtonState();
       this._setMoreMenuOpen(false);
       this.openAtlasScene();
       return;
     }
 
     if (event.key !== 'Escape') return;
+
+    if (this.harmonicResonator?.isOpen) {
+      this.openHarmonicResonator(false);
+      return;
+    }
 
     if (this._moreMenuOpen) {
       this._setMoreMenuOpen(false);
@@ -796,6 +944,7 @@ export class SceneManager {
       const isTransitioning = Boolean(this.activeScene._isTransitioning);
       const navHovered = this.navDock.update(rawDeltaTime, this.mouse, !isTransitioning);
       this.spatialPrompts?.update(rawDeltaTime, simElapsedTime);
+      const resonatorHovered = this.harmonicResonator?.update(rawDeltaTime, simElapsedTime, this.mouse);
 
       if (this.activeScene.camera) {
         this.raycaster.setFromCamera(this.mouse, this.activeScene.camera);
@@ -806,7 +955,7 @@ export class SceneManager {
         simElapsedTime,
         simDeltaTime,
         this.renderer,
-        navHovered ? null : this.raycaster,
+        navHovered || resonatorHovered ? null : this.raycaster,
         true
       );
 
@@ -815,11 +964,11 @@ export class SceneManager {
         this.aestheticEngine.syncDynamicMeshes(this.activeScene.scene);
       }
 
-      if (navHovered && !isTransitioning) {
+      if ((navHovered || resonatorHovered) && !isTransitioning) {
         document.body.style.cursor = 'pointer';
       }
 
-      // 2. Render active scene + persistent 3D Nav Dock exclusively through EffectComposer
+      // 2. Render active scene + persistent 3D overlays exclusively through EffectComposer
       this.composer.render();
     }
   }

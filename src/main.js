@@ -125,6 +125,7 @@ bindSnapshotSync(propertyGalleryScene);
 
 soundProofScene.hypergraphScene = hypergraphScene;
 soundProofScene.onNavigate = navigate;
+soundProofScene.onOpenResonator = () => sceneManager.openHarmonicResonator();
 
 opsScene.hypergraphScene = hypergraphScene;
 opsScene.soundProofScene = soundProofScene;

@@ -1,0 +1,717 @@
+/* ==========================================================================
+   Global Hypergraph-Aligned Ambient Soundtrack Chrome & 3D Harmonic Resonator
+   Compatible across all 8 aesthetics (including Drafting Light & Risograph)
+   ========================================================================== */
+
+/* Top-Right Music Pill (sits directly beside global Mute toggle) */
+.hud-music-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(10, 16, 30, 0.64);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #cbd5e1;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.hud-music-pill.is-playing {
+  border-color: rgba(56, 189, 248, 0.58);
+  background: rgba(14, 28, 52, 0.8);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.2);
+}
+
+.hud-music-pill.is-ducked {
+  border-color: rgba(192, 132, 252, 0.62);
+  box-shadow: 0 0 16px rgba(192, 132, 252, 0.2);
+}
+
+.hud-music-pill.is-muted-override {
+  opacity: 0.72;
+}
+
+.hud-music-pill__toggle,
+.hud-music-pill__dial {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.hud-music-pill__toggle {
+  gap: 0.36rem;
+  padding: 0 0.58rem 0 0.62rem;
+  border-radius: 9px 0 0 9px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.hud-music-pill__dial {
+  width: 30px;
+  padding: 0;
+  border-left: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 0 9px 9px 0;
+  color: #94a3b8;
+}
+
+.hud-music-pill__toggle:hover,
+.hud-music-pill__toggle:focus-visible,
+.hud-music-pill__dial:hover,
+.hud-music-pill__dial:focus-visible {
+  color: #f8fafc;
+  background: rgba(56, 189, 248, 0.14);
+  outline: none;
+}
+
+.hud-music-pill__dial[aria-pressed='true'] {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.2);
+}
+
+/* Hover tooltips matching .hud-icon-btn[data-tooltip] */
+.hud-music-pill__toggle[data-tooltip]::after,
+.hud-music-pill__dial[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  padding: 0.28rem 0.55rem;
+  border-radius: 6px;
+  background: rgba(9, 15, 29, 0.94);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  z-index: 60;
+}
+
+.hud-music-pill__toggle:hover::after,
+.hud-music-pill__toggle:focus-visible::after,
+.hud-music-pill__dial:hover::after,
+.hud-music-pill__dial:focus-visible::after {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Mini animated equalizer bars inside Music Pill */
+.hud-music-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  width: 12px;
+}
+
+.hud-music-bars span {
+  display: block;
+  width: 2.5px;
+  border-radius: 2px;
+  background: currentColor;
+  height: 4px;
+  opacity: 0.65;
+  transition: height 0.2s ease, opacity 0.2s ease;
+}
+
+.hud-music-bars span:nth-child(2) {
+  height: 7px;
+}
+
+.hud-music-bars span:nth-child(3) {
+  height: 5px;
+}
+
+.hud-music-pill.is-playing .hud-music-bars span {
+  opacity: 1;
+  color: #38bdf8;
+  animation: hudMusicEq 1.25s ease-in-out infinite alternate;
+}
+
+.hud-music-pill.is-playing .hud-music-bars span:nth-child(2) {
+  animation-delay: -0.45s;
+}
+
+.hud-music-pill.is-playing .hud-music-bars span:nth-child(3) {
+  animation-delay: -0.82s;
+}
+
+.hud-music-pill.is-ducked .hud-music-bars span {
+  color: #c084fc;
+  animation-duration: 2.1s;
+}
+
+@keyframes hudMusicEq {
+  0% {
+    height: 3px;
+  }
+  50% {
+    height: 11px;
+  }
+  100% {
+    height: 5px;
+  }
+}
+
+.hud-music-pill__label {
+  max-width: 78px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   3D Harmonic Resonator Readout & Precision Controls Card
+   ========================================================================== */
+.resonator-drawer {
+  position: fixed;
+  right: 1.75rem;
+  top: clamp(19.5rem, 45vh, 25.5rem);
+  z-index: 39;
+  width: min(312px, calc(100vw - 2rem));
+  max-height: calc(100vh - 21rem);
+  overflow-y: auto;
+  padding: 0.82rem 0.9rem 0.88rem;
+  border-radius: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  background: rgba(7, 12, 26, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  display: flex;
+  flex-direction: column;
+  gap: 0.56rem;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.resonator-drawer[hidden] {
+  display: none !important;
+}
+
+.resonator-drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.resonator-drawer__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #38bdf8;
+}
+
+.resonator-drawer__close {
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  border-radius: 7px;
+  padding: 0.16rem 0.46rem;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.resonator-drawer__close:hover {
+  border-color: rgba(56, 189, 248, 0.72);
+  color: #f8fafc;
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.resonator-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.resonator-power-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.36rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.resonator-power-btn:hover {
+  border-color: rgba(56, 189, 248, 0.78);
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.resonator-power-btn.is-on {
+  border-color: rgba(56, 189, 248, 0.88);
+  background: rgba(56, 189, 248, 0.22);
+  color: #f8fafc;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.24);
+}
+
+.resonator-power-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #64748b;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.resonator-power-btn.is-on .resonator-power-dot {
+  background: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
+}
+
+.resonator-badge {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.46rem;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  color: #94a3b8;
+}
+
+.resonator-badge.is-locked {
+  border-color: rgba(192, 132, 252, 0.68);
+  background: rgba(192, 132, 252, 0.16);
+  color: #e9d5ff;
+}
+
+.resonator-badge.is-muted {
+  border-color: rgba(251, 113, 133, 0.55);
+  background: rgba(251, 113, 133, 0.12);
+  color: #fda4af;
+}
+
+.resonator-harmony-card {
+  padding: 0.52rem 0.64rem;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(255, 255, 255, 0.032);
+  display: flex;
+  flex-direction: column;
+  gap: 0.34rem;
+}
+
+.resonator-harmony-card__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.resonator-chord {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.resonator-timbre {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: #94a3b8;
+}
+
+.resonator-trails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+}
+
+.resonator-trail-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.14rem 0.42rem;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  color: #cbd5e1;
+}
+
+.resonator-trail-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.resonator-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 0.44rem;
+}
+
+.resonator-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.resonator-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: #94a3b8;
+}
+
+.resonator-slider-head strong {
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.resonator-slider-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+}
+
+.resonator-ring-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.resonator-range {
+  width: 100%;
+  accent-color: #38bdf8;
+  cursor: pointer;
+  touch-action: none;
+  margin: 0;
+}
+
+.resonator-range--warmth {
+  accent-color: #fbbf24;
+}
+
+.resonator-range--density {
+  accent-color: #c084fc;
+}
+
+.resonator-drawer__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.22rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.resonator-hint {
+  font-family: var(--font-mono);
+  font-size: 0.57rem;
+  color: #7c93ad;
+}
+
+.resonator-reset-btn {
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: transparent;
+  color: #94a3b8;
+  border-radius: 6px;
+  padding: 0.16rem 0.44rem;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.resonator-reset-btn:hover {
+  color: #f8fafc;
+  border-color: rgba(56, 189, 248, 0.65);
+}
+
+/* Floating 3D-projected bead label while hovering/dragging a 3D orbital ring */
+.resonator-3d-tag {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 41;
+  pointer-events: none;
+  padding: 0.22rem 0.52rem;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  background: rgba(6, 11, 24, 0.9);
+  color: #f1f5f9;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.12s ease;
+}
+
+/* SoundProofScene compact embedded 3D Ambient Companion Orb label */
+.sp-ambient-label {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 28;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.52rem;
+  border-radius: 999px;
+  border: 1px solid rgba(192, 132, 252, 0.45);
+  background: rgba(8, 13, 28, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+}
+
+.sp-ambient-label:hover,
+.sp-ambient-label.is-hovered {
+  border-color: rgba(56, 189, 248, 0.85);
+  background: rgba(14, 28, 54, 0.92);
+  color: #ffffff;
+}
+
+.sp-ambient-label.is-on {
+  border-color: rgba(56, 189, 248, 0.72);
+}
+
+.sp-ambient-label.is-locked {
+  border-color: rgba(192, 132, 252, 0.85);
+}
+
+.sp-ambient-label__tune {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 0.14rem;
+  padding: 0.05rem 0.28rem;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font-size: 0.6rem;
+  cursor: pointer;
+}
+
+.sp-ambient-label__tune:hover {
+  border-color: rgba(56, 189, 248, 0.9);
+  background: rgba(56, 189, 248, 0.22);
+}
+
+@media (max-width: 720px) {
+  .resonator-drawer {
+    top: auto;
+    bottom: 5.5rem;
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-height: 46vh;
+  }
+
+  .hud-music-pill {
+    height: 36px;
+  }
+
+  .hud-music-pill__label {
+    max-width: 64px;
+  }
+}
+
+/* ==========================================================================
+   8-Aesthetic Overrides for Music Pill, 3D Resonator & SoundProof Companion
+   ========================================================================== */
+:root[data-aesthetic='neon-mesh'] .hud-music-pill,
+:root[data-aesthetic='neon-mesh'] .resonator-drawer,
+:root[data-aesthetic='neon-mesh'] .resonator-3d-tag,
+:root[data-aesthetic='neon-mesh'] .sp-ambient-label {
+  background: rgba(2, 6, 14, 0.88);
+  border-color: rgba(0, 245, 255, 0.46);
+  box-shadow: 0 0 22px rgba(0, 245, 255, 0.14);
+}
+
+:root[data-aesthetic='synthwave'] .hud-music-pill,
+:root[data-aesthetic='synthwave'] .resonator-drawer,
+:root[data-aesthetic='synthwave'] .resonator-3d-tag,
+:root[data-aesthetic='synthwave'] .sp-ambient-label {
+  background: rgba(18, 8, 42, 0.88);
+  border-color: rgba(255, 46, 151, 0.5);
+  box-shadow: 0 0 22px rgba(255, 46, 151, 0.16);
+}
+
+:root[data-aesthetic='bioluminescent'] .hud-music-pill,
+:root[data-aesthetic='bioluminescent'] .resonator-drawer,
+:root[data-aesthetic='bioluminescent'] .resonator-3d-tag,
+:root[data-aesthetic='bioluminescent'] .sp-ambient-label {
+  background: rgba(3, 18, 24, 0.88);
+  border-color: rgba(0, 245, 160, 0.45);
+}
+
+:root[data-aesthetic='blueprint'] .hud-music-pill,
+:root[data-aesthetic='blueprint'] .resonator-drawer,
+:root[data-aesthetic='blueprint'] .resonator-3d-tag,
+:root[data-aesthetic='blueprint'] .sp-ambient-label {
+  background: rgba(10, 37, 64, 0.9);
+  border-color: rgba(234, 246, 255, 0.48);
+  color: #eaf6ff;
+}
+
+:root[data-aesthetic='monochrome-noir'] .hud-music-pill,
+:root[data-aesthetic='monochrome-noir'] .resonator-drawer,
+:root[data-aesthetic='monochrome-noir'] .resonator-3d-tag,
+:root[data-aesthetic='monochrome-noir'] .sp-ambient-label {
+  background: rgba(10, 11, 14, 0.9);
+  border-color: rgba(228, 228, 231, 0.34);
+  color: #f4f4f5;
+}
+
+/* Light themes: Drafting Light (atelier-light) & Risograph / E-Ink (risograph) */
+:root[data-aesthetic='atelier-light'] .hud-music-pill,
+:root[data-aesthetic='atelier-light'] .resonator-drawer,
+:root[data-aesthetic='atelier-light'] .resonator-3d-tag,
+:root[data-aesthetic='atelier-light'] .sp-ambient-label {
+  background: rgba(248, 245, 238, 0.92);
+  border-color: rgba(30, 41, 59, 0.24);
+  color: #0f172a;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+}
+
+:root[data-aesthetic='atelier-light'] .hud-music-pill.is-playing {
+  border-color: rgba(2, 132, 199, 0.72);
+  background: rgba(224, 242, 254, 0.92);
+}
+
+:root[data-aesthetic='atelier-light'] .hud-music-pill__dial,
+:root[data-aesthetic='atelier-light'] .resonator-timbre,
+:root[data-aesthetic='atelier-light'] .resonator-slider-head,
+:root[data-aesthetic='atelier-light'] .resonator-hint {
+  color: #475569;
+}
+
+:root[data-aesthetic='atelier-light'] .hud-music-pill__toggle:hover,
+:root[data-aesthetic='atelier-light'] .hud-music-pill__dial:hover {
+  color: #0284c7;
+  background: rgba(2, 132, 199, 0.1);
+}
+
+:root[data-aesthetic='atelier-light'] .resonator-chord,
+:root[data-aesthetic='atelier-light'] .resonator-slider-head strong,
+:root[data-aesthetic='atelier-light'] .resonator-power-btn,
+:root[data-aesthetic='atelier-light'] .resonator-drawer__close,
+:root[data-aesthetic='atelier-light'] .resonator-trail-chip {
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .resonator-harmony-card {
+  background: rgba(15, 23, 42, 0.045);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+:root[data-aesthetic='atelier-light'] .resonator-drawer__eyebrow {
+  color: #0284c7;
+}
+
+:root[data-aesthetic='atelier-light'] .resonator-badge.is-locked {
+  color: #6d28d9;
+  background: rgba(124, 58, 237, 0.12);
+  border-color: rgba(124, 58, 237, 0.45);
+}
+
+:root[data-aesthetic='atelier-light'] .hud-music-bars span {
+  color: #0284c7;
+}
+
+:root[data-aesthetic='risograph'] .hud-music-pill,
+:root[data-aesthetic='risograph'] .resonator-drawer,
+:root[data-aesthetic='risograph'] .resonator-3d-tag,
+:root[data-aesthetic='risograph'] .sp-ambient-label {
+  background: rgba(245, 241, 230, 0.96);
+  border-color: rgba(29, 53, 87, 0.45);
+  color: #1d3557;
+  box-shadow: 3px 3px 0 rgba(29, 53, 87, 0.22);
+}
+
+:root[data-aesthetic='risograph'] .hud-music-pill.is-playing {
+  border-color: #e63946;
+  background: rgba(245, 241, 230, 0.98);
+}
+
+:root[data-aesthetic='risograph'] .hud-music-pill.is-playing .hud-music-bars span {
+  color: #e63946;
+}
+
+:root[data-aesthetic='risograph'] .hud-music-pill__dial,
+:root[data-aesthetic='risograph'] .resonator-timbre,
+:root[data-aesthetic='risograph'] .resonator-slider-head,
+:root[data-aesthetic='risograph'] .resonator-hint {
+  color: #3b5375;
+}
+
+:root[data-aesthetic='risograph'] .resonator-chord,
+:root[data-aesthetic='risograph'] .resonator-slider-head strong,
+:root[data-aesthetic='risograph'] .resonator-power-btn,
+:root[data-aesthetic='risograph'] .resonator-drawer__close,
+:root[data-aesthetic='risograph'] .resonator-trail-chip {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .resonator-harmony-card {
+  background: rgba(29, 53, 87, 0.06);
+  border-color: rgba(29, 53, 87, 0.25);
+}
+
+:root[data-aesthetic='risograph'] .resonator-drawer__eyebrow {
+  color: #e63946;
+}
+
+:root[data-aesthetic='risograph'] .resonator-badge.is-locked {
+  color: #1d3557;
+  background: rgba(230, 57, 70, 0.14);
+  border-color: rgba(230, 57, 70, 0.55);
+}

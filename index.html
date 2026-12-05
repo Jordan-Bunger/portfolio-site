@@ -156,6 +156,36 @@
             <span id="achievements-pip" class="hud-icon-btn__pip" hidden>0</span>
           </button>
 
+          <div id="music-pill" class="hud-music-pill" role="group" aria-label="Ambient soundtrack controls">
+            <button
+              id="music-toggle"
+              type="button"
+              class="hud-music-pill__toggle"
+              aria-label="Toggle ambient soundtrack"
+              aria-pressed="false"
+              data-tooltip="Ambient Music Off [Shift+M]"
+            >
+              <span class="hud-music-bars" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </span>
+              <span id="music-toggle-label" class="hud-music-pill__label">Music</span>
+            </button>
+            <button
+              id="resonator-toggle"
+              type="button"
+              class="hud-music-pill__dial"
+              aria-label="Open 3D Harmonic Resonator controls"
+              aria-pressed="false"
+              data-tooltip="3D Resonator [M]"
+            >
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="8.5" />
+                <circle cx="12" cy="12" r="4.5" />
+                <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+          </div>
+
           <button
             id="audio-toggle"
             type="button"

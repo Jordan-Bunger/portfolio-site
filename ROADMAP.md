@@ -116,14 +116,14 @@ Turn `ROADMAP.md`, `/docs/`, and the site's growing systems topology into a navi
 ### P3 — Global Hypergraph-Aligned Ambient Soundtrack
 Introduce an opt-in, harmonically cohesive global soundscape that reacts to your position in the navigation hypergraph without ever competing with foreground mathematical audio.
 
-- [ ] **P3.1 — Independent Procedural Ambient Engine** *(1 hr)*
-  - Build `src/services/ambientSoundtrack.js` sharing [`audioEngine.js`](src/services/audioEngine.js)'s gesture-unlocked `AudioContext`, controlled by its own persisted **Soundtrack toggle** strictly independent from the global SFX/Master Mute toggle (while still honoring Master Mute as a hard ceiling).
-- [ ] **P3.2 — Scene-Adaptive Harmony Mapped to `NAV_HYPEREDGES`** *(1 hr)*
-  - Derive gentle pad voicings and harmonic drift from each scene's membership in [`NAV_HYPEREDGES`](src/math/navigationHypergraph.js) (e.g., Duality Trail, Extremal Counterexamples, Data & Systems Architecture, Higher-Order Topology), crossfading smoothly on scene transitions.
-- [ ] **P3.3 — Smart Auto-Ducking Around Workbench Audio** *(1 hr)*
-  - Subscribe to [`hypergraphAudio.js`](src/audio/hypergraphAudio.js) playback state (`subscribeState`) so the ambient soundtrack ducks smoothly whenever the Hypergraph Synthesizer, Random Mode, or Acoustic Loom plays—complementing rather than overpowering foreground notes.
-- [ ] **P3.4 — Interactive 3D Soundtrack Controls** *(1 hr)*
-  - Surface lightweight interactive 3D/HUD controls (independent toggle, intensity/brightness, harmonic trail indicator) integrated cleanly into global chrome and/or the persistent 3D dock.
+- [x] **P3.1 — Independent Procedural Ambient Engine** *(completed locally)*
+  - Built [`src/audio/ambientSoundtrack.js`](src/audio/ambientSoundtrack.js) sharing [`audioEngine.js`](src/services/audioEngine.js)'s gesture-unlocked `AudioContext` (5-voice detuned analog pad, sub-harmonic drone, LFO-modulated warmth lowpass, algorithmic stereo shimmer delay, and sparse glassy motifs with zero external audio files), persisted via an independent **Music toggle pill** separate from global SFX Mute (turning Music On auto-unmutes global Mute in 1 click while global Mute remains the master kill-switch).
+- [x] **P3.2 — Scene-Adaptive Harmony Mapped to `NAV_HYPEREDGES`** *(completed locally)*
+  - Built pure-JS [`src/math/ambientHarmony.js`](src/math/ambientHarmony.js) deriving tonal centers, pad voicings, motif scales, and aesthetic timbre tints across all 8 aesthetics from inverse-cardinality [`NAV_HYPEREDGES`](src/math/navigationHypergraph.js) membership and active hypergraph properties, crossfading smoothly on every scene transition (verified in [`tests/ambientSoundtrack.test.js`](tests/ambientSoundtrack.test.js)).
+- [x] **P3.3 — Smart Auto-Ducking Around Workbench Audio** *(completed locally)*
+  - Subscribed [`ambientSoundtrack.js`](src/audio/ambientSoundtrack.js) to [`hypergraphAudio.js`](src/audio/hypergraphAudio.js) (`subscribeState` & `subscribeParams`) so the ambient bed automatically ducks ~72% (`-11 dB`), pauses generative motifs, and locks its sustaining chord voicing to the active `rootFreq` and `scaleType` whenever Encyclopedia, Random Mode, Lissajous, or Acoustic Loom plays.
+- [x] **P3.4 — Interactive 3D Soundtrack Controls** *(completed locally)*
+  - Built the toggleable global **3D Harmonic Resonator** ([`src/ui/HarmonicResonator3D.js`](src/ui/HarmonicResonator3D.js), `[M]` shortcut, dedicated `SceneManager` `RenderPass` with draggable 3D orbital rings for Volume / Warmth / Density & clickable crystal core), top-right Music toggle pill next to Mute across all 8 aesthetics, and a compact embedded 3D Ambient Companion Orb inside [`SoundProofScene.js`](src/scenes/SoundProofScene.js).
 
 ---
 

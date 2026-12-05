@@ -17,6 +17,7 @@ import { createHypergraphRecord, getDefaultHypergraph } from '../math/hypergraph
 import { getEdgeColorHex } from '../math/hypergraphLayout3D.js';
 import { buildHypergraphModel } from './components/HypergraphMeshBuilder.js';
 import { hypergraphAudio } from '../audio/hypergraphAudio.js';
+import { ambientSoundtrack } from '../audio/ambientSoundtrack.js';
 import { audioEngine, NOTE_FREQUENCIES } from '../services/audioEngine.js';
 import { hypergraphBookmarks } from '../services/hypergraphBookmarks.js';
 import { achievements } from '../services/achievements.js';
@@ -33,6 +34,7 @@ export class SoundProofScene {
     this.parentScene = null;
     this.hypergraphScene = null;
     this.onNavigate = null;
+    this.onOpenResonator = null;
 
     this.viewportWidth = Math.max(width || window.innerWidth, 1);
     this.viewportHeight = Math.max(height || window.innerHeight, 1);
@@ -77,6 +79,7 @@ export class SoundProofScene {
     this._activeSplines = [];
 
     this._buildReturnPortal();
+    this._buildAmbientCompanionOrb();
 
     // Animated 3D Quasicrystal Favorite toggle
     this.favoriteCrystal = new FavoriteQuasicrystal(this.scene, {
@@ -199,6 +202,93 @@ export class SoundProofScene {
 
     this._portalHovered = false;
     this._portalHoverBlend = 0;
+  }
+
+  _buildAmbientCompanionOrb() {
+    this.ambientOrbGroup = new THREE.Group();
+    this.ambientOrbGroup.position.set(-3.8, 0, 0.25);
+
+    const coreGeo = new THREE.IcosahedronGeometry(0.24, 1);
+    this.ambientOrbCoreMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 0.45,
+      roughness: 0.25,
+      metalness: 0.2,
+      transparent: true,
+      opacity: 0.85,
+    });
+    this.ambientOrbCore = new THREE.Mesh(coreGeo, this.ambientOrbCoreMat);
+    this.ambientOrbGroup.add(this.ambientOrbCore);
+
+    const ringAGeo = new THREE.TorusGeometry(0.36, 0.012, 10, 48);
+    this.ambientOrbRingAMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.72,
+      toneMapped: false,
+    });
+    this.ambientOrbRingA = new THREE.Mesh(ringAGeo, this.ambientOrbRingAMat);
+    this.ambientOrbRingA.rotation.x = 0.65;
+    this.ambientOrbGroup.add(this.ambientOrbRingA);
+
+    const ringBGeo = new THREE.TorusGeometry(0.45, 0.01, 10, 48);
+    this.ambientOrbRingBMat = new THREE.MeshBasicMaterial({
+      color: 0xc084fc,
+      transparent: true,
+      opacity: 0.55,
+      toneMapped: false,
+    });
+    this.ambientOrbRingB = new THREE.Mesh(ringBGeo, this.ambientOrbRingBMat);
+    this.ambientOrbRingB.rotation.set(-0.55, 0.6, 0);
+    this.ambientOrbGroup.add(this.ambientOrbRingB);
+
+    const hit = new THREE.Mesh(
+      new THREE.SphereGeometry(0.56, 12, 12),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    this.ambientOrbHitTarget = hit;
+    this.ambientOrbGroup.add(hit);
+
+    this.ambientOrbGroup.visible = false;
+    this.scene.add(this.ambientOrbGroup);
+
+    this.ambientOrbLabelEl = document.createElement('div');
+    this.ambientOrbLabelEl.className = 'sp-ambient-label';
+    this.ambientOrbLabelEl.hidden = true;
+    this.ambientOrbLabelEl.innerHTML = `
+      <span data-sp-ambient-text>♪ AMBIENT OFF</span>
+      <button type="button" class="sp-ambient-label__tune" data-action="open-resonator" title="Open 3D Harmonic Resonator [M]">⚙</button>
+    `;
+    this.ambientOrbLabelEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.ambientOrbLabelEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      audioEngine.unlock();
+      if (e.target.closest('[data-action="open-resonator"]')) {
+        this.onOpenResonator?.();
+        return;
+      }
+      ambientSoundtrack.toggle({ fromGesture: true });
+    });
+    document.body.appendChild(this.ambientOrbLabelEl);
+
+    this._ambientOrbHovered = false;
+    this._ambientOrbHoverBlend = 0;
+
+    const syncOrbLabel = (snap) => {
+      const txt = this.ambientOrbLabelEl?.querySelector('[data-sp-ambient-text]');
+      const active = Boolean(snap?.enabled && !snap?.muted);
+      const locked = Boolean(active && snap?.harmonicLocked);
+      this.ambientOrbLabelEl?.classList.toggle('is-on', active);
+      this.ambientOrbLabelEl?.classList.toggle('is-locked', locked);
+      if (txt) {
+        if (locked) txt.textContent = '♪ AMBIENT · LOCKED';
+        else if (active) txt.textContent = '♪ AMBIENT ON';
+        else txt.textContent = '♪ AMBIENT OFF';
+      }
+    };
+    syncOrbLabel(ambientSoundtrack.getState());
+    this._unsubAmbient = ambientSoundtrack.subscribe(syncOrbLabel);
   }
 
   _getActiveMatrix() {
@@ -660,8 +750,9 @@ export class SoundProofScene {
     this.miniEulerRig.position.set(isNarrow ? 1.85 : 2.25, 0.15, 0.15);
 
     const leftX = -worldHalfW * 0.78;
-    this.portalGroup.position.set(leftX, -worldHalfH * 0.36, 0.25);
-    this.favoriteCrystal.group.position.set(leftX, worldHalfH * 0.36, 0.25);
+    this.portalGroup.position.set(leftX, -worldHalfH * 0.42, 0.25);
+    this.ambientOrbGroup.position.set(leftX, 0, 0.25);
+    this.favoriteCrystal.group.position.set(leftX, worldHalfH * 0.42, 0.25);
   }
 
   onEnter() {
@@ -679,6 +770,8 @@ export class SoundProofScene {
 
     this.portalGroup.visible = true;
     this.portalLabelEl.hidden = false;
+    this.ambientOrbGroup.visible = true;
+    this.ambientOrbLabelEl.hidden = false;
     this.favoriteCrystal.setFavorited(hypergraphBookmarks.isFavorited(this.currentHypergraph));
     this.favoriteCrystal.show(this.camera);
 
@@ -712,6 +805,7 @@ export class SoundProofScene {
 
     this.updateResponsiveFraming();
     this._updatePortalLabel();
+    this._updateAmbientOrbLabel();
   }
 
   onExit() {
@@ -730,6 +824,8 @@ export class SoundProofScene {
     this.favoriteCrystal.hide();
     this.portalGroup.visible = false;
     this.portalLabelEl.hidden = true;
+    this.ambientOrbGroup.visible = false;
+    this.ambientOrbLabelEl.hidden = true;
 
     // Reset clean square preview framing for HypergraphScene's 3D render-target prism
     this.stageGroup.position.set(0, 0, 0);
@@ -750,6 +846,7 @@ export class SoundProofScene {
     if (this.isSceneActive) {
       this.updateResponsiveFraming();
       this._updatePortalLabel();
+      this._updateAmbientOrbLabel();
       this.favoriteCrystal.updateLabelPosition(this.camera);
     }
   }
@@ -760,6 +857,17 @@ export class SoundProofScene {
 
     if (this.favoriteCrystal.isHit(raycaster)) {
       this.favoriteCrystal.triggerClick();
+      return;
+    }
+
+    if (
+      this.ambientOrbGroup.visible &&
+      raycaster.intersectObject(this.ambientOrbHitTarget, false).length > 0
+    ) {
+      const nextOn = ambientSoundtrack.toggle({ fromGesture: true });
+      audioEngine.playNote(nextOn ? NOTE_FREQUENCIES.PORTAL : NOTE_FREQUENCIES.BACK, {
+        fromGesture: true,
+      });
       return;
     }
 
@@ -793,6 +901,28 @@ export class SoundProofScene {
     const y = THREE.MathUtils.clamp(rawY, w <= 860 ? 114 : 92, h - (w <= 860 ? 164 : 96));
     this.portalLabelEl.style.opacity = '1';
     this.portalLabelEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, 0)`;
+  }
+
+  _updateAmbientOrbLabel() {
+    if (!this.isSceneActive || !this.ambientOrbGroup.visible || this._isTransitioning) return;
+    this.camera.updateMatrixWorld();
+    this.ambientOrbGroup.getWorldPosition(this._worldPos);
+    this._projVec.set(this._worldPos.x, this._worldPos.y - 0.56, this._worldPos.z);
+    this._projVec.project(this.camera);
+    if (this._projVec.z > 1) {
+      this.ambientOrbLabelEl.style.opacity = '0';
+      return;
+    }
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const margin = 10;
+    const halfW = Math.min(this.ambientOrbLabelEl.offsetWidth || 108, w * 0.44) * 0.5;
+    const rawX = (this._projVec.x * 0.5 + 0.5) * w;
+    const rawY = (-this._projVec.y * 0.5 + 0.5) * h;
+    const x = THREE.MathUtils.clamp(rawX, halfW + margin, w - halfW - margin);
+    const y = THREE.MathUtils.clamp(rawY, w <= 860 ? 114 : 92, h - (w <= 860 ? 164 : 96));
+    this.ambientOrbLabelEl.style.opacity = '1';
+    this.ambientOrbLabelEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, 0)`;
   }
 
   update(elapsedTime, deltaTime, renderer, raycaster, isActive = true) {
@@ -900,24 +1030,57 @@ export class SoundProofScene {
     );
 
     let portalHovered = false;
+    let ambientOrbHovered = false;
     if (isActive && !this._isTransitioning && raycaster && !favHovered) {
-      portalHovered = raycaster.intersectObject(this.portalHitTarget, false).length > 0;
+      ambientOrbHovered =
+        this.ambientOrbGroup.visible &&
+        raycaster.intersectObject(this.ambientOrbHitTarget, false).length > 0;
+      if (!ambientOrbHovered) {
+        portalHovered = raycaster.intersectObject(this.portalHitTarget, false).length > 0;
+      }
     }
     if (portalHovered && !this._portalHovered) {
       audioEngine.playNote(NOTE_FREQUENCIES.PORTAL);
     }
     this._portalHovered = portalHovered;
+    this._ambientOrbHovered = ambientOrbHovered;
     this.portalLabelEl.classList.toggle('is-hovered', portalHovered);
+    this.ambientOrbLabelEl.classList.toggle('is-hovered', ambientOrbHovered);
     this._portalHoverBlend += ((portalHovered ? 1 : 0) - this._portalHoverBlend) * Math.min(1, dt * 10);
+    this._ambientOrbHoverBlend +=
+      ((ambientOrbHovered ? 1 : 0) - this._ambientOrbHoverBlend) * Math.min(1, dt * 10);
     this.portalSpin.rotation.y += dt * (0.42 + this._portalHoverBlend * 1.4);
     this.portalGroup.scale.setScalar(1 + this._portalHoverBlend * 0.18);
 
+    // Animate compact 3D Ambient Companion Orb in sync with ambientSoundtrack telemetry
+    if (this.ambientOrbGroup.visible) {
+      const amb = ambientSoundtrack.getVisualTelemetry();
+      const spin = amb.isAudible ? 0.65 + amb.density * 0.8 : 0.22;
+      this.ambientOrbCore.rotation.y += dt * spin;
+      this.ambientOrbCore.rotation.x += dt * spin * 0.5;
+      this.ambientOrbRingA.rotation.z += dt * (amb.isAudible ? 0.72 : 0.2);
+      this.ambientOrbRingB.rotation.y -= dt * (amb.isAudible ? 0.58 : 0.16);
+      const pulse = amb.isAudible ? amb.energy * 0.22 + amb.motifPulse * 0.16 : 0;
+      this.ambientOrbGroup.scale.setScalar(1 + this._ambientOrbHoverBlend * 0.16 + pulse);
+      this.ambientOrbCoreMat.emissiveIntensity = amb.isAudible
+        ? amb.harmonicLocked
+          ? 0.95 + amb.energy * 0.9
+          : 0.68 + amb.energy * 0.95
+        : 0.2;
+      const lockedHex = amb.harmonicLocked ? 0xc084fc : 0x38bdf8;
+      this.ambientOrbRingAMat.color.setHex(lockedHex);
+      this.ambientOrbRingAMat.opacity = amb.isAudible ? 0.88 : 0.34;
+      this.ambientOrbRingBMat.opacity = amb.isAudible ? 0.72 : 0.22;
+    }
+
     if (isActive && !this._isTransitioning && raycaster) {
-      document.body.style.cursor = favHovered || portalHovered ? 'pointer' : 'default';
+      document.body.style.cursor =
+        favHovered || portalHovered || ambientOrbHovered ? 'pointer' : 'default';
     }
 
     if (isActive) {
       this._updatePortalLabel();
+      this._updateAmbientOrbLabel();
     } else {
       renderer.render(this.scene, this.camera);
     }
@@ -931,8 +1094,12 @@ export class SoundProofScene {
     this.favoriteCrystal.dispose();
     this.hud.dispose();
     this.hypergraphRenderTarget?.dispose();
+    this._unsubAmbient?.();
     if (this.portalLabelEl && this.portalLabelEl.parentNode) {
       this.portalLabelEl.parentNode.removeChild(this.portalLabelEl);
+    }
+    if (this.ambientOrbLabelEl && this.ambientOrbLabelEl.parentNode) {
+      this.ambientOrbLabelEl.parentNode.removeChild(this.ambientOrbLabelEl);
     }
   }
 }

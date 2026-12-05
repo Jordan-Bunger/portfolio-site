@@ -14,12 +14,14 @@ Work is organized into two explicit execution tiers so daily progress stays cons
 
 | Tier | Target Cadence | Purpose |
 | :--- | :--- | :--- |
-| **Core Roadmap (P0 → P3)** | **1 hr/day deliverables** | Small, self-contained slices with clear acceptance checks (launch hygiene, production AI/SQL backend, living 3D docs, adaptive audio). |
-| **Creative Engineering Backlog** | **2–3 hr/day deep dives** | Larger graphics, shader, geospatial, and game-feel explorations scheduled independently from core sprint work. |
+| **Core Roadmap (P0 → P8)** | **1 hr/day deliverables** | Small, self-contained slices with clear acceptance checks (launch hygiene, production AI/SQL backend, living 3D docs, adaptive audio, Games Hub, a11y, i18n/holographic agent, 3D synth, and unified data-structures suite). |
+| **Repeating Release Tasks** | **Every meaningful update** | Recurring site-wide hygiene checklist (social preview refresh, Achievements Codex updates, and cross-scene dependency audits). |
+| **Creative Engineering Backlog** | **2–3 hr/day deep dives** | Larger graphics, shader, geospatial, and WebGPU explorations scheduled independently from core sprint work. |
 
 ```mermaid
 flowchart LR
   PAST["PAST · Shipped\nStreaming Pipeline +\n3D Hypergraph Workbench +\nPPR & ⌘K Navigator"]
+<<<<<<< Updated upstream
   P0["PRESENT · P0 Hygiene\nCopy, Cloud Scheduler 3D,\nLiving Docs, Mobile & UI Pass"]
   P1["P1 · Live AI + SQL\nCloud Run Gemini /chat +\nRead-Only BigQuery Text-to-SQL"]
   P2["P2 · 3D Site Atlas\nPast / Present / Future\nHypergraph Synced w/ ROADMAP"]
@@ -29,7 +31,40 @@ flowchart LR
 
   PAST --> P0 --> P1 --> P2 --> P3 --> P4
   P0 -. "2-3 hr/day track" .-> BACKLOG
+=======
+  P0P3["P0–P3 · Local Complete\nHygiene · Live AI/SQL (P1.5 deploy) ·\n3D Site Atlas (P2.4 arch) · Ambient Audio"]
+  P4["P4 · ACTIVE NEXT\n/games Hub + 3D Puzzle Hub +\nUnannounced Prototype (Private)"]
+  P5["P5 · UX & Reach\nHypergraph Breadcrumbs +\nWCAG a11y & Reduced Motion"]
+  P6["P6 · Global & Embodied\nSite i18n (6+ Locales) +\n3D Holographic Live Agent"]
+  P7["P7 · Interactive Audio\n3D Synth / DJ Deck +\nCopyright-Safe AI Steering"]
+  P8["P8 · Data Structures Suite\nMulti-Structure 3D AudioViz +\n3D Tables & Grammar of Graphics"]
+  BACKLOG["Creative Backlog\nGeoJSON Globe + Timeline ·\nWebGPURenderer/TSL · PDF/Blender"]
+
+  PAST --> P0P3 --> P4 --> P5 --> P6 --> P7 --> P8
+  P4 -. "2-3 hr/day track" .-> BACKLOG
+>>>>>>> Stashed changes
 ```
+
+---
+
+## Repeating Release & Maintenance Tasks
+
+Run through this checklist on **every meaningful site update** before merging/deploying to `main`:
+
+- [ ] **Refresh Social Preview (`public/preview.png`)**
+  - Capture a fresh screenshot of the Home scene whenever visual layout, portals, hyperedge envelopes, lighting, or shaders change so Open Graph / social cards stay current.
+- [ ] **Audit & Update Achievements Codex (`src/services/achievements.js`)**
+  - Whenever new scenes, interactive mechanics, or milestones ship, evaluate whether new achievements should be added or existing unlock thresholds rebalanced (and update `src/ui/AchievementsHUD.js` counts/categories accordingly).
+- [ ] **Cross-Scene Dependency & Impact Audit**
+  - Before closing a feature, check the formalized dependency map below to ensure changes in one scene propagate cleanly to every coupled system:
+
+| Change Trigger | Dependent Systems & Files to Review |
+| :--- | :--- |
+| **New / renamed scene or route** | [`src/SceneManager.js`](src/SceneManager.js), [`src/scenes/HomeCube.js`](src/scenes/HomeCube.js) (`PROJECTS`/`PROFILE` hyperedges if top-level), [`src/services/deepLinkRouter.js`](src/services/deepLinkRouter.js), [`src/math/navigationHypergraph.js`](src/math/navigationHypergraph.js) (PPR & `NAV_HYPEREDGES`), [`src/math/ambientHarmony.js`](src/math/ambientHarmony.js), [`src/ui/GlobalNavDock.js`](src/ui/GlobalNavDock.js), [`src/services/navigatorTools.js`](src/services/navigatorTools.js) (`⌘K`), [`src/services/achievements.js`](src/services/achievements.js), [`src/data/siteAtlas.js`](src/data/siteAtlas.js), `ROADMAP.md`, and [`public/docs/index.html`](public/docs/index.html). |
+| **New HUD / 3D visual elements** | [`src/services/aestheticEngine.js`](src/services/aestheticEngine.js) across all 8 aesthetics (especially `atelier-light` & `risograph` contrast), mobile `<=860px` bottom-sheet clearance, and reduced-motion/keyboard accessibility. |
+| **New foreground audio or SFX** | [`src/services/audioEngine.js`](src/services/audioEngine.js) master mute bus and [`src/audio/ambientSoundtrack.js`](src/audio/ambientSoundtrack.js) auto-ducking & harmonic lock hooks. |
+| **Backend / data pipeline updates** | [`src/scenes/VisitorsScene.js`](src/scenes/VisitorsScene.js), P2.4 Full-Site Architecture view, [`backend/agent/profile_context.json`](backend/agent/profile_context.json), and [`README.md`](README.md). |
+| **Visual Home scene changes** | [`public/preview.png`](public/preview.png) and Droste recursive miniature layers in [`src/scenes/HomeCube.js`](src/scenes/HomeCube.js). |
 
 ---
 
@@ -126,6 +161,7 @@ Introduce an opt-in, harmonically cohesive global soundscape that reacts to your
 - [x] **P3.4 — Interactive 3D Soundtrack Controls** *(completed locally)*
   - Built the toggleable global **3D Harmonic Resonator** ([`src/ui/HarmonicResonator3D.js`](src/ui/HarmonicResonator3D.js), `[M]` shortcut, dedicated `SceneManager` `RenderPass` with draggable 3D orbital rings for Volume / Warmth / Density & clickable crystal core), top-right Music toggle pill next to Mute across all 8 aesthetics, and a compact embedded 3D Ambient Companion Orb inside [`SoundProofScene.js`](src/scenes/SoundProofScene.js).
 
+<<<<<<< Updated upstream
 ### P4 — 3D Games Hub & Hypergraph Puzzle Constellation
 Promote playable interactive projects into a dedicated `/games` 3D hub inside the Home `PROJECTS` hyperedge, backed by clean SPA routing and a 12-stage 3D Hypergraph Puzzle Constellation.
 
@@ -137,6 +173,61 @@ Promote playable interactive projects into a dedicated `/games` 3D hub inside th
 - [x] **P4.3 — 3D Hypergraph Puzzle Constellation (`PuzzleHubScene` + `puzzleLadder.js`)** *(completed locally)*
   - Extracted the shared 12-stage progressive ladder and `localStorage` persistence store into pure-JS [`src/data/puzzleLadder.js`](src/data/puzzleLadder.js) shared with [`HypergraphHUD.js`](src/ui/HypergraphHUD.js).
   - Built [`src/scenes/PuzzleHubScene.js`](src/scenes/PuzzleHubScene.js) and [`src/ui/PuzzleHubHUD.js`](src/ui/PuzzleHubHUD.js) grouping all 12 stages across 4 PCA 3D tier envelopes (Foundations, Binary Relations, 3-Edge Structures, Extremal & Venn Mastery) with solved/strict/recommended visual states, 1-click stage launch into [`HypergraphScene.js`](src/scenes/HypergraphScene.js), and direct return links.
+=======
+### P4 — Games Hub (`/games`) & 3D Hypergraph Puzzle Constellation *(Active Next)*
+Launch a dedicated playable-projects hub directly inside the Home `PROJECTS` hyperedge, uniting existing puzzle gameplay with a scalable 3D portal architecture for upcoming games.
+
+- [ ] **P4.1 — `/games` Clean Path Routing & Home `PROJECTS` Portal**
+  - Add clean pathname route support (`/games` ↔ `?scene=games`) in [`src/services/deepLinkRouter.js`](src/services/deepLinkRouter.js) (leveraging Firebase Hosting's SPA rewrite) and add a live `Games` portal inside [`src/scenes/HomeCube.js`](src/scenes/HomeCube.js)'s `PROJECTS` hyperedge envelope (including Droste miniature mirror, `NAV_HYPEREDGES`, `ambientHarmony.js`, `siteAtlas.js`, and achievements).
+- [ ] **P4.2 — 3D Games Hub Hypergraph (`GamesScene`)**
+  - Build a logically ordered 3D hypergraph hub of playable projects at `/games`, seeded with:
+    - **Hypergraph Puzzle Portal:** Represented by a rotating, self-animating 3D solve of a canonical hypergraph puzzle inside the hub.
+    - **Project 02 — Unannounced Prototype (Placeholder):** A sealed/redacted placeholder portal slot in the hub hypergraph (`Classified Prototype · TBD`) with zero public spoilers until reveal.
+- [ ] **P4.3 — 3D Hypergraph Puzzle Hub Scene**
+  - Extract/elevate the puzzle ladder (`PUZZLE_LADDER_IDS`) into a navigable 3D constellation hub arranged logically by complexity and combinatorial structure, visually distinguishing **solved** vs. **unsolved** stages (persisted locally) with 1-click launch into each puzzle.
+- [ ] **P4.4 — Unannounced Prototype Vertical Slice *(Private Development Track)***
+  - Early vertical slice for Project 02 developed privately on a separate/unlisted track until ready for public unveiling as a free playable browser level on `/games`.
+
+### P5 — Spatial Hypergraph Breadcrumbs & Accessibility (a11y)
+Make the 3D hypergraphical portfolio effortless to orient in, keyboard-navigable, and inclusive across assistive technologies and motion preferences.
+
+- [ ] **P5.1 — Hypergraphical Site-Hierarchy Breadcrumbs**
+  - Add a compact, unobtrusive hierarchy breadcrumb bar/widget reflecting semantic site taxonomy (e.g., `Home › Projects › Games › Puzzle Hub`) plus active hyperedge memberships—complementing linear session history (`HistoryScene`) and the 3D `GlobalNavDock`.
+- [ ] **P5.2 — WCAG Accessibility & Reduced-Motion 3D Pass**
+  - Wire `prefers-reduced-motion: reduce` into Three.js animation, camera swoop, bloom pulse, and Droste dive loops.
+  - Add a semantic DOM/ARIA navigation mirror for 3D scene portals + `aria-live` scene transition announcements for screen-reader and keyboard-only visitors.
+  - Enforce modal focus trapping (`⌘K`, Achievements, Aesthetic Picker), WCAG 2.1.4-safe single-key shortcut handling, colorblind-safe shape/label redundancy across all 8 aesthetics, and a clean HTML fallback when WebGL is unavailable.
+
+### P6 — Site-Wide Internationalization (i18n) & 3D Holographic Live Agent
+Expand global reach with multi-language UI support and give the live portfolio assistant an expressive, embodied 3D presence.
+
+- [ ] **P6.1 — Multi-Language i18n Framework & Core Locales**
+  - Externalize HUD labels, scene copy, tooltips, and agent system prompts into a clean locale registry starting with **English (default), German (`de`), Spanish (`es`), Japanese (`ja`), Chinese (`zh`), and Korean (`ko`)**, structured for easy expansion (e.g., `fr`, `pt-BR`, and future RTL support).
+- [ ] **P6.2 — 3D Animated Holographic Agent Avatar & Multilingual Synthetic Speech**
+  - Represent the live Cloud Run Gemini agent as a maximizable/minimizable 3D animated holographic stylized humanoid sprite rendered cleanly within the `SceneManager` composer pipeline.
+  - Pair responses with synchronized synthetic voice output in the active locale (Web Speech API / multilingual TTS with audio-reactive visual modulation, live transcript/captions, and global mute/ducking integration).
+
+### P7 — 3D Interactive Synthesizer / DJ Deck & Copyright-Safe Prompt-Steered Music
+Evolve the P3 ambient engine from passive background soundscape into a playable 3D instrument with natural-language modulation.
+
+- [ ] **P7.1 — 3D Interactive Synthesizer & DJ Deck Controls**
+  - Upgrade `HarmonicResonator3D` into a tactile 3D synth / DJ deck supporting both ambient and rhythmic/non-ambient modes (BPM/tempo, filter cutoff/resonance, groove/arpeggiator patterns, stem/layer crossfader, and live modulation pads).
+- [ ] **P7.2 — Copyright-Safe Natural-Language Audio Steering**
+  - Accept plain-text style/mood prompts that call Gemini to emit **validated structured Web Audio DSP & music-theory parameter patches** (scale, mode, tempo, rhythmic motif, timbre, FX) rather than raw copyrighted audio waveforms—guaranteeing copyright safety, instant zero-buffer transitions, and seamless co-control with manual DJ deck hardware.
+
+### P8 — Unified 3D Data Structures & Mathematical Audiovisualization Suite
+Supersede and superset the `Hypergraphs` Home portal with a generalized, parametric 3D audiovisualization laboratory (working route candidate: `/structures` or `/science`) inclusive of the existing Hypergraph Researcher Workbench.
+
+- [ ] **P8.1 — Modular Structure Registry, Canonical Soundproofs & Cross-Structure Interop**
+  - Abstract the `HypergraphScene` + `hypergraphAudio` + `hypergraphImport`/`Export` architecture into a pluggable Data Structure Suite supporting canonical audio mappings, structure-specific Acoustic Loom / soundproof algorithms, curated presets, and unified import/export across types.
+- [ ] **P8.2 — Numbers, Orders, Sequences, Text & Temporal Structures**
+  - Parametric 3D audiovisualizers for `0`, `ℤ` (integers), `ℚ` (rationals / Stern–Brocot & Farey trees), `ℝ` (real intervals/continuum), `ℂ` (complex plane / Riemann sphere), unordered sets, posets (3D Hasse diagrams), ordered lists & stacks, characters/strings, syntax-highlighted code & documents, and dates/times/intervals.
+- [ ] **P8.3 — 3D Rectangular & Tensor Data (`3-Indexed` Data Cubes) + Native 3D Grammar of Graphics**
+  - Physical 3D matrices, spreadsheets, databases, and 3-indexed data frames extending along `x`, `y`, and `z` with interactive slice, dice, pivot, and group/ungroup controls plus CSV/JSON/tabular upload.
+  - Native Three.js Grammar-of-Graphics plotting layer (`ggplot2`-inspired declarative aesthetic mappings: 2D/3D scatter, line, surface, bar/voxel, text, and facet layers).
+- [ ] **P8.4 — Graphs, Trees/Forests, Higher-Dimensional Polytopes & Geographies**
+  - Rooted/unrooted trees & forests, directed/weighted/multigraphs, 2D/3D polygons & polyhedra, `nD → 3D` projected polytopes (e.g., rotating 4D tesseract & 24-cell), and geospatial structures—unified alongside the existing T₀ Hypergraph Workbench.
+>>>>>>> Stashed changes
 
 ---
 
@@ -144,18 +235,19 @@ Promote playable interactive projects into a dedicated `/games` 3D hub inside th
 
 Scheduled independently from 1-hr core roadmap sprints:
 
-- **3D GeoJSON Globe + Career Timeline in `AboutScene`**
-  - Evolve [`src/scenes/AboutScene.js`](src/scenes/AboutScene.js)'s central wireframe sphere—already using geographic `(latDeg, lonDeg)` coordinates in [`src/data/aboutTopics.js`](src/data/aboutTopics.js)—into a stylized 3D GeoJSON globe with animated great-circle journey arcs (`Bellingham → Bozeman → Berlin → Pittsburgh`) and an interactive career timeline scrubber.
+- **Interactive Rotating 3D GeoJSON Globe + Synchronized Timeline (`About` Scene)**
+  - Evolve [`src/scenes/AboutScene.js`](src/scenes/AboutScene.js)'s central wireframe sphere—already parameterized with `(latDeg, lonDeg)` coordinates in [`src/data/aboutTopics.js`](src/data/aboutTopics.js)—with country and state/province GeoJSON outlines, clickable geographic pins (`Bellingham`, `Bozeman`, `Berlin`, `Pittsburgh`, etc.), animated great-circle journey arcs, and a synchronized horizontal career/life timeline scrubber.
+- **Three.js `WebGPURenderer` & TSL Evaluation**
+  - Benchmark Three.js's incremental `WebGPURenderer` + Three Shading Language (TSL) backend (with automatic WebGL2 fallback) for selective GPU compute workloads (e.g., large-scale force-directed layouts, fluid/particle physics, or dense 3D data-cube instancing) rather than a ground-up native WebGPU rewrite.
 - **Creative Engineering Showcase**
   - Interactive 3D showcase nodes for nonlinear playable PDF engines (`ReportLab` / `PyMuPDF` / Acrobat JS), YAML-driven procedural Blender pipelines, and live WebGPU / WGSL shader experiments.
-- **Playable 3D Micro-Game**
-  - A compact, replayable 3D spatial micro-game built on the existing Three.js + Web Audio + Achievements stack (e.g., timed hypergraph portal-chaining or duality-matching arcade mode).
 
 ---
 
 ## Living Update Protocol
 
 At the end of each focused sprint session:
-1. Check off completed deliverables (`[ ]` → `[x]`) and note the local/merged commit hash.
-2. Mirror status changes in [`public/docs/index.html`](public/docs/index.html) (until P2 unifies both onto a shared manifest).
-3. Keep this file strictly public-facing—engineering milestones, architecture decisions, and verifiable deliverables only.
+1. Run the **Repeating Release & Maintenance Tasks** checklist above (`public/preview.png`, Achievements Codex, and Cross-Scene Dependency Audit).
+2. Check off completed deliverables (`[ ]` → `[x]`) and note the local/merged commit hash.
+3. Mirror status changes in [`public/docs/index.html`](public/docs/index.html) (and [`src/data/siteAtlas.js`](src/data/siteAtlas.js) once unified).
+4. Keep this file strictly public-facing—engineering milestones, architecture decisions, and verifiable deliverables only. Never commit private notes or unannounced project spoilers into tracked docs.

@@ -310,9 +310,27 @@
     }
 
     .badge--p4 {
+<<<<<<< Updated upstream
       color: #a7f3d0;
       background: rgba(52, 211, 153, 0.15);
       border: 1px solid rgba(52, 211, 153, 0.44);
+=======
+      color: #fed7aa;
+      background: rgba(251, 146, 60, 0.18);
+      border: 1px solid rgba(251, 146, 60, 0.45);
+    }
+
+    .badge--next {
+      color: #c4b5fd;
+      background: rgba(139, 92, 246, 0.16);
+      border: 1px solid rgba(139, 92, 246, 0.4);
+    }
+
+    .badge--repeating {
+      color: #99f6e4;
+      background: rgba(20, 184, 166, 0.16);
+      border: 1px solid rgba(20, 184, 166, 0.42);
+>>>>>>> Stashed changes
     }
 
     .badge--backlog {
@@ -426,7 +444,7 @@
       <span class="eyebrow">PAST · PRESENT · FUTURE ATLAS</span>
       <h1>Interactive Site Atlas &amp; Living Documentation</h1>
       <p>
-        Filter shipped systems, active Week 1 launch hygiene, prioritized 1 hr/day roadmap phases (P1–P3), and
+        Filter shipped systems, repeating release tasks, prioritized 1 hr/day roadmap phases (P0–P8), and
         2–3 hr/day creative engineering explorations—or jump directly into any live 3D scene via its 1:1 canonical URL.
       </p>
       <div class="stats" id="stats-row"></div>
@@ -451,7 +469,7 @@
     <section class="grid" id="cards-grid" aria-live="polite"></section>
 
     <footer>
-      <span>Synced with ROADMAP.md · Includes P0 Hygiene, P1.1–P1.4 Live Agent &amp; P2.1–P2.3 3D Site Atlas</span>
+      <span>Synced with ROADMAP.md · Includes Repeating Tasks, P0–P3 Local Complete &amp; P4–P8 Next Phases</span>
       <span>Explore interactively in 3D: <a href="../?scene=atlas">?scene=atlas →</a></span>
     </footer>
   </main>
@@ -683,6 +701,7 @@
         ],
       },
 
+<<<<<<< Updated upstream
       // --- P4: 3D GAMES HUB & PUZZLE CONSTELLATION ---
       {
         id: 'p4-games-hub',
@@ -697,21 +716,117 @@
           { label: 'Enter Games Hub (/games)', href: '/games' },
           { label: 'Puzzle Constellation (/games/puzzles)', href: '/games/puzzles' },
           { label: 'P4 Spec in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p4--3d-games-hub--hypergraph-puzzle-constellation`, external: true },
+=======
+      // --- REPEATING RELEASE & MAINTENANCE TASKS ---
+      {
+        id: 'repeating-release-checklist',
+        title: 'Repeating Release Tasks: Preview, Achievements & Scene Dependencies',
+        phase: 'repeating',
+        phaseLabel: 'Repeating · Every Update',
+        kind: 'docs',
+        cadence: 'Every meaningful update',
+        desc: 'Recurring release checklist: refresh public/preview.png Home screenshot on visual updates, audit & evolve Achievements Codex when scenes/features ship, and verify cross-scene dependencies (SceneManager, HomeCube, NAV_HYPEREDGES, ambientHarmony, 8 aesthetics, and Living Docs).',
+        tags: ['preview.png', 'Achievements', 'Dependency Matrix', 'Release Hygiene'],
+        links: [
+          { label: 'Checklist in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#repeating-release--maintenance-tasks`, external: true },
+        ],
+      },
+
+      // --- P4: GAMES HUB & 3D PUZZLE CONSTELLATION ---
+      {
+        id: 'p4-games-hub',
+        title: 'P4.1–P4.4: Games Hub (/games), 3D Puzzle Constellation & Prototype Track',
+        phase: 'p4',
+        phaseLabel: 'P4 · Active Next',
+        kind: 'roadmap',
+        cadence: '1 hr/day slices · Starting now',
+        desc: 'Add clean /games path routing and a live Games portal inside HomeCube’s PROJECTS hyperedge, build a 3D Games Hub hypergraph (featuring a rotating animated Hypergraph Puzzle solve + a classified placeholder slot for Project 02), and add a dedicated 3D Puzzle Hub showing solved vs. unsolved stages.',
+        tags: ['/games', 'Games Hub 3D', 'Puzzle Constellation', 'PROJECTS Hyperedge'],
+        links: [
+          { label: 'P4 Spec in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p4--games-hub-games--3d-hypergraph-puzzle-constellation-active-next`, external: true },
+        ],
+      },
+
+      // --- P5–P8: PLANNED PHASES ---
+      {
+        id: 'p5-a11y-breadcrumbs',
+        title: 'P5: Spatial Hypergraph Breadcrumbs & WCAG Accessibility Pass',
+        phase: 'next',
+        phaseLabel: 'P5 · Planned',
+        kind: 'roadmap',
+        cadence: '1 hr/day slices',
+        desc: 'Add semantic site-hierarchy breadcrumbs complementing HistoryScene, wire prefers-reduced-motion into Three.js animation/Droste loops, add semantic ARIA portal mirrors & live scene announcements, modal focus traps, colorblind-safe encoding across all 8 aesthetics, and a WebGL-unavailable HTML fallback.',
+        tags: ['Accessibility', 'WCAG', 'Reduced Motion', 'Breadcrumbs'],
+        links: [
+          { label: 'P5 Spec in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p5--spatial-hypergraph-breadcrumbs--accessibility-a11y`, external: true },
+        ],
+      },
+      {
+        id: 'p6-i18n-holographic-agent',
+        title: 'P6: Site-Wide i18n (6+ Locales) & 3D Holographic Live Agent',
+        phase: 'next',
+        phaseLabel: 'P6 · Planned',
+        kind: 'roadmap',
+        cadence: '1 hr/day slices',
+        desc: 'Add multi-language support starting with English (default), German, Spanish, Japanese, Chinese, and Korean, and represent the live Gemini assistant as a maximizable/minimizable 3D animated holographic sprite with synchronized multilingual synthetic speech and captions.',
+        tags: ['i18n', 'Multilingual', '3D Hologram', 'Synthetic Speech'],
+        links: [
+          { label: 'P6 Spec in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p6--site-wide-internationalization-i18n--3d-holographic-live-agent`, external: true },
+        ],
+      },
+      {
+        id: 'p7-synth-ai-music',
+        title: 'P7: 3D Interactive Synthesizer / DJ Deck & Copyright-Safe AI Audio Steering',
+        phase: 'next',
+        phaseLabel: 'P7 · Planned',
+        kind: 'roadmap',
+        cadence: '1 hr/day slices',
+        desc: 'Upgrade HarmonicResonator3D into a tactile 3D synthesizer & DJ deck (ambient + rhythmic modes, BPM, filters, grooves) paired with plain-text Gemini steering that outputs validated Web Audio DSP parameter patches rather than copyrighted audio waveforms.',
+        tags: ['3D Synthesizer', 'DJ Deck', 'Web Audio DSP', 'Copyright-Safe AI'],
+        links: [
+          { label: 'P7 Spec in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p7--3d-interactive-synthesizer--dj-deck--copyright-safe-prompt-steered-music`, external: true },
+        ],
+      },
+      {
+        id: 'p8-data-structures-suite',
+        title: 'P8: Unified 3D Data Structures & Mathematical Audiovisualization Suite',
+        phase: 'next',
+        phaseLabel: 'P8 · Planned',
+        kind: 'roadmap',
+        cadence: 'Multi-sprint architecture',
+        desc: 'Supersede the Hypergraphs Home portal with a generalized 3D audiovisualization & soundproof laboratory covering numbers (0, ℤ, ℚ, ℝ, ℂ), posets, sequences, code/documents, 3-indexed 3D data cubes (slice/dice/group), native Three.js Grammar of Graphics, trees/graphs, nD→3D polytopes, geographies, and cross-structure import/export.',
+        tags: ['Data Structures 3D', '3D Data Cubes', 'Grammar of Graphics', 'Soundproofs'],
+        links: [
+          { label: 'P8 Spec in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p8--unified-3d-data-structures--mathematical-audiovisualization-suite`, external: true },
+>>>>>>> Stashed changes
         ],
       },
 
       // --- CREATIVE BACKLOG ---
       {
         id: 'backlog-globe',
-        title: '3D GeoJSON Globe + Career Timeline in AboutScene',
+        title: 'Interactive Rotating 3D GeoJSON Globe + Synchronized Timeline (About)',
         phase: 'backlog',
         phaseLabel: 'Creative Backlog',
         kind: 'roadmap',
         cadence: '2–3 hr/day tier',
-        desc: 'Evolve AboutScene’s wireframe sphere (already parameterized with latDeg/lonDeg in aboutTopics.js) into a 3D GeoJSON globe with great-circle journey arcs and an interactive career timeline.',
-        tags: ['GeoJSON', '3D Globe', 'AboutScene'],
+        desc: 'Upgrade AboutScene’s wireframe sphere (already parameterized with latDeg/lonDeg in aboutTopics.js) with country and state/province GeoJSON outlines, clickable geographic pins (Bellingham, Bozeman, Berlin, Pittsburgh, etc.), great-circle journey arcs, and a synchronized horizontal timeline scrubber.',
+        tags: ['GeoJSON', '3D Globe', 'Timeline Scrubber', 'AboutScene'],
         links: [
           { label: 'Current About Scene', href: '../?scene=about' },
+        ],
+      },
+      {
+        id: 'backlog-webgpu-tsl',
+        title: 'Three.js WebGPURenderer & TSL Migration Assessment',
+        phase: 'backlog',
+        phaseLabel: 'Creative Backlog',
+        kind: 'roadmap',
+        cadence: '2–3 hr/day tier',
+        desc: 'Evaluate Three.js’s incremental WebGPURenderer + TSL shader backend (with automatic WebGL2 fallback) for GPU compute layouts, dense 3D data cubes, and fluid/particle effects without sacrificing browser compatibility.',
+        tags: ['WebGPURenderer', 'TSL', 'Three.js', 'Compute Shaders'],
+        links: [
+          { label: 'Backlog in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#4-creative-backlog-23-hrday-deep-dive-tier`, external: true },
         ],
       },
       {
@@ -723,19 +838,6 @@
         cadence: '2–3 hr/day tier',
         desc: 'Dedicated showcase spaces for custom nonlinear playable PDF engines (ReportLab/PyMuPDF/Acrobat JS), YAML-driven procedural Blender pipelines, and WebGPU/WGSL shader experiments.',
         tags: ['Nonlinear PDF', 'Blender YAML', 'WebGPU / WGSL'],
-        links: [
-          { label: 'Backlog in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#4-creative-backlog-23-hrday-deep-dive-tier`, external: true },
-        ],
-      },
-      {
-        id: 'backlog-microgame',
-        title: 'Playable 3D Spatial Micro-Game',
-        phase: 'backlog',
-        phaseLabel: 'Creative Backlog',
-        kind: 'roadmap',
-        cadence: '2–3 hr/day tier',
-        desc: 'Compact, replayable 3D micro-game built on Three.js, procedural Web Audio harmonics, and the Achievements Codex.',
-        tags: ['3D Game', 'Three.js', 'Achievements'],
         links: [
           { label: 'Backlog in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#4-creative-backlog-23-hrday-deep-dive-tier`, external: true },
         ],
@@ -752,11 +854,21 @@
     const PHASE_FILTERS = [
       { id: 'all', label: 'All Phases' },
       { id: 'shipped', label: 'Past · Shipped' },
+<<<<<<< Updated upstream
       { id: 'p0', label: 'Present · P0' },
       { id: 'p1', label: 'Future · P1' },
       { id: 'p2', label: 'Future · P2' },
       { id: 'p3', label: 'P3 · Soundtrack' },
       { id: 'p4', label: 'P4 · Games Hub' },
+=======
+      { id: 'repeating', label: 'Repeating Tasks' },
+      { id: 'p0', label: 'P0 · Done' },
+      { id: 'p1', label: 'P1 · Agent' },
+      { id: 'p2', label: 'P2 · Atlas' },
+      { id: 'p3', label: 'P3 · Audio' },
+      { id: 'p4', label: 'P4 · Games (Next)' },
+      { id: 'next', label: 'P5–P8 · Planned' },
+>>>>>>> Stashed changes
       { id: 'backlog', label: 'Creative Backlog' },
     ];
 
@@ -773,14 +885,24 @@
 
     function renderStats() {
       const shipped = ATLAS_ENTRIES.filter((e) => e.phase === 'shipped').length;
+<<<<<<< Updated upstream
       const activeP0 = ATLAS_ENTRIES.filter((e) => e.phase === 'p0').length;
       const futureCore = ATLAS_ENTRIES.filter((e) => ['p1', 'p2', 'p3', 'p4'].includes(e.phase)).length;
+=======
+      const doneOrActive = ATLAS_ENTRIES.filter((e) => ['p0', 'p1', 'p2', 'p3'].includes(e.phase)).length;
+      const upcomingCore = ATLAS_ENTRIES.filter((e) => ['p4', 'next'].includes(e.phase)).length;
+>>>>>>> Stashed changes
       const backlog = ATLAS_ENTRIES.filter((e) => e.phase === 'backlog').length;
 
       const items = [
         { value: `${shipped}`, label: 'Shipped Pillars' },
+<<<<<<< Updated upstream
         { value: `${activeP0}`, label: 'Active P0 Items' },
         { value: `${futureCore}`, label: 'Core Phases (P1–P4)' },
+=======
+        { value: `${doneOrActive}`, label: 'P0–P3 Core Tracks' },
+        { value: `${upcomingCore}`, label: 'Upcoming (P4–P8)' },
+>>>>>>> Stashed changes
         { value: `${backlog}`, label: 'Creative Backlog' },
       ];
       statsRow.innerHTML = items

@@ -16,6 +16,7 @@ import {
 } from '../src/math/nlNavigator.js';
 import { runCounterexampleHuntSync } from '../src/services/tourAgent.js';
 import { getHypergraphById, createHypergraphRecord } from '../src/math/hypergraphs.js';
+import { NavigatorToolRuntime } from '../src/services/navigatorTools.js';
 
 test('Zhou–Huang–Schölkopf hypergraph transition matrix is strictly row-stochastic', () => {
   const P = buildHypergraphTransitionMatrix();
@@ -189,4 +190,86 @@ test('Autonomous Counterexample Hunter finds verified extremal specimens for all
       !non2Col.best.inv.weakColoring.hasPropertyB,
     `Expected non-2-colorable winner without singletons, got ${non2Col.best?.hg?.name}`
   );
+});
+
+test('NavigatorToolRuntime defaults to Cloud Run Live Agent and falls back gracefully offline', async () => {
+  const runtime = new NavigatorToolRuntime();
+  assert.equal(runtime.mode, 'live');
+
+  const visited = [];
+  const fakeVisitors = { sceneName: 'Visitors' };
+  const fakeAbout = { sceneName: 'About' };
+  runtime.bind({
+    sceneManager: {
+      activeScene: { sceneName: 'Home' },
+      navigateTo(target) {
+        visited.push(target.sceneName);
+        this.activeScene = target;
+      },
+    },
+    sceneRegistry: {
+      Home: { sceneName: 'Home' },
+      Visitors: fakeVisitors,
+      About: fakeAbout,
+    },
+  });
+
+  // Unconfigured VITE_AGENT_API_URL -> seamless Local Symbolic fallback
+  runtime.setAgentApiUrlOverride('');
+  const fallbackRes = await runtime.runPrompt('Fly to Visitors');
+  assert.equal(fallbackRes.ok, true);
+  assert.equal(fallbackRes.fallback, true);
+  assert.equal(fallbackRes.provider, 'local');
+  assert.equal(fallbackRes.navigated, true);
+  assert.deepEqual(visited, ['Visitors']);
+
+  // Configured Cloud Run endpoint -> executes /chat, stores SQL trace, runs client_actions, maintains 6-msg history
+  runtime.setAgentApiUrlOverride('https://portfolio-agent.example.run.app');
+  const origFetch = globalThis.fetch;
+  let capturedBody = null;
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, 'https://portfolio-agent.example.run.app/chat');
+    capturedBody = JSON.parse(init.body);
+    return {
+      ok: true,
+      status: 200,
+      async json() {
+        return {
+          ok: true,
+          answer: 'BigQuery logged 84 events across 19 sessions in the last 7 days.',
+          model: 'gemini-2.5-flash',
+          latency_ms: 215,
+          tool_traces: [
+            {
+              tool: 'query_bigquery_stats',
+              kind: 'server',
+              ok: true,
+              args: { metric: 'summary', days: 7 },
+              sql: 'SELECT COUNT(*) FROM `hyperspace-393119.portfolio_analytics.clickstream_events` WHERE DATE(timestamp) >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY) LIMIT 1',
+              row_count: 1,
+              bytes_billed: 10485760,
+              latency_ms: 92,
+              summary: 'Returned 1 row(s) in 92ms.',
+            },
+          ],
+          client_actions: [{ name: 'navigate', args: { canonicalQuery: '?scene=about' } }],
+        };
+      },
+    };
+  };
+
+  try {
+    const liveRes = await runtime.runPrompt('Summarize live BigQuery traffic');
+    assert.equal(liveRes.ok, true);
+    assert.equal(liveRes.provider, 'live');
+    assert.equal(liveRes.keepOpen, true);
+    assert.equal(liveRes.navigated, true);
+    assert.equal(capturedBody.current_scene, 'Visitors');
+    assert.ok(liveRes.toolTraces.some((t) => t.tool === 'query_bigquery_stats' && t.sql));
+    assert.ok(liveRes.toolTraces.some((t) => t.tool === 'navigate' && t.kind === 'client'));
+    assert.equal(visited[visited.length - 1], 'About');
+    assert.equal(runtime.getChatHistory().length, 2);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });

@@ -90,17 +90,19 @@ Target: **1 hr/day deliverables** to finalize Week 1 launch polish across copy, 
 ### P1 — Live Cloud Run Gemini `/chat` Backend + Read-Only BigQuery Text-to-SQL
 Upgrade the existing frontend ⌘K navigator from BYOK-only Gemini to a **zero-key live portfolio assistant** backed by Cloud Run, while preserving instant Local Symbolic mode and BYOK fallback.
 
-- [ ] **P1.1 — Cloud Run FastAPI `/chat` Service Skeleton** *(1 hr)*
-  - Add `/chat` endpoint (in `backend/` alongside existing FastAPI conventions) using Secret Manager for `GEMINI_API_KEY`, per-IP `slowapi` rate limiting, strict CORS, and bounded token/turn budgets (`--min-instances=0`).
-- [ ] **P1.2 — Read-Only BigQuery Text-to-SQL Tool & Guardrails** *(1 hr)*
-  - Expose a grounded `query_clickstream_analytics` tool targeting `hyperspace-393119.portfolio_analytics.clickstream_events` with strict read-only enforcement (SELECT/CTE-only allowlist, no DDL/DML, mandatory partition-pruning filter, `maximum_bytes_billed` cap, and row limit).
-- [ ] **P1.3 — Wire Zero-Key Live Mode into `navigatorTools.js` & `CommandNavigatorHUD.js`** *(1 hr)*
-  - Add `live` Gemini backend provider mode alongside existing `local` (Local Symbolic) and optional `gemini` (BYOK) modes in [`src/services/navigatorTools.js`](src/services/navigatorTools.js) and [`src/ui/CommandNavigatorHUD.js`](src/ui/CommandNavigatorHUD.js), sharing the exact same 7 frontend tool declarations plus the server-side BigQuery SQL tool.
-- [ ] **P1.4 — `"Tool called: ..."` Transparency Pills & SQL Inspector** *(1 hr)*
-  - Render explicit `"Tool called: <name>"` transparency pills with collapsible arguments, generated BigQuery SQL, and returned row summaries inside [`src/ui/CommandNavigatorHUD.js`](src/ui/CommandNavigatorHUD.js) and `HistoryScene` agent traces.
+- [x] **P1.1 — Cloud Run FastAPI `/chat` Service Skeleton** *(completed locally)*
+  - Added standalone [`backend/agent/`](backend/agent/) FastAPI service (`main.py`, `gemini_client.py`, `Dockerfile`, `requirements.txt`, `.env.example`) with Secret Manager `GEMINI_API_KEY`, `slowapi` `15/minute` per-IP rate limiting (`X-Forwarded-For`), strict CORS locked to `jordanbunger.info` + `localhost`, grounded [`profile_context.json`](backend/agent/profile_context.json), and bounded multi-turn/token budgets (`--min-instances=0`).
+- [x] **P1.2 — Read-Only BigQuery Text-to-SQL Tool & Guardrails** *(completed locally)*
+  - Implemented hybrid [`backend/agent/sql_guardrails.py`](backend/agent/sql_guardrails.py) & [`backend/agent/tools.py`](backend/agent/tools.py) exposing curated `query_bigquery_stats` presets and AST-validated `query_clickstream_sql` (`sqlglot` BigQuery dialect) targeting `hyperspace-393119.portfolio_analytics.clickstream_events` with single-SELECT/CTE-only enforcement, strict table allowlist, mandatory `timestamp` partition filter, `LIMIT <= 100`, and `50 MB` `maximum_bytes_billed` cap.
+- [x] **P1.3 — Wire Zero-Key Live Mode into `navigatorTools.js` & `CommandNavigatorHUD.js`** *(completed locally)*
+  - Added `live` ("Cloud Run Live Agent") as the default zero-API-key provider alongside `local` (Local Symbolic) and `gemini` (BYOK) in [`src/services/navigatorTools.js`](src/services/navigatorTools.js) and [`src/ui/CommandNavigatorHUD.js`](src/ui/CommandNavigatorHUD.js), sharing all 7 client 3D tool declarations plus server-side BigQuery/profile tools, client-side 6-message conversation window, 3 recruiter-ready starter prompts, and seamless offline fallback to Local Symbolic.
+- [x] **P1.4 — `"Tool called: ..."` Transparency Pills & SQL Inspector** *(completed locally)*
+  - Rendered explicit `"Tool called: <name>()"` transparency pills with latency/row/bytes badges and collapsible BigQuery SQL & arguments inspectors inside [`src/ui/CommandNavigatorHUD.js`](src/ui/CommandNavigatorHUD.js) and [`src/ui/HistoryHUD.js`](src/ui/HistoryHUD.js) (`HistoryScene` agent traces), verified with pytest ([`backend/tests/test_agent.py`](backend/tests/test_agent.py)) and `npm run test:math`.
+- [ ] **P1.5 — Production Cloud Run Deploy & GitHub Variable Cutover** *(30 min)*
+  - Provision `portfolio-agent-sa` (`roles/bigquery.jobUser`, `roles/bigquery.dataViewer`, `roles/secretmanager.secretAccessor`), store `gemini-api-key` in Secret Manager, deploy `backend/agent/` to Cloud Run (`--min-instances=0`, `15/minute` per-IP + `250/day` global cap, `thinkingBudget: 0`), and set `VITE_AGENT_API_URL` in GitHub Actions Repository Variables (workflows already pre-wired).
 
-### P2 — Interactive 3D Site Atlas & Living Docs
-Turn `ROADMAP.md` and `/docs/` into a navigable 3D temporal hypergraph directly inside the portfolio.
+### P2 — Interactive 3D Site Atlas, Full-Site Architecture & Living Docs
+Turn `ROADMAP.md`, `/docs/`, and the site's growing systems topology into a navigable 3D hypergraph directly inside the portfolio.
 
 - [ ] **P2.1 — Unified Roadmap & Site Atlas Manifest** *(1 hr)*
   - Extract the structured Past / Present / Future items shared by `ROADMAP.md` and `public/docs/index.html` into a lightweight ES module manifest (`src/data/siteAtlas.js`) with phase hyperedges, scene routes, and status metadata.
@@ -108,6 +110,8 @@ Turn `ROADMAP.md` and `/docs/` into a navigable 3D temporal hypergraph directly 
   - Build a dedicated `SiteAtlasScene` registered in [`src/SceneManager.js`](src/SceneManager.js) that renders Past (Shipped), Present (Active Sprint), and Future (P1–P3 + Backlog) as overlapping 3D translucent hyperedge envelopes using existing PCA ellipsoid primitives.
 - [ ] **P2.3 — Live Deep-Link Jumps & Doc Sync** *(1 hr)*
   - Clicking any 3D atlas vertex previews its deliverable checklist and either launches the corresponding live 3D scene (`deepLinkRouter.js`) or opens its architecture/SQL doc directly.
+- [ ] **P2.4 — Full-Site 3D Systems Architecture & Home Hypergraph Evolution** *(1 hr)*
+  - Extend the embedded 3D architecture view beyond the Visitors clickstream pipeline to model the full expanding platform (Frontend + `⌘K` Agent → Cloud Run Gemini `/chat` + `sqlglot` AST Guardrails → BigQuery Read-Only Analyst, alongside Kafka/Cloud Scheduler/Firestore), add a **"View Architecture"** entry point accessible from Home / the Droste `jordanbunger.info` self-portal, and establish a scalable hypergraph taxonomy for Home vs. `SiteAtlasScene` as new projects ship.
 
 ### P3 — Global Hypergraph-Aligned Ambient Soundtrack
 Introduce an opt-in, harmonically cohesive global soundscape that reacts to your position in the navigation hypergraph without ever competing with foreground mathematical audio.

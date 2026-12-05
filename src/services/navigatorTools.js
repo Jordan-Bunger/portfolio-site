@@ -1,5 +1,5 @@
 /**
- * Deterministic Agentic Tool-Calling Boundary & Dual Provider Registry
+ * Deterministic Agentic Tool-Calling Boundary & Tri-Provider Registry
  *
  * Exposes a single JSON-Schema-documented tool interface that physically pilots
  * the 3D portfolio and queries exact pure-JS combinatorial solvers:
@@ -11,9 +11,11 @@
  *   - start_guided_tour(personaId)
  *   - hunt_counterexample(goalId)
  *
- * Supports switching seamlessly between two Agent Providers for experimentation:
- *   1. 'local'  — Zero-API, sub-millisecond LocalSymbolicAgent (nlNavigator.js)
- *   2. 'gemini' — Optional session-only BYOK Gemini API tool-calling agent
+ * Supports switching seamlessly across three Agent Providers:
+ *   1. 'live'   — Default zero-API-key Cloud Run Gemini Agent + Read-Only BigQuery Analyst
+ *                 (gracefully falls back to Local Symbolic in offline/local mode)
+ *   2. 'local'  — Zero-API, sub-millisecond LocalSymbolicAgent (nlNavigator.js)
+ *   3. 'gemini' — Optional session-only BYOK Gemini API tool-calling agent
  */
 
 import {
@@ -32,10 +34,15 @@ import { hypergraphAudio } from '../audio/hypergraphAudio.js';
 import { achievements } from './achievements.js';
 
 const GEMINI_KEY_SESSION_STORAGE = 'portfolio_gemini_byok_session_v1';
-const GEMINI_MODEL_DEFAULT = 'gemini-2.5-flash';
+const GEMINI_MODEL_DEFAULT = 'gemini-flash-latest';
+const AGENT_FETCH_TIMEOUT_MS = 22000;
+const MAX_CHAT_HISTORY_MESSAGES = 6;
+
+export const AGENT_MODES = ['live', 'local', 'gemini'];
 
 /**
- * Standard JSON-Schema tool declarations shared by LocalSymbolicAgent and Gemini API.
+ * Standard JSON-Schema tool declarations shared by LocalSymbolicAgent,
+ * Cloud Run Live Agent, and Gemini BYOK API.
  */
 export const NAVIGATOR_TOOL_DECLARATIONS = [
   {
@@ -139,13 +146,21 @@ export const NAVIGATOR_TOOL_DECLARATIONS = [
   },
 ];
 
+function nowMs() {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
+}
+
 export class NavigatorToolRuntime {
   constructor() {
     this.sceneManager = null;
     this.sceneRegistry = {};
     this.tourAgent = null;
-    this.agentTraces = []; // Logged hyperedges of agentic actions for HistoryScene
-    this.mode = 'local'; // 'local' | 'gemini'
+    this.agentTraces = []; // Logged hyperedges & tool transparency traces for HistoryScene & HUD
+    this.chatHistory = []; // Rolling client-side multi-turn window (last 6 messages)
+    this.mode = 'live'; // 'live' | 'local' | 'gemini'
+    this._agentApiUrlOverride = null;
     this.listeners = new Set();
   }
 
@@ -164,21 +179,69 @@ export class NavigatorToolRuntime {
   _notify() {
     for (const fn of this.listeners) {
       try {
-        fn({ mode: this.mode, traces: this.agentTraces.slice(-12) });
+        fn({
+          mode: this.mode,
+          traces: this.agentTraces.slice(-12),
+          historyLength: this.chatHistory.length,
+        });
       } catch {
-        // ignore
+        // ignore listener errors
       }
     }
   }
 
   setMode(mode) {
-    this.mode = mode === 'gemini' ? 'gemini' : 'local';
+    this.mode = AGENT_MODES.includes(mode) ? mode : 'live';
     this._notify();
+  }
+
+  getAgentApiUrl() {
+    if (this._agentApiUrlOverride !== null) {
+      return String(this._agentApiUrlOverride || '').trim().replace(/\/+$/, '');
+    }
+    const envUrl =
+      typeof import.meta !== 'undefined' && import.meta.env
+        ? import.meta.env.VITE_AGENT_API_URL
+        : '';
+    return String(envUrl || '').trim().replace(/\/+$/, '');
+  }
+
+  setAgentApiUrlOverride(url) {
+    this._agentApiUrlOverride = url === null ? null : String(url || '');
+  }
+
+  isLiveBackendConfigured() {
+    return Boolean(this.getAgentApiUrl());
+  }
+
+  getChatHistory() {
+    return this.chatHistory.slice();
+  }
+
+  clearChatHistory() {
+    this.chatHistory = [];
+    this._notify();
+  }
+
+  _pushChatTurn(userPrompt, modelAnswer) {
+    const cleanUser = String(userPrompt || '').trim();
+    const cleanModel = String(modelAnswer || '').trim();
+    if (cleanUser) {
+      this.chatHistory.push({ role: 'user', text: cleanUser.slice(0, 1200) });
+    }
+    if (cleanModel) {
+      this.chatHistory.push({ role: 'model', text: cleanModel.slice(0, 1200) });
+    }
+    if (this.chatHistory.length > MAX_CHAT_HISTORY_MESSAGES) {
+      this.chatHistory = this.chatHistory.slice(-MAX_CHAT_HISTORY_MESSAGES);
+    }
   }
 
   getSessionGeminiKey() {
     try {
-      return window.sessionStorage?.getItem(GEMINI_KEY_SESSION_STORAGE) || '';
+      return typeof window !== 'undefined'
+        ? window.sessionStorage?.getItem(GEMINI_KEY_SESSION_STORAGE) || ''
+        : '';
     } catch {
       return '';
     }
@@ -187,6 +250,7 @@ export class NavigatorToolRuntime {
   setSessionGeminiKey(key) {
     try {
       const clean = String(key || '').trim();
+      if (typeof window === 'undefined') return;
       if (clean) window.sessionStorage?.setItem(GEMINI_KEY_SESSION_STORAGE, clean);
       else window.sessionStorage?.removeItem(GEMINI_KEY_SESSION_STORAGE);
     } catch {
@@ -198,13 +262,24 @@ export class NavigatorToolRuntime {
     return this.agentTraces.slice();
   }
 
-  _recordTrace({ goal, provider, tools, scenes }) {
+  _recordTrace({
+    goal,
+    provider,
+    tools = [],
+    scenes = [],
+    toolTraces = [],
+    latencyMs = 0,
+    fallback = false,
+  }) {
     this.agentTraces.push({
-      id: `trace-${Date.now()}`,
+      id: `trace-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       goal,
       provider,
       tools,
       scenes: [...new Set(scenes.filter(Boolean))],
+      toolTraces: Array.isArray(toolTraces) ? toolTraces.slice() : [],
+      latencyMs: Number.isFinite(latencyMs) ? Math.round(latencyMs) : 0,
+      fallback: Boolean(fallback),
       timestamp: Date.now(),
     });
     if (this.agentTraces.length > 20) this.agentTraces.shift();
@@ -339,66 +414,261 @@ export class NavigatorToolRuntime {
   /**
    * Runs a list of tool calls as one atomic agentic action and records the hypergraph trace.
    */
-  runPlan(plan, { goal = '', provider = 'local' } = {}) {
+  runPlan(plan, { goal = '', provider = 'local', extraTraces = [], fallback = false, latencyMs } = {}) {
+    const started = nowMs();
     const toolCalls = plan?.toolCalls || [];
     const results = [];
     const scenes = [];
     const tools = [];
+    const clientTraces = [];
 
     for (const tc of toolCalls) {
+      const t0 = nowMs();
       const r = this.executeToolCall(tc.name, tc.args || {});
+      const dt = Math.max(0, Math.round(nowMs() - t0));
       results.push({ tool: tc.name, ...r });
       tools.push(tc.name);
       if (r.sceneName) scenes.push(r.sceneName);
+      clientTraces.push({
+        tool: tc.name,
+        kind: 'client',
+        ok: Boolean(r.ok),
+        args: tc.args || {},
+        sql: null,
+        row_count: null,
+        bytes_billed: null,
+        latency_ms: dt,
+        summary: r.summary || '',
+      });
     }
+
+    const totalMs = Number.isFinite(latencyMs) ? latencyMs : Math.round(nowMs() - started);
+    const mergedTraces = [...extraTraces, ...clientTraces];
+    const allToolNames = [...new Set([...mergedTraces.map((t) => t.tool), ...tools])];
 
     this._recordTrace({
       goal: goal || plan?.title || 'Navigation action',
       provider,
-      tools,
+      tools: allToolNames,
       scenes,
+      toolTraces: mergedTraces,
+      latencyMs: totalMs,
+      fallback,
     });
     achievements.recordAgenticNavigation?.();
     return results;
   }
 
   /**
-   * Executes a free-text prompt via either LocalSymbolicAgent or optional Gemini BYOK API.
+   * Executes a free-text prompt via Cloud Run Live Agent, LocalSymbolicAgent, or Gemini BYOK.
    */
   async runPrompt(promptText) {
     const trimmed = String(promptText || '').trim();
-    if (!trimmed) return { ok: false, message: 'Enter a prompt or command.' };
+    if (!trimmed) return { ok: false, message: 'Enter a prompt or command.', toolTraces: [], results: [] };
+
+    if (this.mode === 'live') {
+      return this._runCloudRunAgent(trimmed);
+    }
 
     if (this.mode === 'gemini') {
       const apiKey = this.getSessionGeminiKey();
       if (!apiKey) {
         return {
           ok: false,
-          message: 'Paste a session Gemini API key above, or switch back to Local Symbolic mode.',
+          provider: 'gemini',
+          message: 'Paste a session Gemini API key above, or switch to Live Agent / Local Symbolic mode.',
+          toolTraces: [],
+          results: [],
         };
       }
       return this._runGeminiBYOK(trimmed, apiKey);
     }
 
-    // LocalSymbolicAgent (zero-API, deterministic)
+    return this._runLocalSymbolic(trimmed, { fallback: false });
+  }
+
+  _runLocalSymbolic(trimmed, { fallback = false, fallbackReason = '' } = {}) {
+    const started = nowMs();
     const plans = compileNaturalLanguagePrompt(trimmed);
     if (plans.length === 0) {
       return {
         ok: false,
-        message: 'No exact local match—try a scene name, Boolean query (e.g. "NOT Helly AND |Aut(H)| >= 6"), "Lissajous 5:4", or "start math tour".',
+        provider: 'local',
+        fallback,
+        fallbackReason,
+        message: fallback
+          ? `${fallbackReason}. No local symbolic match—try a scene name, Boolean query, or switch to Gemini BYOK.`
+          : 'No exact local match—try a scene name, Boolean query (e.g. "NOT Helly AND |Aut(H)| >= 6"), "Lissajous 5:4", or "start math tour".',
+        toolTraces: [],
+        results: [],
+        navigated: false,
+        keepOpen: true,
       };
     }
+
     const top = plans[0];
-    const results = this.runPlan(top, { goal: trimmed, provider: 'local' });
+    const results = this.runPlan(top, {
+      goal: trimmed,
+      provider: fallback ? 'local-fallback' : 'local',
+      fallback,
+    });
+    const latestTrace = this.agentTraces[this.agentTraces.length - 1];
+    const navigated = results.some((r) => r.ok && r.tool !== 'compute_invariants');
+    const summary = results.map((r) => r.summary).join(' · ') || top.title;
+
     return {
       ok: true,
       provider: 'local',
-      message: results.map((r) => r.summary).join(' · ') || top.title,
+      fallback,
+      fallbackReason,
+      answer: '',
+      message: summary,
+      toolTraces: latestTrace?.toolTraces || [],
       results,
+      latencyMs: Math.round(nowMs() - started),
+      navigated,
+      keepOpen: !navigated,
     };
   }
 
+  async _runCloudRunAgent(promptText) {
+    const apiUrl = this.getAgentApiUrl();
+    if (!apiUrl) {
+      return this._runLocalSymbolic(promptText, {
+        fallback: true,
+        fallbackReason: 'Live Cloud Run endpoint not configured (local/offline mode)',
+      });
+    }
+
+    const started = nowMs();
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller
+      ? setTimeout(() => controller.abort(), AGENT_FETCH_TIMEOUT_MS)
+      : null;
+
+    try {
+      const resp = await fetch(`${apiUrl}/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller?.signal,
+        body: JSON.stringify({
+          prompt: promptText,
+          history: this.chatHistory.slice(-MAX_CHAT_HISTORY_MESSAGES),
+          current_scene: this.sceneManager?.activeScene?.sceneName || null,
+        }),
+      });
+
+      if (timeoutId) clearTimeout(timeoutId);
+
+      if (resp.status === 429) {
+        return {
+          ok: false,
+          provider: 'live',
+          rateLimited: true,
+          message: 'Cloud Run rate limit reached (15 requests/min per IP). Wait a moment or switch to Local Symbolic.',
+          toolTraces: [],
+          results: [],
+          navigated: false,
+          keepOpen: true,
+        };
+      }
+
+      if (resp.status >= 500) {
+        return this._runLocalSymbolic(promptText, {
+          fallback: true,
+          fallbackReason: `Cloud Run agent unavailable (HTTP ${resp.status})`,
+        });
+      }
+
+      if (!resp.ok) {
+        const errBody = await resp.text();
+        return {
+          ok: false,
+          provider: 'live',
+          message: `Agent HTTP ${resp.status}: ${errBody.slice(0, 140)}`,
+          toolTraces: [],
+          results: [],
+          navigated: false,
+          keepOpen: true,
+        };
+      }
+
+      const data = await resp.json();
+      const serverTraces = Array.isArray(data.tool_traces)
+        ? data.tool_traces.filter((t) => t.kind !== 'client')
+        : [];
+      const clientActions = Array.isArray(data.client_actions) ? data.client_actions : [];
+      const answer = String(data.answer || '').trim();
+      const totalLatency = Number.isFinite(data.latency_ms)
+        ? data.latency_ms
+        : Math.round(nowMs() - started);
+
+      let results = [];
+      let mergedTraces = serverTraces.slice();
+      if (clientActions.length > 0) {
+        results = this.runPlan(
+          { title: promptText, toolCalls: clientActions },
+          {
+            goal: promptText,
+            provider: 'live',
+            extraTraces: serverTraces,
+            latencyMs: totalLatency,
+          }
+        );
+        const latest = this.agentTraces[this.agentTraces.length - 1];
+        mergedTraces = latest?.toolTraces || mergedTraces;
+      } else {
+        this._recordTrace({
+          goal: promptText,
+          provider: 'live',
+          tools: serverTraces.map((t) => t.tool),
+          scenes: this.sceneManager?.activeScene?.sceneName
+            ? [this.sceneManager.activeScene.sceneName]
+            : [],
+          toolTraces: serverTraces,
+          latencyMs: totalLatency,
+          fallback: false,
+        });
+        achievements.recordAgenticNavigation?.();
+      }
+
+      this._pushChatTurn(promptText, answer || results.map((r) => r.summary).join(' · '));
+
+      const navigated = results.some((r) => r.ok && r.tool !== 'compute_invariants');
+      const isPureNavigation =
+        serverTraces.length === 0 &&
+        navigated &&
+        (!answer || answer.startsWith('Executing 3D navigation intent:'));
+      const summary =
+        answer || results.map((r) => r.summary).filter(Boolean).join(' — ') || 'Live Agent completed.';
+
+      return {
+        ok: true,
+        provider: 'live',
+        model: data.model || GEMINI_MODEL_DEFAULT,
+        answer,
+        message: summary,
+        toolTraces: mergedTraces,
+        results,
+        latencyMs: totalLatency,
+        navigated,
+        keepOpen: !isPureNavigation,
+      };
+    } catch (err) {
+      if (timeoutId) clearTimeout(timeoutId);
+      const reason =
+        err?.name === 'AbortError'
+          ? 'Cloud Run agent request timed out'
+          : 'Cloud Run agent unreachable (offline/local fallback)';
+      return this._runLocalSymbolic(promptText, {
+        fallback: true,
+        fallbackReason: reason,
+      });
+    }
+  }
+
   async _runGeminiBYOK(promptText, apiKey) {
+    const started = nowMs();
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL_DEFAULT}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const systemText =
       'You are the 3D Hypergraph Portfolio Navigator for Jordan Bunger (jordanbunger.info). Use the provided tools to pilot the 3D scenes, run Boolean sieves, compute exact invariants, configure Lissajous/Random audio, start Persona Tours, or launch the Counterexample Hunter. Always prefer invoking 1-2 grounded tools over long text replies.';
@@ -420,6 +690,10 @@ export class NavigatorToolRuntime {
           ok: false,
           provider: 'gemini',
           message: `Gemini API HTTP ${resp.status}: ${errBody.slice(0, 140)}`,
+          toolTraces: [],
+          results: [],
+          navigated: false,
+          keepOpen: true,
         };
       }
 
@@ -436,29 +710,47 @@ export class NavigatorToolRuntime {
         }
       }
 
+      const totalLatency = Math.round(nowMs() - started);
       let results = [];
+      let toolTraces = [];
       if (calls.length > 0) {
-        results = this.runPlan({ title: promptText, toolCalls: calls }, { goal: promptText, provider: 'gemini' });
+        results = this.runPlan(
+          { title: promptText, toolCalls: calls },
+          { goal: promptText, provider: 'gemini', latencyMs: totalLatency }
+        );
+        toolTraces = this.agentTraces[this.agentTraces.length - 1]?.toolTraces || [];
       }
 
+      const answer = textParts.join('\n\n').trim();
       const summary = [
         ...results.map((r) => r.summary),
         ...textParts,
       ]
         .filter(Boolean)
         .join(' — ');
+      const navigated = results.some((r) => r.ok && r.tool !== 'compute_invariants');
 
       return {
         ok: true,
         provider: 'gemini',
+        model: GEMINI_MODEL_DEFAULT,
+        answer,
         message: summary || 'Gemini completed with no tool call.',
+        toolTraces,
         results,
+        latencyMs: totalLatency,
+        navigated,
+        keepOpen: Boolean(answer) || !navigated,
       };
     } catch (err) {
       return {
         ok: false,
         provider: 'gemini',
         message: `Network / Gemini error: ${err.message}`,
+        toolTraces: [],
+        results: [],
+        navigated: false,
+        keepOpen: true,
       };
     }
   }

@@ -82,6 +82,7 @@ export class HistoryScene {
     });
 
     this._unsubHistory = null;
+    this._unsubTraces = null;
     this._pointerNdc = { x: 0, y: 0 };
     this._onPointerMove = (e) => {
       if (!this.isSceneActive) return;
@@ -307,13 +308,20 @@ export class HistoryScene {
 
     this.hud.mount();
     const snap = navigationHistory.getSnapshot();
-    this.hud.render(snap);
+    this.hud.render(snap, navigatorTools.getAgentTraces());
     this._rebuildTimeline(snap);
 
     this._unsubHistory = navigationHistory.subscribe((nextSnap) => {
       if (!this.isSceneActive) return;
-      this.hud.render(nextSnap);
+      this.hud.render(nextSnap, navigatorTools.getAgentTraces());
       this._rebuildTimeline(nextSnap);
+    });
+
+    this._unsubTraces = navigatorTools.subscribe(() => {
+      if (!this.isSceneActive) return;
+      const curSnap = navigationHistory.getSnapshot();
+      this.hud.render(curSnap, navigatorTools.getAgentTraces());
+      this._rebuildTimeline(curSnap);
     });
 
     window.addEventListener('pointermove', this._onPointerMove, { passive: true });
@@ -324,6 +332,8 @@ export class HistoryScene {
     window.removeEventListener('pointermove', this._onPointerMove);
     this._unsubHistory?.();
     this._unsubHistory = null;
+    this._unsubTraces?.();
+    this._unsubTraces = null;
     this.hud.unmount();
     document.body.style.cursor = 'default';
   }

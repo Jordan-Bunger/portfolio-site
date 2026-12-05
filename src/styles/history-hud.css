@@ -174,8 +174,66 @@
 }
 
 .history-panel__hint[hidden],
-.history-panel__list[hidden] {
+.history-panel__list[hidden],
+.history-panel__agent-traces[hidden] {
   display: none !important;
+}
+
+.history-panel__agent-traces {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(251, 191, 36, 0.28);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.history-agent-traces__title {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #fde68a;
+}
+
+.history-agent-traces__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.history-agent-trace-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 8px;
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  background: rgba(251, 191, 36, 0.06);
+}
+
+.history-agent-trace-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.history-agent-trace-card__goal {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #f8fafc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-agent-trace-card__provider {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  color: #fde68a;
+  flex-shrink: 0;
 }
 
 @media (max-width: 860px) {

@@ -628,17 +628,18 @@
         ],
       },
 
-      // --- FUTURE: P1 ---
+      // --- P1: CLOUD RUN GEMINI AGENT + READ-ONLY BIGQUERY SQL ---
       {
         id: 'p1-gemini-bq',
-        title: 'P1: Cloud Run Gemini /chat + Read-Only BigQuery Text-to-SQL',
+        title: 'P1.1–P1.4: Cloud Run Gemini /chat + Read-Only BigQuery Text-to-SQL',
         phase: 'p1',
-        phaseLabel: 'P1 · Next Phase',
+        phaseLabel: 'P1 · Built Locally (Deploy P1.5 Next)',
         kind: 'roadmap',
-        cadence: '4 × 1 hr deliverables',
-        desc: 'Zero-key live Gemini backend on scale-to-zero Cloud Run with guarded read-only BigQuery Text-to-SQL, wired directly into navigatorTools.js & CommandNavigatorHUD.js with "Tool called: ..." transparency pills.',
-        tags: ['Gemini API', 'Cloud Run', 'BigQuery Text-to-SQL', 'Tool Transparency'],
+        cadence: 'P1.1–P1.4 done · P1.5 pending deploy',
+        desc: 'Standalone scale-to-zero Cloud Run FastAPI /chat agent (backend/agent/) with slowapi 15/min per-IP + 250/day global caps, thinkingBudget=0, sqlglot AST-validated read-only BigQuery SQL (50 MB cap), grounded profile_context.json, default zero-key Live Agent mode with offline fallback, 3 recruiter starter prompts, and collapsible SQL transparency pills. Remaining: P1.5 Cloud Run deploy & VITE_AGENT_API_URL cutover.',
+        tags: ['Gemini API', 'Cloud Run', 'BigQuery Text-to-SQL', 'Tool Transparency', 'sqlglot'],
         links: [
+          { label: 'backend/agent/ ↗', href: `${REPO}/backend/agent/main.py`, external: true },
           { label: 'P1 Plan in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p1--live-cloud-run-gemini-chat-backend--read-only-bigquery-text-to-sql`, external: true },
         ],
       },
@@ -646,15 +647,15 @@
       // --- FUTURE: P2 ---
       {
         id: 'p2-site-atlas',
-        title: 'P2: Interactive 3D Site Atlas & Living Docs Hypergraph',
+        title: 'P2: Interactive 3D Site Atlas, Full-Site Architecture & Living Docs',
         phase: 'p2',
         phaseLabel: 'P2 · Planned',
         kind: 'roadmap',
-        cadence: '3 × 1 hr deliverables',
-        desc: 'Render Past / Present / Future roadmap phases as an interactive 3D temporal hypergraph (SiteAtlasScene) synced directly with ROADMAP.md and deep-linked to live scenes and docs.',
-        tags: ['3D Site Atlas', 'Temporal Hypergraph', 'Living Docs'],
+        cadence: '4 × 1 hr deliverables',
+        desc: 'Render Past / Present / Future roadmap phases as an interactive 3D temporal hypergraph (SiteAtlasScene) synced with ROADMAP.md, extend the 3D architecture diagram to cover the full site (including the Cloud Run Gemini + BigQuery AI agent), and add a Home "View Architecture" entry point with a scalable hypergraph taxonomy.',
+        tags: ['3D Site Atlas', 'Full-Site Architecture', 'Temporal Hypergraph', 'Living Docs'],
         links: [
-          { label: 'P2 Plan in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p2--interactive-3d-site-atlas--living-docs`, external: true },
+          { label: 'P2 Plan in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p2--interactive-3d-site-atlas-full-site-architecture--living-docs`, external: true },
         ],
       },
 

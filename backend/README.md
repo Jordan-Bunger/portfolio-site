@@ -190,6 +190,48 @@ gcloud run jobs deploy visitors-consumer \
 gcloud run jobs execute visitors-consumer --project=hyperspace-393119 --region=us-central1
 ```
 
+### Build & Deploy Gemini Portfolio Agent (Cloud Run Service, `--min-instances=0`)
+Isolated read-only service (`backend/agent/`) with no Kafka dependency, dedicated least-privilege IAM, and `50 MB` `maximum_bytes_billed` BigQuery cap:
+```bash
+# Dedicated least-privilege service account (read-only BigQuery + Gemini Secret Manager)
+gcloud iam service-accounts create portfolio-agent-sa \
+  --display-name="Portfolio Gemini Agent (Read-Only BQ)"
+
+gcloud projects add-iam-policy-binding hyperspace-393119 \
+  --member="serviceAccount:portfolio-agent-sa@hyperspace-393119.iam.gserviceaccount.com" \
+  --role="roles/bigquery.jobUser"
+
+gcloud projects add-iam-policy-binding hyperspace-393119 \
+  --member="serviceAccount:portfolio-agent-sa@hyperspace-393119.iam.gserviceaccount.com" \
+  --role="roles/bigquery.dataViewer"
+
+printf '%s' 'YOUR_GEMINI_API_KEY' | gcloud secrets create gemini-api-key --data-file=-
+gcloud secrets add-iam-policy-binding gemini-api-key \
+  --member="serviceAccount:portfolio-agent-sa@hyperspace-393119.iam.gserviceaccount.com" \
+  --role="roles/secretmanager.secretAccessor"
+
+# Build & push image (with `backend/` as Docker context)
+docker build -f backend/agent/Dockerfile \
+  -t us-central1-docker.pkg.dev/hyperspace-393119/visitors-backend/portfolio-agent:latest \
+  backend
+
+docker push us-central1-docker.pkg.dev/hyperspace-393119/visitors-backend/portfolio-agent:latest
+
+# Deploy to Cloud Run (scales to 0 when idle)
+gcloud run deploy portfolio-agent \
+  --project=hyperspace-393119 \
+  --region=us-central1 \
+  --image=us-central1-docker.pkg.dev/hyperspace-393119/visitors-backend/portfolio-agent:latest \
+  --service-account=portfolio-agent-sa@hyperspace-393119.iam.gserviceaccount.com \
+  --allow-unauthenticated \
+  --min-instances=0 \
+  --max-instances=2 \
+  --cpu=1 \
+  --memory=512Mi \
+  --set-env-vars="GCP_PROJECT_ID=hyperspace-393119,BQ_DATASET=portfolio_analytics,BQ_TABLE=clickstream_events,BQ_MAX_BYTES_BILLED=52428800,GEMINI_MODEL=gemini-flash-latest,GEMINI_THINKING_BUDGET=0,AGENT_RATE_LIMIT=15/minute,AGENT_DAILY_GLOBAL_LIMIT=250/day" \
+  --set-secrets="GEMINI_API_KEY=gemini-api-key:latest"
+```
+
 ---
 
 ## 4. Firestore Security Rules
@@ -233,6 +275,7 @@ When you are ready to flip `https://jordanbunger.info` from Phase 1 mock fallbac
         env:
           VITE_USE_LIVE_STREAM: ${{ vars.VITE_USE_LIVE_STREAM }}
           VITE_PRODUCER_API_URL: ${{ vars.VITE_PRODUCER_API_URL }}
+          VITE_AGENT_API_URL: ${{ vars.VITE_AGENT_API_URL }}
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}

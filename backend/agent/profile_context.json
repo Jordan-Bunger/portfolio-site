@@ -1,0 +1,111 @@
+{
+  "person": {
+    "name": "Jordan Bunger",
+    "site": "https://jordanbunger.info",
+    "headline": "Data, AI & Software Engineer (Tech & Games)",
+    "status": "Open to hands-on Data, AI, and Software Engineering roles in tech & games.",
+    "locations": "Open to Remote or US Relocation (Priority: Seattle, Bay Area, Pittsburgh)",
+    "journey": [
+      "Bellingham, WA",
+      "Bozeman, MT",
+      "Berlin, DE (English Dept. internship)",
+      "Pittsburgh, PA"
+    ]
+  },
+  "contact": {
+    "email": "jordanbunger@gmail.com",
+    "linkedin": "https://www.linkedin.com/in/jordan-bunger/",
+    "github": "https://github.com/Jordan-Bunger",
+    "portfolio_scene": "?scene=contact"
+  },
+  "experience": [
+    {
+      "organization": "Highmark Health",
+      "summary": "Progressed across 9 roles—from Engineer to Consultant, Manager, and back to hands-on IC Data Engineer—building enterprise data pipelines and analytics products."
+    },
+    {
+      "organization": "Montana State University",
+      "summary": "Statistical Consultant (experimental design & clinical studies) and Graduate Teaching Assistant in Statistics & Calculus."
+    },
+    {
+      "organization": "Core Engineering Focus",
+      "summary": "Translating messy systems into reliable, production-grade data and AI infrastructure."
+    }
+  ],
+  "stack": {
+    "streaming_and_ingestion": [
+      "Confluent Cloud (Kafka)",
+      "FastAPI",
+      "confluent-kafka",
+      "Pydantic v2 zero-PII schema validation",
+      "slowapi per-IP rate limiting"
+    ],
+    "cloud_and_storage": [
+      "Google Cloud Run (scale-to-zero Services & bounded Jobs)",
+      "Cloud Scheduler",
+      "BigQuery (partitioned & clustered Standard SQL warehouse)",
+      "Firestore Native mode (real-time onSnapshot + TTL)",
+      "Secret Manager & keyless IAM/ADC",
+      "Distributed ETL & SQL"
+    ],
+    "ai_and_agentic": [
+      "Gemini function calling (gemini-2.5-flash)",
+      "AST-validated read-only BigQuery Text-to-SQL (sqlglot)",
+      "Deterministic symbolic NL command compiler (LocalSymbolicAgent)",
+      "Zhou-Huang-Scholkopf Hypergraph Personalized PageRank"
+    ],
+    "languages_and_tooling": [
+      "Python",
+      "SQL",
+      "JavaScript / React",
+      "Three.js & GSAP",
+      "Web Audio API",
+      "Docker",
+      "GitHub Actions CI/CD",
+      "Firebase Hosting"
+    ]
+  },
+  "creative_tech": [
+    {
+      "area": "Interactive PDF Games",
+      "summary": "Built custom Python document engines (ReportLab, PyMuPDF, Acrobat JS) powering nonlinear, playable PDF experiences."
+    },
+    {
+      "area": "3D & Shaders",
+      "summary": "Three.js interactive environments, WebGPU/WGSL shader experiments, and YAML-driven procedural 3D pipelines in Blender."
+    },
+    {
+      "area": "Math & Visualization",
+      "summary": "Custom React + SVG and Three.js 3D visualization tooling for combinatorial topology and T0 hypergraphs (exact extremal invariants, Conjectures Lab, Visual Proofs Atlas, Acoustic Loom)."
+    }
+  ],
+  "projects": [
+    {
+      "name": "Zero-Idle-Cost Live Clickstream Pipeline ($0/month idle)",
+      "scene": "?scene=visitors",
+      "summary": "Three.js frontend -> FastAPI Producer (Cloud Run Service, slowapi 30/min) -> Confluent Cloud Kafka (portfolio-clickstream, 3 partitions keyed by session_id) -> bounded Python Consumer (Cloud Run Job triggered by Cloud Scheduler) -> dual sinks: Firestore hot path for live 3D constellation arcs + BigQuery partitioned/clustered cold path (hyperspace-393119.portfolio_analytics.clickstream_events)."
+    },
+    {
+      "name": "Cloud Run Gemini Portfolio Guide & BigQuery Telemetry Analyst",
+      "scene": "?scene=visitors",
+      "summary": "Standalone scale-to-zero FastAPI Cloud Run agent wired into the ⌘K CommandNavigatorHUD with Gemini function calling, AST-validated read-only BigQuery SQL guardrails (50 MB max bytes billed cap), grounded bio retrieval, and 3D scene piloting."
+    },
+    {
+      "name": "3D Hypergraph Researcher Workbench (13 Live Scenes)",
+      "scene": "?scene=hypergraphs",
+      "summary": "T0 hypergraph encyclopedia with exact combinatorial invariants (nu, tau, nu*=tau*, Konig gap, Property B, Helly, Conformality, Balancedness, GYO alpha-acyclicity, VC-dimension, |Aut(H)|, Nerve Betti numbers), Conjectures Lab + Counterexample Hunter, Visual Proofs Atlas, Boolean Query Sieve, Acoustic Loom (M <-> M^T), and 1:1 canonical deep links."
+    }
+  ],
+  "scenes": [
+    { "name": "Home", "query": "", "description": "3D Projects/Profile hyperedge portals & Droste fractal self-portal" },
+    { "name": "About", "query": "?scene=about", "description": "Interactive orbital experience, Data & AI stack, creative tech, and coordinates" },
+    { "name": "Contact", "query": "?scene=contact", "description": "Direct Signal contact hub (email, LinkedIn, GitHub, availability)" },
+    { "name": "Visitors", "query": "?scene=visitors", "description": "Live visitor constellation & interactive 7-node 3D Kafka/Cloud Run/BigQuery architecture" },
+    { "name": "Hypergraphs", "query": "?scene=hypergraphs", "description": "T0 hypergraph encyclopedia, exact invariants, 3D witnesses, and Web Audio synth" },
+    { "name": "Conjectures", "query": "?scene=conjectures", "description": "Frankl, Ryser, Property B, Sunflower, Reconstruction lab & Counterexample Hunter" },
+    { "name": "VisualProofs", "query": "?scene=proofs", "description": "Animated 3D proofs (Berge-Gilmore, LP Sandwich, GYO Database Acyclicity)" },
+    { "name": "PropertyGallery", "query": "?scene=gallery", "description": "Compound Boolean Query Sieve & n=4 slices 3D lattice" },
+    { "name": "SoundProof", "query": "?scene=soundproof", "description": "Acoustic Loom 90-degree geometric time-pitch duality" },
+    { "name": "History", "query": "?scene=history", "description": "3D session navigation timeline and golden agent trace hyperedges" }
+  ]
+}

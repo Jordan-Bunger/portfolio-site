@@ -1,0 +1,266 @@
+"""Gemini function-calling orchestrator for the Cloud Run Portfolio Agent."""
+
+from __future__ import annotations
+
+import logging
+import os
+import time
+from dataclasses import dataclass, field
+from typing import Any, Optional, Protocol
+
+import httpx
+
+from agent.tools import (
+    CLIENT_TOOL_NAMES,
+    SERVER_TOOL_NAMES,
+    ServerToolDispatcher,
+    build_tool_declarations,
+)
+
+logger = logging.getLogger("portfolio.agent.gemini")
+
+DEFAULT_GEMINI_MODEL = "gemini-flash-latest"
+GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+MAX_TOOL_ROUNDS = 3
+MAX_HISTORY_TURNS = 6
+MAX_OUTPUT_TOKENS = 650
+DEFAULT_THINKING_BUDGET = 0
+
+SYSTEM_INSTRUCTION = """You are the live Cloud Run Portfolio Guide & Read-Only BigQuery Telemetry Analyst for Jordan Bunger (jordanbunger.info).
+
+Rules:
+1. ZERO HALLUCINATIONS: Before answering any question about Jordan's career history, skills, Data & AI stack, creative tech work, projects, locations, or contact info, ALWAYS call `get_profile_context`. Never invent employers, dates, degrees, or metrics not returned by tools.
+2. LIVE BIGQUERY TELEMETRY: For questions about site traffic, visitor stats, top scenes, navigation funnels, daily trends, or real vs synthetic events, ALWAYS call `query_bigquery_stats` (preferred for standard summaries) or `query_clickstream_sql` (for custom read-only SQL with a WHERE filter on `timestamp` and LIMIT <= 100). Report exact numbers from the returned rows and clearly note if rows are empty or BigQuery is unconfigured.
+3. 3D PORTFOLIO PILOTING: When the user asks to fly/go/open a scene, inspect a hypergraph, run a Boolean sieve, compute invariants, configure audio/random mode, start a guided tour, or hunt counterexamples, invoke the matching 3D tool (`navigate`, `run_boolean_sieve`, `compute_invariants`, `configure_audio`, `configure_random_mode`, `start_guided_tour`, `hunt_counterexample`). You may combine server tools (e.g. `query_bigquery_stats` or `get_profile_context`) with a 3D navigation tool when helpful (for example, summarizing BigQuery traffic and flying to `?scene=visitors` if requested).
+4. CONCISE STYLE: Keep answers crisp, recruiter-friendly, and scannable (2-5 short sentences or tight bullets). Do not dump raw JSON unless asked."""
+
+
+class GeminiGatewayError(RuntimeError):
+    """Raised when the upstream Gemini API request fails."""
+
+    def __init__(self, message: str, status_code: Optional[int] = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
+
+class GeminiGatewayLike(Protocol):
+    async def generate_content(self, payload: dict[str, Any]) -> dict[str, Any]: ...
+
+
+class HttpGeminiGateway:
+    """Async REST client for Gemini generateContent using `x-goog-api-key` header."""
+
+    def __init__(
+        self,
+        *,
+        api_key: str,
+        model: str = DEFAULT_GEMINI_MODEL,
+        timeout_seconds: float = 20.0,
+    ) -> None:
+        self.api_key = api_key.strip()
+        self.model = model.strip() or DEFAULT_GEMINI_MODEL
+        self.timeout_seconds = timeout_seconds
+
+    async def generate_content(self, payload: dict[str, Any]) -> dict[str, Any]:
+        url = f"{GEMINI_API_BASE}/{self.model}:generateContent"
+        headers = {
+            "Content-Type": "application/json",
+            "x-goog-api-key": self.api_key,
+        }
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
+                resp = await client.post(url, headers=headers, json=payload)
+        except httpx.HTTPError as exc:
+            raise GeminiGatewayError(f"Upstream Gemini network error: {exc}") from exc
+
+        if resp.status_code >= 400:
+            snippet = resp.text[:220]
+            raise GeminiGatewayError(
+                f"Gemini API HTTP {resp.status_code}: {snippet}",
+                status_code=resp.status_code,
+            )
+
+        try:
+            return resp.json()
+        except ValueError as exc:
+            raise GeminiGatewayError("Gemini API returned invalid JSON.") from exc
+
+
+@dataclass
+class AgentTurnResult:
+    answer: str
+    model: str
+    latency_ms: int
+    tool_traces: list[dict[str, Any]] = field(default_factory=list)
+    client_actions: list[dict[str, Any]] = field(default_factory=list)
+
+
+class PortfolioAgentOrchestrator:
+    """Runs bounded Gemini function-calling turns against grounded server & client tools."""
+
+    def __init__(
+        self,
+        *,
+        gateway: GeminiGatewayLike,
+        dispatcher: ServerToolDispatcher,
+        model: str = DEFAULT_GEMINI_MODEL,
+        max_tool_rounds: int = MAX_TOOL_ROUNDS,
+        thinking_budget: Optional[int] = None,
+    ) -> None:
+        self.gateway = gateway
+        self.dispatcher = dispatcher
+        self.model = model
+        self.max_tool_rounds = max(1, int(max_tool_rounds))
+        raw_budget = (
+            thinking_budget
+            if thinking_budget is not None
+            else int(os.getenv("GEMINI_THINKING_BUDGET", str(DEFAULT_THINKING_BUDGET)))
+        )
+        self.thinking_budget = max(0, int(raw_budget))
+        self.tool_declarations = build_tool_declarations(
+            project_id=dispatcher.bq_runner.project_id,
+            dataset=dispatcher.bq_runner.dataset,
+            table=dispatcher.bq_runner.table,
+        )
+
+    async def run_chat(
+        self,
+        *,
+        prompt: str,
+        history: Optional[list[dict[str, str]]] = None,
+        current_scene: Optional[str] = None,
+    ) -> AgentTurnResult:
+        started = time.perf_counter()
+        contents: list[dict[str, Any]] = []
+
+        # Include only the most recent bounded multi-turn window
+        for item in (history or [])[-MAX_HISTORY_TURNS:]:
+            role = "model" if item.get("role") == "model" else "user"
+            text = str(item.get("text", "")).strip()
+            if text:
+                contents.append({"role": role, "parts": [{"text": text[:1200]}]})
+
+        user_text = prompt.strip()
+        if current_scene:
+            user_text = f"[Active 3D Scene: {current_scene.strip()}]\n{user_text}"
+        contents.append({"role": "user", "parts": [{"text": user_text}]})
+
+        tool_traces: list[dict[str, Any]] = []
+        client_actions: list[dict[str, Any]] = []
+        final_text_parts: list[str] = []
+
+        for _round in range(self.max_tool_rounds):
+            payload = {
+                "systemInstruction": {"parts": [{"text": SYSTEM_INSTRUCTION}]},
+                "contents": contents,
+                "tools": [{"functionDeclarations": self.tool_declarations}],
+                "generationConfig": {
+                    "temperature": 0.2,
+                    "maxOutputTokens": MAX_OUTPUT_TOKENS,
+                    "thinkingConfig": {"thinkingBudget": self.thinking_budget},
+                },
+            }
+
+            raw = await self.gateway.generate_content(payload)
+            candidates = raw.get("candidates") or []
+            if not candidates:
+                break
+
+            model_content = candidates[0].get("content") or {}
+            parts = model_content.get("parts") or []
+
+            round_text: list[str] = []
+            server_calls: list[tuple[str, dict[str, Any]]] = []
+            client_calls: list[tuple[str, dict[str, Any]]] = []
+
+            for part in parts:
+                if isinstance(part, dict) and part.get("text"):
+                    round_text.append(str(part["text"]).strip())
+                elif isinstance(part, dict) and part.get("functionCall"):
+                    fc = part["functionCall"]
+                    name = str(fc.get("name", "")).strip()
+                    args = fc.get("args") if isinstance(fc.get("args"), dict) else {}
+                    if name in SERVER_TOOL_NAMES:
+                        server_calls.append((name, args))
+                    elif name in CLIENT_TOOL_NAMES:
+                        client_calls.append((name, args))
+                    elif name:
+                        logger.warning("Ignoring unknown tool call from model: %s", name)
+
+            for cname, cargs in client_calls:
+                client_actions.append({"name": cname, "args": cargs})
+                tool_traces.append(
+                    {
+                        "tool": cname,
+                        "kind": "client",
+                        "ok": True,
+                        "args": cargs,
+                        "sql": None,
+                        "row_count": None,
+                        "bytes_billed": None,
+                        "latency_ms": 0,
+                        "summary": f"Dispatched client 3D intent `{cname}`.",
+                    }
+                )
+
+            if server_calls:
+                contents.append({"role": "model", "parts": parts})
+                response_parts: list[dict[str, Any]] = []
+                for sname, sargs in server_calls:
+                    outcome = self.dispatcher.execute(sname, sargs)
+                    tool_traces.append(outcome.trace)
+                    response_parts.append(
+                        {
+                            "functionResponse": {
+                                "name": sname,
+                                "response": outcome.response_payload,
+                            }
+                        }
+                    )
+                # Keep Gemini's 1:1 functionCall -> functionResponse invariant if mixed with client calls
+                for cname, _cargs in client_calls:
+                    response_parts.append(
+                        {
+                            "functionResponse": {
+                                "name": cname,
+                                "response": {"ok": True, "queued_for_client": True},
+                            }
+                        }
+                    )
+                contents.append({"role": "user", "parts": response_parts})
+                continue
+
+            if round_text:
+                final_text_parts.extend(round_text)
+            break
+
+        answer = "\n\n".join(t for t in final_text_parts if t).strip()
+        if not answer:
+            if client_actions:
+                action_names = ", ".join(a["name"] for a in client_actions)
+                answer = f"Executing 3D navigation intent: {action_names}."
+            elif tool_traces:
+                answer = " · ".join(t["summary"] for t in tool_traces if t.get("summary"))
+            else:
+                answer = "Completed without generating a response."
+
+        elapsed = int((time.perf_counter() - started) * 1000)
+        return AgentTurnResult(
+            answer=answer,
+            model=self.model,
+            latency_ms=elapsed,
+            tool_traces=tool_traces,
+            client_actions=client_actions,
+        )
+
+
+def build_gemini_gateway_from_env() -> tuple[Optional[HttpGeminiGateway], str]:
+    """Instantiate an HttpGeminiGateway from env vars, or return (None, model)."""
+    model = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        logger.warning(
+            "GEMINI_API_KEY is not set. Agent service running in health-only mode until configured."
+        )
+        return None, model
+    return HttpGeminiGateway(api_key=api_key, model=model), model

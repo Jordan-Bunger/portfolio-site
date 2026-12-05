@@ -1238,12 +1238,35 @@
 
 :root[data-aesthetic='atelier-light'] .cmd-nav-plan-row,
 :root[data-aesthetic='atelier-light'] .cmd-nav-example-pill,
+:root[data-aesthetic='atelier-light'] .cmd-nav-starter-pill,
 :root[data-aesthetic='atelier-light'] .cmd-nav-action-chip,
 :root[data-aesthetic='atelier-light'] .cmd-nav-empty,
-:root[data-aesthetic='atelier-light'] .cmd-nav-gemini-hint {
+:root[data-aesthetic='atelier-light'] .cmd-nav-gemini-hint,
+:root[data-aesthetic='atelier-light'] .cmd-nav-answer {
   background: rgba(15, 23, 42, 0.05);
   border-color: rgba(15, 23, 42, 0.18);
   color: #1e293b;
+}
+
+:root[data-aesthetic='atelier-light'] .cmd-nav-answer__body {
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .cmd-nav-tool-pill,
+:root[data-aesthetic='atelier-light'] .cmd-nav-sql-pre {
+  background: rgba(241, 237, 229, 0.92);
+  border-color: rgba(15, 23, 42, 0.22);
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .cmd-nav-tool-pill__summary {
+  color: #047857;
+}
+
+:root[data-aesthetic='atelier-light'] .cmd-nav-tool-pill__title code,
+:root[data-aesthetic='atelier-light'] .cmd-nav-answer__body code {
+  color: #0369a1;
+  background: rgba(2, 132, 199, 0.12);
 }
 
 :root[data-aesthetic='atelier-light'] .cmd-nav-plan-sub,
@@ -1352,10 +1375,25 @@
 
 :root[data-aesthetic='risograph'] .cmd-nav-plan-row,
 :root[data-aesthetic='risograph'] .cmd-nav-example-pill,
-:root[data-aesthetic='risograph'] .cmd-nav-action-chip {
+:root[data-aesthetic='risograph'] .cmd-nav-starter-pill,
+:root[data-aesthetic='risograph'] .cmd-nav-action-chip,
+:root[data-aesthetic='risograph'] .cmd-nav-answer,
+:root[data-aesthetic='risograph'] .cmd-nav-tool-pill,
+:root[data-aesthetic='risograph'] .cmd-nav-sql-pre {
   background: #f5f1e6;
   border: 1px solid rgba(29, 53, 87, 0.45);
   color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .cmd-nav-answer__body,
+:root[data-aesthetic='risograph'] .cmd-nav-tool-pill__summary {
+  color: #1d3557;
+}
+
+:root[data-aesthetic='risograph'] .cmd-nav-tool-pill__title code,
+:root[data-aesthetic='risograph'] .cmd-nav-answer__body code {
+  color: #b91c1c;
+  background: rgba(230, 57, 70, 0.12);
 }
 
 :root[data-aesthetic='risograph'] .cmd-nav-mode-btn.is-active,

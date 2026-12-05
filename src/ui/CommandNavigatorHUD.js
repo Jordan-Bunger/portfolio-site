@@ -2,12 +2,13 @@
  * CommandNavigatorHUD — ⌘K / Ctrl+K Natural-Language & Agentic Navigator Modal
  *
  * Features:
+ * - Default zero-API-key Cloud Run Live Agent (Gemini + Read-Only BigQuery Analyst
+ *   + Grounded Bio + 3D Piloting), with graceful fallback to Local Symbolic offline
  * - Instant zero-API LocalSymbolicAgent intent compiler with live ranked preview
- * - Seamless mode switcher to experimental Gemini API (BYOK, sessionStorage-only)
- *   calling the exact same deterministic JSON-Schema tool boundary
- * - One-click Persona Guided Tours (4-stop autonomous 3D narrative flights)
- * - One-click Autonomous Counterexample Hunter (evolutionary extremal search)
- * - Live Agent Trace log showing recent tool calls & scene hyperedges
+ * - Optional experimental Gemini API (BYOK, sessionStorage-only)
+ * - 3 Recruiter-ready 1-click starter prompts + mathematical/audio examples
+ * - Crisp "Tool called: <name>()" transparency pills with collapsible SQL inspector
+ * - One-click Persona Guided Tours & Autonomous Counterexample Hunter
  */
 
 import '../styles/command-navigator.css';
@@ -18,13 +19,30 @@ import {
 } from '../math/nlNavigator.js';
 import { navigatorTools } from '../services/navigatorTools.js';
 
+export const RECRUITER_STARTER_PROMPTS = [
+  {
+    label: 'Summarize live BigQuery traffic',
+    prompt: 'Summarize live BigQuery traffic',
+    badge: 'SQL',
+  },
+  {
+    label: "Show Jordan's Data & AI stack",
+    prompt: "Show Jordan's Data & AI stack",
+    badge: 'BIO',
+  },
+  {
+    label: 'Fly to Visitors',
+    prompt: 'Fly to Visitors',
+    badge: '3D',
+  },
+];
+
 const EXAMPLE_PROMPTS = [
   { label: 'NOT Helly AND |Aut(H)| >= 6', prompt: 'NOT Helly AND |Aut(H)| >= 6' },
   { label: 'Play 5:4 Lissajous + Poisson', prompt: 'play 5:4 lissajous with poisson random mode' },
   { label: 'Hunt Helly + Non-Balanced', prompt: 'hunt for a helly unbalanced counterexample' },
   { label: 'Berge–Gilmore 3D Proof', prompt: 'berge gilmore duality proof' },
   { label: 'Inspect 110|011|101', prompt: '110|011|101' },
-  { label: 'Kafka Clickstream', prompt: 'live kafka visitor stream' },
 ];
 
 function escapeHtml(str) {
@@ -35,6 +53,99 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function formatInlineMarkdown(text) {
+  let safe = escapeHtml(text);
+  safe = safe.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  safe = safe.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  return safe.replace(/\n/g, '<br>');
+}
+
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export function renderToolTransparencyPillsHtml(toolTraces = []) {
+  if (!Array.isArray(toolTraces) || toolTraces.length === 0) return '';
+
+  return `
+    <div class="cmd-nav-tool-pills" data-tool-pills>
+      ${toolTraces
+        .map((trace) => {
+          const toolName = escapeHtml(trace.tool || 'tool');
+          const statusClass = trace.ok === false ? 'is-err' : 'is-ok';
+          const latencyTag =
+            Number.isFinite(trace.latency_ms) && trace.latency_ms >= 0
+              ? `<span class="cmd-nav-tool-meta">${Math.round(trace.latency_ms)}ms</span>`
+              : '';
+          const rowsTag =
+            Number.isFinite(trace.row_count)
+              ? `<span class="cmd-nav-tool-meta">${trace.row_count} ${trace.row_count === 1 ? 'row' : 'rows'}</span>`
+              : '';
+          const bytesTag =
+            Number.isFinite(trace.bytes_billed)
+              ? `<span class="cmd-nav-tool-meta">${escapeHtml(formatBytes(trace.bytes_billed))}</span>`
+              : '';
+          const sqlTag = trace.sql
+            ? '<span class="cmd-nav-tool-sql-badge">SQL</span>'
+            : '';
+
+          const argsJson =
+            trace.args && Object.keys(trace.args).length > 0
+              ? JSON.stringify(trace.args, null, 2)
+              : '';
+
+          const detailParts = [];
+          if (trace.sql) {
+            detailParts.push(`
+              <div class="cmd-nav-inspector-block">
+                <div class="cmd-nav-inspector-label">READ-ONLY BIGQUERY STANDARD SQL</div>
+                <pre class="cmd-nav-sql-pre"><code>${escapeHtml(trace.sql)}</code></pre>
+              </div>
+            `);
+          }
+          if (argsJson) {
+            detailParts.push(`
+              <div class="cmd-nav-inspector-block">
+                <div class="cmd-nav-inspector-label">ARGUMENTS</div>
+                <pre class="cmd-nav-sql-pre"><code>${escapeHtml(argsJson)}</code></pre>
+              </div>
+            `);
+          }
+          if (trace.summary) {
+            detailParts.push(
+              `<div class="cmd-nav-inspector-summary">${escapeHtml(trace.summary)}</div>`
+            );
+          }
+
+          if (detailParts.length === 0) {
+            return `
+              <div class="cmd-nav-tool-pill ${statusClass}">
+                <span class="cmd-nav-tool-pill__title">Tool called: <code>${toolName}()</code></span>
+                ${latencyTag}${rowsTag}
+              </div>
+            `;
+          }
+
+          return `
+            <details class="cmd-nav-tool-pill ${statusClass}">
+              <summary class="cmd-nav-tool-pill__summary">
+                <span class="cmd-nav-tool-pill__title">Tool called: <code>${toolName}()</code></span>
+                <span class="cmd-nav-tool-pill__badges">${sqlTag}${rowsTag}${bytesTag}${latencyTag}</span>
+              </summary>
+              <div class="cmd-nav-tool-pill__body">
+                ${detailParts.join('')}
+              </div>
+            </details>
+          `;
+        })
+        .join('')}
+    </div>
+  `;
+}
+
 export class CommandNavigatorHUD {
   constructor({ onExecuted } = {}) {
     this.onExecuted = typeof onExecuted === 'function' ? onExecuted : null;
@@ -43,10 +154,14 @@ export class CommandNavigatorHUD {
     this._selectedIdx = 0;
     this._compiledPlans = [];
     this._statusMsg = null; // { ok: boolean, text: string }
+    this._lastResponse = null; // Last structured agent answer + toolTraces
 
     this._buildDOM();
     this._unsubscribe = navigatorTools.subscribe(() => {
-      if (this._open) this._renderTraces();
+      if (this._open) {
+        this._syncModeUI();
+        this._renderTraces();
+      }
     });
   }
 
@@ -59,6 +174,7 @@ export class CommandNavigatorHUD {
     this._open = true;
     this.backdropEl.hidden = false;
     this._syncModeUI();
+    this._renderAnswer();
     this._renderSuggestions();
     this._renderTraces();
     requestAnimationFrame(() => {
@@ -88,12 +204,13 @@ export class CommandNavigatorHUD {
       <div class="cmd-nav-modal" role="dialog" aria-modal="true" aria-label="Hypergraph Command Navigator">
         <div class="cmd-nav-header">
           <div class="cmd-nav-title-wrap">
-            <span class="cmd-nav-eyebrow">✦ HYPERGRAPH NAVIGATOR</span>
+            <span class="cmd-nav-eyebrow">✦ PORTFOLIO AGENT &amp; NAVIGATOR</span>
             <span class="cmd-nav-kbd">⌘K / ESC</span>
           </div>
           <div class="cmd-nav-mode-switch" role="group" aria-label="Agent Provider Mode">
-            <button type="button" class="cmd-nav-mode-btn is-active" data-mode="local" title="Zero-API deterministic symbolic compiler (instant)">⚡ Local Symbolic</button>
-            <button type="button" class="cmd-nav-mode-btn" data-mode="gemini" title="Experimental Gemini API function calling (sessionStorage BYOK key)">✦ Gemini API (BYOK)</button>
+            <button type="button" class="cmd-nav-mode-btn is-active" data-mode="live" title="Zero-API-key Cloud Run Gemini Agent + Read-Only BigQuery Analyst (falls back gracefully to Local Symbolic offline)">☁ Live Agent</button>
+            <button type="button" class="cmd-nav-mode-btn" data-mode="local" title="Zero-API deterministic symbolic compiler (instant)">⚡ Local Symbolic</button>
+            <button type="button" class="cmd-nav-mode-btn" data-mode="gemini" title="Experimental Gemini API function calling (sessionStorage BYOK key)">✦ Gemini BYOK</button>
           </div>
           <button type="button" class="cmd-nav-close" data-action="close" aria-label="Close Navigator">&times;</button>
         </div>
@@ -120,12 +237,14 @@ export class CommandNavigatorHUD {
             data-cmd-input
             autocomplete="off"
             spellcheck="false"
-            placeholder="Jump, sieve, compose, or hunt: e.g. 'NOT Helly AND |Aut(H)| >= 6', '5:4 Lissajous', 'start math tour'…"
+            placeholder="Ask about BigQuery traffic, Jordan's stack, or pilot 3D scenes (e.g. 'Summarize live BigQuery traffic', 'Fly to Visitors')…"
           />
-          <button type="submit" class="cmd-nav-submit" data-cmd-submit>Run ↵</button>
+          <button type="submit" class="cmd-nav-submit" data-cmd-submit>Ask Agent ↵</button>
         </form>
 
         <div class="cmd-nav-status" data-cmd-status hidden></div>
+
+        <div class="cmd-nav-answer" data-cmd-answer hidden></div>
 
         <div class="cmd-nav-results" data-cmd-results></div>
 
@@ -148,6 +267,7 @@ export class CommandNavigatorHUD {
     this.inputEl = this.backdropEl.querySelector('[data-cmd-input]');
     this.submitBtn = this.backdropEl.querySelector('[data-cmd-submit]');
     this.statusEl = this.backdropEl.querySelector('[data-cmd-status]');
+    this.answerEl = this.backdropEl.querySelector('[data-cmd-answer]');
     this.resultsEl = this.backdropEl.querySelector('[data-cmd-results]');
     this.byokBarEl = this.backdropEl.querySelector('[data-byok-bar]');
     this.byokInputEl = this.backdropEl.querySelector('[data-byok-input]');
@@ -287,12 +407,30 @@ export class CommandNavigatorHUD {
     });
 
     const isGemini = mode === 'gemini';
+    const isLive = mode === 'live';
     this.byokBarEl.hidden = !isGemini;
     const hasKey = Boolean(navigatorTools.getSessionGeminiKey());
     this.byokStatusEl.textContent = hasKey ? 'Key Active (Session)' : 'No Key Set';
     this.byokStatusEl.classList.toggle('is-ready', hasKey);
 
-    this.submitBtn.textContent = this._busy ? 'Thinking…' : isGemini ? 'Ask Gemini ↵' : 'Run ↵';
+    if (isLive) {
+      this.inputEl.placeholder =
+        "Ask about BigQuery traffic, Jordan's stack, or pilot 3D scenes (e.g. 'Summarize live BigQuery traffic', 'Fly to Visitors')…";
+    } else if (isGemini) {
+      this.inputEl.placeholder =
+        "Ask Gemini BYOK to pilot 3D scenes, run Boolean sieves, or compute invariants…";
+    } else {
+      this.inputEl.placeholder =
+        "Jump, sieve, compose, or hunt: e.g. 'NOT Helly AND |Aut(H)| >= 6', '5:4 Lissajous', 'start math tour'…";
+    }
+
+    this.submitBtn.textContent = this._busy
+      ? 'Thinking…'
+      : isLive
+      ? 'Ask Agent ↵'
+      : isGemini
+      ? 'Ask Gemini ↵'
+      : 'Run ↵';
     this.submitBtn.disabled = this._busy;
     this._renderStatus();
   }
@@ -312,14 +450,76 @@ export class CommandNavigatorHUD {
     this.statusEl.textContent = this._statusMsg.text;
   }
 
+  _renderAnswer() {
+    const resp = this._lastResponse;
+    if (!resp) {
+      this.answerEl.hidden = true;
+      this.answerEl.innerHTML = '';
+      return;
+    }
+
+    const tracesHtml = renderToolTransparencyPillsHtml(resp.toolTraces || []);
+    const providerLabel = resp.fallback
+      ? '⚡ Offline Fallback · Local Symbolic'
+      : resp.provider === 'live'
+      ? `☁ Cloud Run · ${resp.model || 'gemini-flash-latest'}`
+      : resp.provider === 'gemini'
+      ? `✦ Gemini BYOK · ${resp.model || 'gemini-flash-latest'}`
+      : '⚡ Local Symbolic';
+    const latencyStr = Number.isFinite(resp.latencyMs) ? `${Math.round(resp.latencyMs)}ms` : '';
+    const historyCount = navigatorTools.getChatHistory().length;
+    const answerText = resp.answer || resp.message || '';
+
+    this.answerEl.hidden = false;
+    this.answerEl.innerHTML = `
+      <div class="cmd-nav-answer__header">
+        <div class="cmd-nav-answer__meta">
+          <span class="cmd-nav-answer__badge ${resp.fallback ? 'is-fallback' : ''}">${escapeHtml(providerLabel)}</span>
+          ${latencyStr ? `<span class="cmd-nav-answer__latency">${escapeHtml(latencyStr)}</span>` : ''}
+          ${resp.fallbackReason ? `<span class="cmd-nav-answer__note">${escapeHtml(resp.fallbackReason)}</span>` : ''}
+        </div>
+        <div class="cmd-nav-answer__actions">
+          ${historyCount > 0 ? '<button type="button" class="cmd-nav-answer__reset" data-action="reset-chat" title="Clear multi-turn conversation memory">New chat</button>' : ''}
+          <button type="button" class="cmd-nav-answer__reset" data-action="dismiss-answer" title="Hide response">Clear</button>
+        </div>
+      </div>
+      ${answerText ? `<div class="cmd-nav-answer__body">${formatInlineMarkdown(answerText)}</div>` : ''}
+      ${tracesHtml}
+    `;
+
+    this.answerEl.querySelector('[data-action="reset-chat"]')?.addEventListener('click', () => {
+      navigatorTools.clearChatHistory();
+      this._lastResponse = null;
+      this._setStatus(true, 'Cleared conversation history.');
+      this._renderAnswer();
+    });
+
+    this.answerEl.querySelector('[data-action="dismiss-answer"]')?.addEventListener('click', () => {
+      this._lastResponse = null;
+      this._renderAnswer();
+    });
+  }
+
   _executeLocalPlan(plan, rawPrompt) {
     const results = navigatorTools.runPlan(plan, {
       goal: rawPrompt || plan.title,
       provider: 'local',
     });
+    const latestTrace = navigatorTools.getAgentTraces().slice(-1)[0];
     const summary = results.map((r) => r.summary).join(' · ');
     const navigated = results.some((r) => r.ok && r.tool !== 'compute_invariants');
     this.onExecuted?.();
+
+    this._lastResponse = {
+      ok: true,
+      provider: 'local',
+      fallback: false,
+      answer: summary || plan.title,
+      message: summary || plan.title,
+      toolTraces: latestTrace?.toolTraces || [],
+      latencyMs: latestTrace?.latencyMs ?? 0,
+    };
+    this._renderAnswer();
 
     if (navigated) {
       this.inputEl.value = '';
@@ -333,23 +533,48 @@ export class CommandNavigatorHUD {
 
   async _executeFreePrompt(text) {
     this._busy = true;
-    this._setStatus(true, navigatorTools.mode === 'gemini' ? 'Calling Gemini API tool runtime…' : 'Running…');
+    const mode = navigatorTools.mode;
+    this._setStatus(
+      true,
+      mode === 'live'
+        ? 'Calling Cloud Run Live Agent (Gemini + BigQuery)…'
+        : mode === 'gemini'
+        ? 'Calling Gemini API tool runtime…'
+        : 'Running…'
+    );
     this._syncModeUI();
 
     const res = await navigatorTools.runPrompt(text);
     this._busy = false;
     this._syncModeUI();
-    this._setStatus(res.ok, res.message);
-    this._renderTraces();
 
     if (res.ok) {
+      this._lastResponse = res;
+      this._renderAnswer();
+      this._setStatus(
+        true,
+        res.fallback
+          ? `${res.fallbackReason} — ${res.message}`
+          : res.navigated && res.keepOpen
+          ? `Executed 3D action & returned agent response (${res.toolTraces?.length || 0} tool trace${res.toolTraces?.length === 1 ? '' : 's'}).`
+          : null
+      );
+      this._renderTraces();
       this.onExecuted?.();
-      const navigated = (res.results || []).some((r) => r.ok && r.tool !== 'compute_invariants');
-      if (navigated) {
+
+      if (res.navigated && !res.keepOpen) {
+        this._setStatus(true, res.message);
         setTimeout(() => {
           if (this._open) this.close();
         }, 550);
       }
+    } else {
+      if (res.toolTraces?.length) {
+        this._lastResponse = res;
+        this._renderAnswer();
+      }
+      this._setStatus(false, res.message);
+      this._renderTraces();
     }
   }
 
@@ -358,8 +583,29 @@ export class CommandNavigatorHUD {
 
     if (!query) {
       this._compiledPlans = [];
+      const liveConfigured = navigatorTools.isLiveBackendConfigured();
+      const modeHint =
+        navigatorTools.mode === 'live'
+          ? liveConfigured
+            ? 'Zero-API-key Cloud Run Gemini + read-only BigQuery SQL (50 MB cap)'
+            : 'Local/offline preview — Cloud Run URL unset, falls back gracefully to Local Symbolic'
+          : navigatorTools.mode === 'gemini'
+          ? 'SessionStorage BYOK Gemini API'
+          : 'Sub-millisecond deterministic Local Symbolic compiler';
+
       this.resultsEl.innerHTML = `
-        <div class="cmd-nav-examples-label">TRY A NATURAL-LANGUAGE COMMAND OR BOOLEAN SIEVE</div>
+        <div class="cmd-nav-examples-label">RECRUITER STARTER PROMPTS · <span class="cmd-nav-mode-sub">${escapeHtml(modeHint)}</span></div>
+        <div class="cmd-nav-starter-row">
+          ${RECRUITER_STARTER_PROMPTS.map(
+            (st) => `
+              <button type="button" class="cmd-nav-starter-pill" data-starter="${escapeHtml(st.prompt)}">
+                <span class="cmd-nav-starter-badge">${escapeHtml(st.badge)}</span>
+                <span>${escapeHtml(st.label)}</span>
+              </button>
+            `
+          ).join('')}
+        </div>
+        <div class="cmd-nav-examples-label cmd-nav-examples-label--sub">WORKBENCH COMMANDS &amp; BOOLEAN SIEVES</div>
         <div class="cmd-nav-example-pills">
           ${EXAMPLE_PROMPTS.map(
             (ex) =>
@@ -367,6 +613,16 @@ export class CommandNavigatorHUD {
           ).join('')}
         </div>
       `;
+
+      this.resultsEl.querySelectorAll('[data-starter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const prompt = btn.dataset.starter;
+          this.inputEl.value = prompt;
+          this._selectedIdx = 0;
+          this._executeFreePrompt(prompt);
+        });
+      });
+
       this.resultsEl.querySelectorAll('[data-example]').forEach((btn) => {
         btn.addEventListener('click', () => {
           this.inputEl.value = btn.dataset.example;
@@ -378,11 +634,25 @@ export class CommandNavigatorHUD {
       return;
     }
 
+    if (navigatorTools.mode === 'live') {
+      this._compiledPlans = [];
+      const liveConfigured = navigatorTools.isLiveBackendConfigured();
+      this.resultsEl.innerHTML = `
+        <div class="cmd-nav-gemini-hint">
+          Press <strong>Enter</strong> to ask the <strong>Cloud Run Live Agent</strong>
+          (<code>query_bigquery_stats</code>, <code>query_clickstream_sql</code>, <code>get_profile_context</code>,
+          plus all 7 grounded 3D portfolio tools).
+          ${liveConfigured ? '' : '<br><em>Note: <code>VITE_AGENT_API_URL</code> is unset locally — submitting will fall back gracefully to Local Symbolic.</em>'}
+        </div>
+      `;
+      return;
+    }
+
     if (navigatorTools.mode === 'gemini') {
       this._compiledPlans = [];
       this.resultsEl.innerHTML = `
         <div class="cmd-nav-gemini-hint">
-          Press <strong>Enter</strong> to send this prompt to <code>gemini-2.5-flash</code> with 7 grounded 3D portfolio tool declarations
+          Press <strong>Enter</strong> to send this prompt to <code>gemini-flash-latest</code> with 7 grounded 3D portfolio tool declarations
           (<code>navigate</code>, <code>run_boolean_sieve</code>, <code>compute_invariants</code>, <code>configure_audio</code>,
           <code>configure_random_mode</code>, <code>start_guided_tour</code>, <code>hunt_counterexample</code>).
         </div>
@@ -397,7 +667,7 @@ export class CommandNavigatorHUD {
       this.resultsEl.innerHTML = `
         <div class="cmd-nav-empty">
           No exact local symbolic match yet. Try a scene name, formal word (<code>110|011</code>),
-          Boolean sieve (<code>NOT Helly AND tau &gt; nu</code>), <code>5:4 Lissajous</code>, or switch to <strong>Gemini API (BYOK)</strong>.
+          Boolean sieve (<code>NOT Helly AND tau &gt; nu</code>), <code>5:4 Lissajous</code>, or switch to <strong>☁ Live Agent</strong>.
         </div>
       `;
       return;
@@ -446,12 +716,13 @@ export class CommandNavigatorHUD {
     this.tracesEl.innerHTML = `
       <span class="cmd-nav-traces-label">RECENT AGENT TRACES:</span>
       ${traces
-        .map(
-          (tr) =>
-            `<span class="cmd-nav-trace-pill">[${escapeHtml(tr.provider)}] ${escapeHtml(tr.goal.slice(0, 34))}${
-              tr.scenes.length ? ` · ${escapeHtml(tr.scenes.join('→'))}` : ''
-            }</span>`
-        )
+        .map((tr) => {
+          const toolTag = tr.tools?.length ? ` · ${tr.tools.join('→')}()` : '';
+          const sceneTag = tr.scenes?.length ? ` · ${tr.scenes.join('→')}` : '';
+          return `<span class="cmd-nav-trace-pill">[${escapeHtml(tr.provider)}] ${escapeHtml(
+            tr.goal.slice(0, 30)
+          )}${escapeHtml(toolTag)}${escapeHtml(sceneTag)}</span>`;
+        })
         .join('')}
     `;
   }

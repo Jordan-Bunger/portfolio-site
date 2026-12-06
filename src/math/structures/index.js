@@ -12,7 +12,17 @@ import { STRUCTURE_CATEGORIES, structureRegistry } from '../structureRegistry.js
 import { ALGEBRA_GROUPS_PLUGIN_ID, algebraGroupsPlugin } from './algebraGroupsPlugin.js';
 import { ANALYSIS_FIELDS_PLUGIN_ID, analysisFieldsPlugin } from './analysisFieldsPlugin.js';
 import { AUTOMATA_COMPUTE_PLUGIN_ID, automataComputePlugin } from './automataComputePlugin.js';
+import { CELLULAR_FRACTALS_PLUGIN_ID, cellularFractalsPlugin } from './cellularFractalsPlugin.js';
+import {
+  COMBINATORICS_MATROIDS_PLUGIN_ID,
+  combinatoricsMatroidsPlugin,
+} from './combinatoricsMatroidsPlugin.js';
+import { CRYPTO_LATTICES_PLUGIN_ID, cryptoLatticesPlugin } from './cryptoLatticesPlugin.js';
 import { DATA_CUBES_PLUGIN_ID, dataCubesPlugin, transformDataCube } from './dataCubesPlugin.js';
+import {
+  GAMES_OPTIMIZATION_PLUGIN_ID,
+  gamesOptimizationPlugin,
+} from './gamesOptimizationPlugin.js';
 import { GEOGRAPHIES_PLUGIN_ID, geographiesPlugin } from './geographiesPlugin.js';
 import {
   GRAMMAR_OF_GRAPHICS_PLUGIN_ID,
@@ -21,16 +31,28 @@ import {
   grammarOfGraphicsPlugin,
 } from './grammarOfGraphicsPlugin.js';
 import { GRAPHS_NETWORKS_PLUGIN_ID, graphsNetworksPlugin } from './graphsNetworksPlugin.js';
+import {
+  HYPERBOLIC_GEOMETRY_PLUGIN_ID,
+  hyperbolicGeometryPlugin,
+} from './hyperbolicGeometryPlugin.js';
 import { HYPERGRAPH_PLUGIN_ID, hypergraphPlugin } from './hypergraphPlugin.js';
+import { LOGIC_LATTICES_PLUGIN_ID, logicLatticesPlugin } from './logicLatticesPlugin.js';
 import { NUMBERS_PLUGIN_ID, numbersPlugin } from './numbersPlugin.js';
 import { ORDERS_SETS_PLUGIN_ID, ordersSetsPlugin } from './ordersSetsPlugin.js';
 import { POLYTOPES_PLUGIN_ID, polytopesPlugin } from './polytopesPlugin.js';
+import { RINGS_CATEGORIES_PLUGIN_ID, ringsCategoriesPlugin } from './ringsCategoriesPlugin.js';
 import { SEQUENCES_TEXT_PLUGIN_ID, sequencesTextPlugin } from './sequencesTextPlugin.js';
+import {
+  SPATIAL_PROBABILISTIC_PLUGIN_ID,
+  spatialProbabilisticPlugin,
+} from './spatialProbabilisticPlugin.js';
+import { STOCHASTIC_INFO_PLUGIN_ID, stochasticInfoPlugin } from './stochasticInfoPlugin.js';
 import { TEMPORAL_PLUGIN_ID, temporalPlugin } from './temporalPlugin.js';
 import { TOPOLOGY_MANIFOLDS_PLUGIN_ID, topologyManifoldsPlugin } from './topologyManifoldsPlugin.js';
 import { TREES_FORESTS_PLUGIN_ID, treesForestsPlugin } from './treesForestsPlugin.js';
+import { TURING_NEURAL_PLUGIN_ID, turingNeuralPlugin } from './turingNeuralPlugin.js';
 
-// Register live P8.1–P8.6 Wave 1 structure plugins (15 total; always overwrite for Vite HMR)
+// Register live P8.1–P8.6 Wave 2 structure plugins (25 total; always overwrite for Vite HMR)
 for (const plugin of [
   hypergraphPlugin,
   numbersPlugin,
@@ -47,6 +69,16 @@ for (const plugin of [
   topologyManifoldsPlugin,
   analysisFieldsPlugin,
   automataComputePlugin,
+  ringsCategoriesPlugin,
+  hyperbolicGeometryPlugin,
+  combinatoricsMatroidsPlugin,
+  turingNeuralPlugin,
+  stochasticInfoPlugin,
+  cellularFractalsPlugin,
+  logicLatticesPlugin,
+  gamesOptimizationPlugin,
+  cryptoLatticesPlugin,
+  spatialProbabilisticPlugin,
 ]) {
   structureRegistry.register(plugin);
 }
@@ -308,6 +340,208 @@ if (!structureRegistry.getDirectConverter(AUTOMATA_COMPUTE_PLUGIN_ID, HYPERGRAPH
   });
 }
 
+// P8.6 Wave 2 Cross-Structure Converters (all 10 new packs)
+const WAVE2_CONVERTERS = [
+  [
+    RINGS_CATEGORIES_PLUGIN_ID,
+    ALGEBRA_GROUPS_PLUGIN_ID,
+    'Units / Additive Group Functor',
+    'Projects a ring or Galois field onto its underlying group structure.',
+    true,
+    (inst) => algebraGroupsPlugin.fromCanonicalExchange(ringsCategoriesPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    RINGS_CATEGORIES_PLUGIN_ID,
+    ORDERS_SETS_PLUGIN_ID,
+    'Ideal / Morphism Poset → Orders',
+    'Projects principal ideals or category reachability into a 3D Hasse poset.',
+    true,
+    (inst) => ordersSetsPlugin.fromCanonicalExchange(ringsCategoriesPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    RINGS_CATEGORIES_PLUGIN_ID,
+    DATA_CUBES_PLUGIN_ID,
+    'Ring / Operator Matrix → 3D Cube',
+    'Tensorizes ring multiplication or linear operator entries into a 3D Data Cube.',
+    true,
+    (inst) => dataCubesPlugin.fromCanonicalExchange(ringsCategoriesPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    HYPERBOLIC_GEOMETRY_PLUGIN_ID,
+    GRAPHS_NETWORKS_PLUGIN_ID,
+    'Hyperbolic Tiling Graph → Graph',
+    'Extracts the exact tile-adjacency graph of a Poincaré {p, q} tessellation.',
+    false,
+    (inst) => graphsNetworksPlugin.fromCanonicalExchange(hyperbolicGeometryPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    HYPERBOLIC_GEOMETRY_PLUGIN_ID,
+    NUMBERS_PLUGIN_ID,
+    'Farey Boundary Fractions → Numbers ℚ',
+    'Projects ideal hyperbolic boundary vertices into the Stern–Brocot / Farey rational tree.',
+    true,
+    (inst) => numbersPlugin.fromCanonicalExchange(hyperbolicGeometryPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    COMBINATORICS_MATROIDS_PLUGIN_ID,
+    HYPERGRAPH_PLUGIN_ID,
+    'Matroid Circuits / Steiner Blocks → Hypergraph',
+    'Lifts matroid circuits, bases, or Steiner triple blocks losslessly into a T₀ hypergraph.',
+    false,
+    (inst) => hypergraphPlugin.fromCanonicalExchange(combinatoricsMatroidsPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    COMBINATORICS_MATROIDS_PLUGIN_ID,
+    ORDERS_SETS_PLUGIN_ID,
+    'Young / Flats Lattice → Posets',
+    'Projects matroid flats or Young diagram containment into a 3D Hasse poset.',
+    true,
+    (inst) => ordersSetsPlugin.fromCanonicalExchange(combinatoricsMatroidsPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    COMBINATORICS_MATROIDS_PLUGIN_ID,
+    DATA_CUBES_PLUGIN_ID,
+    'Latin / MOLS Matrix → 3D Cube',
+    'Lifts Latin squares or base-incidence matrices into a 3D Data Cube.',
+    true,
+    (inst) => dataCubesPlugin.fromCanonicalExchange(combinatoricsMatroidsPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    TURING_NEURAL_PLUGIN_ID,
+    GRAPHS_NETWORKS_PLUGIN_ID,
+    'Compute / Autodiff DAG → Graph',
+    'Projects a neural computation graph or Turing state transitions into Directed/Weighted Graphs.',
+    false,
+    (inst) => graphsNetworksPlugin.fromCanonicalExchange(turingNeuralPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    TURING_NEURAL_PLUGIN_ID,
+    AUTOMATA_COMPUTE_PLUGIN_ID,
+    'Control States → Finite Automaton',
+    'Projects Turing machine control states into a finite-state automaton trace.',
+    true,
+    (inst) => automataComputePlugin.fromCanonicalExchange(turingNeuralPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    TURING_NEURAL_PLUGIN_ID,
+    DATA_CUBES_PLUGIN_ID,
+    'Attention / Weight Matrix → 3D Cube',
+    'Tensorizes self-attention weights or spacetime tape traces into a 3D Data Cube.',
+    true,
+    (inst) => dataCubesPlugin.fromCanonicalExchange(turingNeuralPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    STOCHASTIC_INFO_PLUGIN_ID,
+    GRAPHS_NETWORKS_PLUGIN_ID,
+    'Markov / Causal Network → Graph',
+    'Projects Markov chain transitions or Bayesian causal DAG edges into Graphs.',
+    false,
+    (inst) => graphsNetworksPlugin.fromCanonicalExchange(stochasticInfoPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    STOCHASTIC_INFO_PLUGIN_ID,
+    HYPERGRAPH_PLUGIN_ID,
+    'Hamming Parity / Causal Cliques → Hypergraph',
+    'Lifts Hamming [7,4] parity checks or causal cliques into a binary incidence hypergraph.',
+    false,
+    (inst) => hypergraphPlugin.fromCanonicalExchange(stochasticInfoPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    CELLULAR_FRACTALS_PLUGIN_ID,
+    DATA_CUBES_PLUGIN_ID,
+    'Spacetime / Fractal Lattice → 3D Cube',
+    'Projects cellular automaton generations or fractal occupancy into a 3D Data Cube.',
+    true,
+    (inst) => dataCubesPlugin.fromCanonicalExchange(cellularFractalsPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    CELLULAR_FRACTALS_PLUGIN_ID,
+    GRAMMAR_OF_GRAPHICS_PLUGIN_ID,
+    'Escape-Time / Density → ggplot3D',
+    'Projects fractal escape-time heights or CA entropy trajectories into ggplot3D.',
+    true,
+    (inst) => grammarOfGraphicsPlugin.fromCanonicalExchange(cellularFractalsPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    LOGIC_LATTICES_PLUGIN_ID,
+    HYPERGRAPH_PLUGIN_ID,
+    'FCA Formal Context → Hypergraph',
+    'Maps Formal Concept Analysis contexts or Boolean atoms losslessly to a hypergraph.',
+    false,
+    (inst) => hypergraphPlugin.fromCanonicalExchange(logicLatticesPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    HYPERGRAPH_PLUGIN_ID,
+    LOGIC_LATTICES_PLUGIN_ID,
+    'Galois Concept Lattice 𝔅(H)',
+    'Computes the exact Formal Concept Analysis Galois concept lattice of any hypergraph.',
+    false,
+    (inst) => logicLatticesPlugin.fromCanonicalExchange(hypergraphPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    LOGIC_LATTICES_PLUGIN_ID,
+    ORDERS_SETS_PLUGIN_ID,
+    'Lattice Hasse Diagram → Poset',
+    'Forgets algebraic join/meet operations to project any lattice into a Hasse poset.',
+    true,
+    (inst) => ordersSetsPlugin.fromCanonicalExchange(logicLatticesPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    GAMES_OPTIMIZATION_PLUGIN_ID,
+    HYPERGRAPH_PLUGIN_ID,
+    'LP Constraints / Payoff Support → Hypergraph',
+    'Projects LP constraint incidence or strategy support into a hypergraph.',
+    true,
+    (inst) => hypergraphPlugin.fromCanonicalExchange(gamesOptimizationPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    GAMES_OPTIMIZATION_PLUGIN_ID,
+    TREES_FORESTS_PLUGIN_ID,
+    'Extensive Game Tree → Trees',
+    'Extracts Minimax / Alpha–Beta decision nodes into Trees & Forests.',
+    true,
+    (inst) => treesForestsPlugin.fromCanonicalExchange(gamesOptimizationPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    CRYPTO_LATTICES_PLUGIN_ID,
+    ALGEBRA_GROUPS_PLUGIN_ID,
+    'Elliptic Group Law E(𝔽_p) → Groups',
+    'Projects finite-field elliptic curve rational points into Algebraic Groups.',
+    true,
+    (inst) => algebraGroupsPlugin.fromCanonicalExchange(cryptoLatticesPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    CRYPTO_LATTICES_PLUGIN_ID,
+    GRAPHS_NETWORKS_PLUGIN_ID,
+    'Lattice / Quasicrystal Mesh → Graph',
+    'Extracts Bravais neighbor bonds or Penrose quasicrystal edges into Graphs.',
+    false,
+    (inst) => graphsNetworksPlugin.fromCanonicalExchange(cryptoLatticesPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    SPATIAL_PROBABILISTIC_PLUGIN_ID,
+    TREES_FORESTS_PLUGIN_ID,
+    'Octree / k-d Hierarchy → Trees',
+    'Extracts spatial partition nodes into Trees & Forests.',
+    true,
+    (inst) => treesForestsPlugin.fromCanonicalExchange(spatialProbabilisticPlugin.toCanonicalExchange(inst)),
+  ],
+  [
+    SPATIAL_PROBABILISTIC_PLUGIN_ID,
+    DATA_CUBES_PLUGIN_ID,
+    'Spatial Voxels / Bloom Sketch → 3D Cube',
+    'Projects octree occupancy or Bloom/HyperLogLog registers into a 3D Data Cube.',
+    true,
+    (inst) => dataCubesPlugin.fromCanonicalExchange(spatialProbabilisticPlugin.toCanonicalExchange(inst)),
+  ],
+];
+
+for (const [fromId, toId, label, description, lossy, convert] of WAVE2_CONVERTERS) {
+  if (!structureRegistry.getDirectConverter(fromId, toId)) {
+    structureRegistry.registerConverter(fromId, toId, { label, description, lossy, convert });
+  }
+}
+
 /**
  * Planned pack metadata for upcoming parallel P8.3–P8.4 sprints.
  * Once a worktree registers a live plugin in a category, the UI automatically
@@ -347,33 +581,53 @@ export {
   ALGEBRA_GROUPS_PLUGIN_ID,
   ANALYSIS_FIELDS_PLUGIN_ID,
   AUTOMATA_COMPUTE_PLUGIN_ID,
+  CELLULAR_FRACTALS_PLUGIN_ID,
+  COMBINATORICS_MATROIDS_PLUGIN_ID,
+  CRYPTO_LATTICES_PLUGIN_ID,
   DATA_CUBES_PLUGIN_ID,
+  GAMES_OPTIMIZATION_PLUGIN_ID,
   GEOGRAPHIES_PLUGIN_ID,
   GRAMMAR_OF_GRAPHICS_PLUGIN_ID,
   GRAPHS_NETWORKS_PLUGIN_ID,
+  HYPERBOLIC_GEOMETRY_PLUGIN_ID,
   HYPERGRAPH_PLUGIN_ID,
+  LOGIC_LATTICES_PLUGIN_ID,
   NUMBERS_PLUGIN_ID,
   ORDERS_SETS_PLUGIN_ID,
   POLYTOPES_PLUGIN_ID,
+  RINGS_CATEGORIES_PLUGIN_ID,
   SEQUENCES_TEXT_PLUGIN_ID,
+  SPATIAL_PROBABILISTIC_PLUGIN_ID,
+  STOCHASTIC_INFO_PLUGIN_ID,
   STRUCTURE_CATEGORIES,
   TEMPORAL_PLUGIN_ID,
   TOPOLOGY_MANIFOLDS_PLUGIN_ID,
   TREES_FORESTS_PLUGIN_ID,
+  TURING_NEURAL_PLUGIN_ID,
   algebraGroupsPlugin,
   analysisFieldsPlugin,
   automataComputePlugin,
+  cellularFractalsPlugin,
+  combinatoricsMatroidsPlugin,
+  cryptoLatticesPlugin,
   dataCubesPlugin,
+  gamesOptimizationPlugin,
   geographiesPlugin,
   grammarOfGraphicsPlugin,
   graphsNetworksPlugin,
+  hyperbolicGeometryPlugin,
   hypergraphPlugin,
+  logicLatticesPlugin,
   numbersPlugin,
   ordersSetsPlugin,
   polytopesPlugin,
+  ringsCategoriesPlugin,
   sequencesTextPlugin,
+  spatialProbabilisticPlugin,
+  stochasticInfoPlugin,
   structureRegistry,
   temporalPlugin,
   topologyManifoldsPlugin,
   treesForestsPlugin,
+  turingNeuralPlugin,
 };

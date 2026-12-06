@@ -513,6 +513,14 @@ export class HomeCube {
       miniHalo3.rotation.set(Math.PI * 0.28, 0.62, -0.35);
       miniHalo3.raycast = () => {};
       miniHg.add(miniHalo3);
+
+      const miniHalo4 = new THREE.Mesh(
+        new THREE.TorusGeometry(1.56, 0.007, 8, 42),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.28, toneMapped: false })
+      );
+      miniHalo4.rotation.set(Math.PI * 0.52, -0.38, 0.42);
+      miniHalo4.raycast = () => {};
+      miniHg.add(miniHalo4);
     }
     group.add(miniHg);
 
@@ -808,7 +816,7 @@ export class HomeCube {
     centerDot.raycast = () => {};
     group.add(centerDot);
 
-    // P8.6 Multi-Structure Constellation Halo: 3-ring crest carrying 10 emblems across P8.1–P8.6 domains
+    // P8.6 Wave 2 Multi-Structure Constellation Halo: 4-ring crest carrying 12 emblems across all 25 hubs
     const haloBase = new THREE.Color(0x38bdf8);
     const haloHover = new THREE.Color(0x7dd3fc).multiplyScalar(1.55);
     const haloGroup = new THREE.Group();
@@ -820,7 +828,7 @@ export class HomeCube {
       opacity: 0.62,
       toneMapped: false,
     });
-    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.013, 10, 64), haloRingMat);
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(1.14, 0.013, 10, 64), haloRingMat);
     haloRing.raycast = () => {};
     haloGroup.add(haloRing);
 
@@ -830,7 +838,7 @@ export class HomeCube {
       opacity: 0.38,
       toneMapped: false,
     });
-    const haloRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.009, 8, 64), haloRing2Mat);
+    const haloRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.28, 0.009, 8, 64), haloRing2Mat);
     haloRing2.rotation.set(Math.PI * 0.42, -0.5, 0.2);
     haloRing2.raycast = () => {};
     haloGroup.add(haloRing2);
@@ -841,22 +849,35 @@ export class HomeCube {
       opacity: 0.34,
       toneMapped: false,
     });
-    const haloRing3 = new THREE.Mesh(new THREE.TorusGeometry(1.44, 0.008, 8, 64), haloRing3Mat);
+    const haloRing3 = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.008, 8, 64), haloRing3Mat);
     haloRing3.rotation.set(Math.PI * 0.28, 0.62, -0.35);
     haloRing3.raycast = () => {};
     haloGroup.add(haloRing3);
 
+    const haloRing4Mat = new THREE.MeshBasicMaterial({
+      color: 0x10b981,
+      transparent: true,
+      opacity: 0.3,
+      toneMapped: false,
+    });
+    const haloRing4 = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.007, 8, 64), haloRing4Mat);
+    haloRing4.rotation.set(Math.PI * 0.52, -0.38, 0.42);
+    haloRing4.raycast = () => {};
+    haloGroup.add(haloRing4);
+
     const satConfigs = [
-      { angle: 0, r: 1.16, z: 0, geo: new THREE.BoxGeometry(0.13, 0.13, 0.13), color: 0x34d399 },             // Data Cubes (P8.3)
-      { angle: Math.PI * 0.2, r: 1.44, z: 0.14, geo: new THREE.TorusKnotGeometry(0.068, 0.02, 24, 6, 2, 3), color: 0xec4899 }, // Topology & Knots (P8.6)
-      { angle: Math.PI * 0.4, r: 1.3, z: -0.1, geo: new THREE.SphereGeometry(0.08, 10, 8), color: 0x0ea5e9 },   // Geographies (P8.4)
-      { angle: Math.PI * 0.6, r: 1.16, z: 0, geo: new THREE.OctahedronGeometry(0.095, 0), color: 0xf59e0b },    // Algebraic Groups (P8.6)
-      { angle: Math.PI * 0.8, r: 1.44, z: -0.14, geo: new THREE.DodecahedronGeometry(0.082, 0), color: 0xf43f5e }, // 4D Polytopes (P8.4)
-      { angle: Math.PI, r: 1.3, z: 0.08, geo: new THREE.ConeGeometry(0.08, 0.15, 6), color: 0xa855f7 },         // Trees & Graphs (P8.4)
-      { angle: Math.PI * 1.2, r: 1.16, z: 0, geo: new THREE.TetrahedronGeometry(0.1, 0), color: 0x38bdf8 },     // Numbers & Orders (P8.2)
-      { angle: Math.PI * 1.4, r: 1.44, z: 0.12, geo: new THREE.TorusGeometry(0.072, 0.02, 8, 20), color: 0x06b6d4 }, // Analysis & Spectra (P8.6)
-      { angle: Math.PI * 1.6, r: 1.3, z: -0.1, geo: new THREE.IcosahedronGeometry(0.08, 0), color: 0xc084fc },  // Automata & Qubits (P8.6)
-      { angle: Math.PI * 1.8, r: 1.16, z: 0, geo: new THREE.TorusGeometry(0.07, 0.018, 8, 20), color: 0xfbbf24 }, // Time & Intervals (P8.2)
+      { angle: 0, r: 1.14, z: 0, geo: new THREE.BoxGeometry(0.125, 0.125, 0.125), color: 0x34d399 },             // Data Cubes & Octrees
+      { angle: Math.PI / 6, r: 1.55, z: 0.14, geo: new THREE.TorusKnotGeometry(0.064, 0.018, 24, 6, 2, 3), color: 0xec4899 }, // Topology & Hyperbolic
+      { angle: Math.PI / 3, r: 1.28, z: -0.1, geo: new THREE.SphereGeometry(0.076, 10, 8), color: 0x0ea5e9 },    // Geographies & Stochastic
+      { angle: Math.PI / 2, r: 1.42, z: 0.12, geo: new THREE.OctahedronGeometry(0.09, 0), color: 0xf59e0b },     // Groups, Rings & Categories
+      { angle: (2 * Math.PI) / 3, r: 1.14, z: 0, geo: new THREE.DodecahedronGeometry(0.08, 0), color: 0xf43f5e }, // Polytopes, Matroids & LP
+      { angle: (5 * Math.PI) / 6, r: 1.55, z: -0.14, geo: new THREE.ConeGeometry(0.075, 0.14, 6), color: 0xa855f7 }, // Trees, Turing & Neural
+      { angle: Math.PI, r: 1.28, z: 0.08, geo: new THREE.TetrahedronGeometry(0.095, 0), color: 0x38bdf8 },       // Numbers, Orders & Logic
+      { angle: (7 * Math.PI) / 6, r: 1.42, z: -0.12, geo: new THREE.TorusGeometry(0.068, 0.018, 8, 20), color: 0x06b6d4 }, // Analysis & Spectra
+      { angle: (4 * Math.PI) / 3, r: 1.14, z: 0, geo: new THREE.IcosahedronGeometry(0.078, 0), color: 0xc084fc }, // Automata & Qubits
+      { angle: (3 * Math.PI) / 2, r: 1.55, z: 0.12, geo: new THREE.TorusKnotGeometry(0.058, 0.016, 20, 6, 2, 5), color: 0x6366f1 }, // Curves & Lattices
+      { angle: (5 * Math.PI) / 3, r: 1.28, z: -0.08, geo: new THREE.TorusGeometry(0.068, 0.018, 8, 20), color: 0xfbbf24 }, // Time & Games
+      { angle: (11 * Math.PI) / 6, r: 1.42, z: 0.1, geo: new THREE.OctahedronGeometry(0.08, 0), color: 0x10b981 }, // Markov, CA & Fractals
     ];
     for (const sat of satConfigs) {
       const sMesh = new THREE.Mesh(

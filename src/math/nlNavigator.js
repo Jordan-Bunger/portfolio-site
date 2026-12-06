@@ -335,8 +335,78 @@ export function compileNaturalLanguagePrompt(rawText) {
     }
   }
 
-  // 5b. Direct Structures Hub, P8.6 Math/Compute, P8.3 Data Cubes/ggplot3D, P8.4 Trees/Graphs/Polytopes/Geo & Games intents
-  if (/\b(cayley|quaternion|q_?8|dihedral|cyclic\s*group|finite\s*group|symmetric\s*group|cosets?|subgroups?|permutohedron|alternating\s*group)\b/.test(lower)) {
+  // 5b. Direct Structures Hub, P8.6 Wave 1 & Wave 2 Math/Compute, P8.3 Data Cubes/ggplot3D, P8.4 Trees/Graphs/Polytopes/Geo & Games intents
+  if (/\b(galois|finite\s*field|gf\(?[0-9]|modular\s*ring|z\/n|frobenius|commutative\s*square|natural\s*transformation|category\s*theory|functors?|svd\s*ellipsoid|vector\s*space|linear\s*operator)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Rings, Fields, Vector Spaces & Categories',
+      subtitle: 'Modular rings ℤ/nℤ, Galois fields 𝔽_p/𝔽_{p^k}, ℝ³ SVD ellipsoids & commutative categories (/structures?type=rings-categories)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=rings-categories' } }],
+    });
+  } else if (/\b(hyperbolic|poincar[eé]|non[\s-]?euclidean|hyperboloid|minkowski|horocycle|ford\s*circle|gauss[\s-]?bonnet|\{7,\s*3\}|\{5,\s*4\})\b/.test(lower)) {
+    plans.push({
+      title: 'Open Non-Euclidean & Hyperbolic Geometry',
+      subtitle: 'Poincaré disk {p,q} tilings, Minkowski hyperboloid ℍ², Möbius pans & curvature comparator (/structures?type=hyperbolic-geometry)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=hyperbolic-geometry' } }],
+    });
+  } else if (/\b(matroids?|young\s*tableaux?|hook[\s-]?length|robinson[\s-]?schensted|rsk|latin\s*squares?|mols|graeco[\s-]?latin|steiner\s*triple|bibd|block\s*designs?|hypersimplex)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Matroids, Young Tableaux & Block Designs',
+      subtitle: 'Graphic/Fano/Uniform matroids, RSK Young tableaux, MOLS Latin squares & Steiner BIBDs (/structures?type=combinatorics-matroids)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=combinatorics-matroids' } }],
+    });
+  } else if (/\b(turing\s*machine|busy\s*beaver|bb\(3\)|binary\s*incrementer|palindrome\s*tm|backprop\w*|neural\s*(?:graph|network|mlp)|autodiff|self[\s-]?attention|attention\s*head|transformer\s*head)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Turing Machines & Neural Computation Graphs',
+      subtitle: 'Busy Beaver BB(3), step-through Turing tapes, XOR backprop, self-attention & reverse-mode autodiff (/structures?type=turing-neural)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=turing-neural' } }],
+    });
+  } else if (/\b(markov\s*chain|stationary\s*(?:distribution|simplex)|absorbing\s*chain|gambler'?s?\s*ruin|bayesian|causal\s*dag|do[\s-]?calculus|shannon\s*entropy|kl[\s-]?divergence|hamming|syndrome\s*cube|p[oó]lya\s*walk|random\s*walk)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Probability, Markov Chains & Information Theory',
+      subtitle: 'Markov simplex Δ², Bayesian do-calculus, Shannon/KL entropy, Hamming [7,4] codes & Pólya walks (/structures?type=stochastic-info)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=stochastic-info' } }],
+    });
+  } else if (/\b(cellular\s*automat\w*|wolfram|rule\s*(?:30|90|110|184)|game\s*of\s*life|conway|menger\s*sponge|sierpi[nń]ski|l[\s-]?systems?|fractals?|julia\s*set|mandelbrot|hausdorff)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Cellular Automata, L-Systems & Fractals',
+      subtitle: 'Wolfram 1D CA towers, 3D Game of Life stacks, Menger/Sierpiński fractals, L-systems & Julia terrain (/structures?type=cellular-fractals)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=cellular-fractals' } }],
+    });
+  } else if (/\b(boolean\s*algebra|heyting|intuitionistic|birkhoff|modular\s*lattice|concept\s*lattice|formal\s*concept|fca|galois\s*lattice|lambda\s*calculus|ski\s*combinator|beta[\s-]?reduction|church\s*numeral)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Logic, Lattices & Lambda Calculus',
+      subtitle: 'Boolean/Heyting algebras, M₃/N₅ Birkhoff witnesses, FCA Galois lattices & λ-calculus β-reduction (/structures?type=logic-lattices)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=logic-lattices' } }],
+    });
+  } else if (/\b(game\s*theory|nash\s*equilibri\w*|prisoner'?s?\s*dilemma|replicator\s*dynamics|minimax|alpha[\s-]?beta|simplex\s*(?:pivot|lp)|linear\s*program\w*|primal[\s-]?dual|strong\s*duality)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Game Theory & LP Optimization Polytopes',
+      subtitle: 'Nash equilibria, RPS replicator dynamics on Δ², Minimax/Alpha–Beta trees & 3D LP Simplex polytopes (/structures?type=games-optimization)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=games-optimization' } }],
+    });
+  } else if (/\b(elliptic\s*curve|ecdlp|hasse\s*bound|lll\s*(?:lattice|reduction)|gauss\s*reduction|bravais|wigner[\s-]?seitz|voronoi\s*cell|brillouin|penrose|cut[\s-]?and[\s-]?project|point\s*lattice)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Elliptic Curves & Euclidean Point Lattices',
+      subtitle: 'Real & finite-field E(𝔽_p) chord-tangent addition, LLL lattice reduction, Bravais cells & Penrose quasicrystals (/structures?type=crypto-lattices)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=crypto-lattices' } }],
+    });
+  } else if (/\b(octree|k[\s-]?d\s*tree|skip\s*list|bloom\s*filter|hyperloglog|count[\s-]?min|spatial\s*index|range\s*query|probabilistic\s*data\s*structure)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Spatial & Probabilistic CS Data Structures',
+      subtitle: '3D Octrees & k-d Trees with range queries, Skip Lists, Bloom Filters & HyperLogLog sketches (/structures?type=spatial-probabilistic)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=spatial-probabilistic' } }],
+    });
+  } else if (/\b(cayley|quaternion|q_?8|dihedral|cyclic\s*group|finite\s*group|symmetric\s*group|cosets?|subgroups?|permutohedron|alternating\s*group)\b/.test(lower)) {
     plans.push({
       title: 'Open Algebraic Groups & 3D Cayley Graphs',
       subtitle: 'Finite groups (ℤₙ, Dₙ, S₃, S₄, A₄, Q₈), 3D Cayley tables & coset partitioning (/structures?type=algebra-groups)',

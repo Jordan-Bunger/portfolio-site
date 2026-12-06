@@ -532,15 +532,15 @@ export const SITE_ATLAS_NODES = [
     status: 'active',
     temporalBand: 'present',
     phase: 'p8',
-    phaseLabel: 'Active Sprint · P8.1–P8.5 Built Locally',
+    phaseLabel: 'Active Sprint · P8.1–P8.6 Wave 2 Built Locally',
     whatItDoes:
-      'Unifies 11 live 3D mathematical audiovisualizers—Hypergraphs, Numbers 0–ℂ, Sets/Posets, Lists/3D Code ASTs, Live Clock/Timeline, 3D Data Cubes & Text Arrays, 3D ggplot, Trees, Graphs, 4D Polytopes & Geographies—inside an interactive 3D Structures Hub.',
+      'Unifies 25 live 3D mathematical & CS audiovisualizers across 8 categories—Hypergraphs, Numbers, Cubes/ggplot, Graphs/Polytopes, Groups/Rings/Categories, Hyperbolic Geometry, Matroids/Tableaux, Turing/Neural, Markov/Info, CA/Fractals, Logic/Lattices, Game Theory/LP, Elliptic Curves/Lattices & Octrees/Bloom—inside a 4-ring 3D Structures Hub.',
     howToInteract:
-      'Land in the 3D Structures Hub (/structures), click any floating 3D portal or search with Boolean queries, audition Canonical Soundproofs, and convert across structures in 1 click.',
+      'Land in the 4-ring 3D Structures Hub (/structures), filter by 8 categories or search with Boolean queries, audition Canonical Soundproofs, and run Cross-Structure Operations & Conversions in 1 click.',
     deliverables: [
-      'P8.1–P8.3 Shipped Locally: Pluggable Registry, T₀ Hypergraphs, Numbers (0–ℂ + Infinite Number Line), Sets/Posets, 3D Text Code ASTs, Live Clock/Timeline, 3D Data Cubes & Floating Text Arrays + Native 3D Grammar of Graphics (ggplot3D)',
-      'P8.4–P8.5 Shipped Locally: Trees/Forests, Weighted/Directed/Multigraphs, Rotating 4D→3D Polytopes (Tesseract & 24-Cell), 3D Geodesic Globe & 3D Structures Hub Constellation',
-      'P8.6 Wave 1 Shipped Locally: Algebraic Groups/Cayley Tables, Topological Complexes/Manifolds/Knots (live ε Betti numbers), Analytic Complex/Fourier/ODE Fields, Automata/Petri/Quantum Bloch Circuits & Cross-Structure Operations/Relations Engine across 15 Live Hubs',
+      'P8.1–P8.5 Shipped Locally: Pluggable Registry, 11 Core Structures (Hypergraphs, Numbers 0–ℂ, Sets/Posets, Lists/ASTs, Temporal, 3D Data Cubes, ggplot3D, Trees, Graphs, 4D Polytopes, Geographies) & 3D Structures Hub',
+      'P8.6 Wave 1 Shipped Locally: Algebraic Groups/Cayley Tables, Topological Complexes/Manifolds/Knots (live ε Betti numbers), Analytic Complex/Fourier/ODE Fields, Automata/Petri/Quantum Bloch Circuits & Cross-Structure Operations/Relations Engine',
+      'P8.6 Wave 2 Shipped Locally: 10 New Hubs (15 → 25 Live Hubs across 8 Categories): Rings/Fields/Categories, Hyperbolic Tilings ℍ², Matroids/Young Tableaux/MOLS/Steiner, Turing & Neural Autodiff Graphs, Markov/Bayesian/Hamming, CA/Fractals, Logic/Lattices/λ-Calculus, Game Theory/LP Polytopes, Elliptic Curves/LLL/Penrose & Octrees/Skip Lists/Bloom + Kronecker Product (A ⊗ B)',
     ],
     canonicalQuery: '/structures',
     docUrl: `${REPO_BLOB_BASE}/docs/STRUCTURE_PLUGINS.md`,

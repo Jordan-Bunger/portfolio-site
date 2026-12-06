@@ -357,11 +357,17 @@ export class StructuresScene {
     this._syncHUD();
     if (this.isSceneActive) {
       achievements.recordStructureHubVisited?.(plugin.id);
-      if (this.activeInstance?.data?.mode === 'quantum') {
-        achievements.recordQuantumEntanglement?.(this.activeInstance.data.entanglementEntropy);
-      }
+      this._recordWave2Milestones(plugin.id, this.activeInstance);
     }
     if (!silent) this._emitSnapshot();
+  }
+
+  _recordWave2Milestones(structureId, instance) {
+    if (!instance) return;
+    if (instance.data?.mode === 'quantum') {
+      achievements.recordQuantumEntanglement?.(instance.data.entanglementEntropy);
+    }
+    achievements.recordWave2Milestone?.(structureId, instance);
   }
 
   selectPreset(presetId, { silent = false } = {}) {
@@ -384,8 +390,8 @@ export class StructuresScene {
       hypergraphAudio.setSoundproofSpec(this.currentSoundproofSpec, { preservePlayback: true });
     }
     this._syncHUD();
-    if (this.isSceneActive && this.activeInstance?.data?.mode === 'quantum') {
-      achievements.recordQuantumEntanglement?.(this.activeInstance.data.entanglementEntropy);
+    if (this.isSceneActive) {
+      this._recordWave2Milestones(this.activePlugin.id, this.activeInstance);
     }
     if (!silent) this._emitSnapshot();
   }
@@ -546,6 +552,9 @@ export class StructuresScene {
         this._rebuildModel();
       }
       this._syncHUD();
+      if (this.isSceneActive) {
+        this._recordWave2Milestones(this.activePlugin.id, this.activeInstance);
+      }
       if (!result?.skipSnapshot) this._emitSnapshot();
     }
   }
@@ -706,8 +715,9 @@ export class StructuresScene {
     const effectiveReservedPx = reservedRightPx > 0 ? Math.min(reservedRightPx, width * 0.44) : 0;
     const freeFraction = Math.max((width - effectiveReservedPx) / width, 0.5);
 
-    const requiredZWidth = 2.75 / (0.82 * freeFraction * aspect * tanHalfFov);
-    const requiredZHeight = 3.1 / tanHalfFov;
+    const hubPad = this.viewMode === 'hub' ? 1.18 : 1.0;
+    const requiredZWidth = (2.75 * hubPad) / (0.82 * freeFraction * aspect * tanHalfFov);
+    const requiredZHeight = (3.1 * hubPad) / tanHalfFov;
     const targetZ = THREE.MathUtils.clamp(
       Math.max(this.defaultCameraZ, requiredZWidth, requiredZHeight),
       this.defaultCameraZ,

@@ -40,6 +40,7 @@ import {
 } from '../math/structureOperations.js';
 import {
   ROADMAP_STRUCTURE_PACKS,
+  STRUCTURE_CATEGORIES,
   structureRegistry,
 } from '../math/structures/index.js';
 import { subscribeLocale, t } from '../services/i18n.js';
@@ -112,6 +113,7 @@ export class StructuresHUD {
     this._opsStatus = null; // { formula, summary, isError }
     this._binaryOpId = 'cartesian-product';
     this._binaryTargetId = 'algebra-groups';
+    this._selectedCategory = 'all';
 
     this._unsubAudioState = null;
     this._unsubAudioParams = null;
@@ -279,6 +281,20 @@ export class StructuresHUD {
   _renderPackRail() {
     const livePlugins = structureRegistry.list({ status: 'live' });
     const liveCats = new Set(livePlugins.map((p) => p.category));
+    const filteredPlugins =
+      this._selectedCategory && this._selectedCategory !== 'all'
+        ? livePlugins.filter((p) => p.category === this._selectedCategory)
+        : livePlugins;
+
+    const catChips = [
+      `<button type="button" class="structures-cat-chip ${this._selectedCategory === 'all' ? 'is-active' : ''}" data-filter-category="all">${escapeHtml(t('structures.allCategories', null, 'All'))} (${livePlugins.length})</button>`,
+      ...STRUCTURE_CATEGORIES.map((cat) => {
+        const count = livePlugins.filter((p) => p.category === cat.id).length;
+        if (count === 0) return '';
+        const isActive = this._selectedCategory === cat.id;
+        return `<button type="button" class="structures-cat-chip ${isActive ? 'is-active' : ''}" style="--cat-accent:${escapeHtml(cat.accent)}" data-filter-category="${escapeHtml(cat.id)}" title="${escapeHtml(cat.label)}">${escapeHtml(cat.symbol)} ${escapeHtml(cat.shortLabel)} <span class="structures-cat-chip__n">${count}</span></button>`;
+      }),
+    ].join('');
 
     const hubPill = `
       <button
@@ -293,7 +309,7 @@ export class StructuresHUD {
         <span class="structures-pack-pill__badge">${livePlugins.length}</span>
       </button>`;
 
-    const livePills = livePlugins
+    const livePills = filteredPlugins
       .map((p) => {
         const active = this.viewMode !== 'hub' && this.plugin?.id === p.id;
         return `
@@ -326,7 +342,9 @@ export class StructuresHUD {
       )
       .join('');
 
-    return `<div class="structures-rail" role="group" aria-label="${escapeHtml(t('structures.packsLabel', null, 'Registered Data Structures'))}">${hubPill}${livePills}${plannedPills}</div>`;
+    return `
+      <div class="structures-cat-bar" role="tablist" aria-label="Structure Categories">${catChips}</div>
+      <div class="structures-rail" role="group" aria-label="${escapeHtml(t('structures.packsLabel', null, 'Registered Data Structures'))}">${hubPill}${livePills}${plannedPills}</div>`;
   }
 
   _renderSearchBox() {
@@ -991,6 +1009,14 @@ export class StructuresHUD {
       this._bindSearchHitButtons();
     });
     this._bindSearchHitButtons();
+
+    this.root.querySelectorAll('[data-filter-category]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this._selectedCategory = btn.dataset.filterCategory || 'all';
+        this.render();
+      });
+    });
 
     this.root.querySelector('[data-enter-hub]')?.addEventListener('click', (e) => {
       e.stopPropagation();

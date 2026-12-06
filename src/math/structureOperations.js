@@ -28,8 +28,11 @@ import {
   isNormalSubgroup,
 } from './structures/algebraGroupsPlugin.js';
 import { AUTOMATA_COMPUTE_PLUGIN_ID } from './structures/automataComputePlugin.js';
+import { COMBINATORICS_MATROIDS_PLUGIN_ID } from './structures/combinatoricsMatroidsPlugin.js';
 import { GRAPHS_NETWORKS_PLUGIN_ID } from './structures/graphsNetworksPlugin.js';
+import { HYPERBOLIC_GEOMETRY_PLUGIN_ID } from './structures/hyperbolicGeometryPlugin.js';
 import { HYPERGRAPH_PLUGIN_ID } from './structures/hypergraphPlugin.js';
+import { RINGS_CATEGORIES_PLUGIN_ID } from './structures/ringsCategoriesPlugin.js';
 import { TOPOLOGY_MANIFOLDS_PLUGIN_ID } from './structures/topologyManifoldsPlugin.js';
 
 export const RELATION_KINDS = Object.freeze({
@@ -134,6 +137,14 @@ export const BINARY_OPERATIONS = Object.freeze([
     shortLabel: 'Compose (∘)',
     formula: 'M_A ∘ M_B (Boolean)',
     description: 'Computes the Boolean relational composition (M_A ∘ M_B)[i,k] = ⋁_j (M_A[i,j] ∧ M_B[j,k]) across two structures.',
+  },
+  {
+    id: 'tensor-product',
+    symbol: '⊗',
+    label: 'Tensor / Kronecker Product',
+    shortLabel: 'Tensor (⊗)',
+    formula: 'M_A ⊗ M_B (Kronecker)',
+    description: 'Computes the exact Kronecker tensor product (M_A ⊗ M_B)[i·r_B+k, j·c_B+l] = M_A[i,j]·M_B[k,l] across two structures.',
   },
 ]);
 
@@ -347,6 +358,295 @@ export const STRUCTURE_RELATIONS = Object.freeze([
     formula: 'M(w) ↦ Trace ∈ Σ*',
     reversible: false,
   },
+  // P8.6 Wave 2 — Rings, Fields & Categories
+  {
+    id: 'rel-ring-group',
+    from: 'rings-categories',
+    to: 'algebra-groups',
+    kind: 'functor',
+    label: 'Units Group Functor (Rˣ, ·)',
+    formula: 'R ↦ (Rˣ, ·) & (R, +)',
+    reversible: false,
+  },
+  {
+    id: 'rel-ring-poset',
+    from: 'rings-categories',
+    to: 'orders-sets',
+    kind: 'functor',
+    label: 'Principal Ideal Lattice',
+    formula: 'R ↦ (Ideals(R), ⊆)',
+    reversible: false,
+  },
+  {
+    id: 'rel-ring-cube',
+    from: 'rings-categories',
+    to: 'data-cubes',
+    kind: 'projection',
+    label: 'Ring (+, ×) Tables → 3D Cube',
+    formula: 'R×R ↦ Cube(a+b, a·b)',
+    reversible: false,
+  },
+  // P8.6 Wave 2 — Hyperbolic Geometry
+  {
+    id: 'rel-hyp-graph',
+    from: 'hyperbolic-geometry',
+    to: 'graphs-networks',
+    kind: 'functor',
+    label: 'Dual Tiling Adjacency Graph',
+    formula: '{p, q} ↦ Cay(Δ_{p,q})',
+    reversible: false,
+  },
+  {
+    id: 'rel-hyp-poly',
+    from: 'hyperbolic-geometry',
+    to: 'polytopes-geometry',
+    kind: 'duality',
+    label: 'Schläfli {p, q} Curvature Trichotomy',
+    formula: 'K=+1 ↔ K=0 ↔ K=−1',
+    reversible: false,
+  },
+  {
+    id: 'rel-hyp-num',
+    from: 'hyperbolic-geometry',
+    to: 'numbers',
+    kind: 'projection',
+    label: 'Ideal Farey Boundary ∂𝔻²',
+    formula: '{∞, 3} ↦ Farey ℚ',
+    reversible: false,
+  },
+  // P8.6 Wave 2 — Combinatorics, Matroids & Designs
+  {
+    id: 'rel-mat-hg',
+    from: 'combinatorics-matroids',
+    to: 'hypergraph',
+    kind: 'functor',
+    label: 'Circuits & Steiner Blocks → Hypergraph',
+    formula: 'M / S(2,3,v) ↦ H',
+    reversible: false,
+  },
+  {
+    id: 'rel-mat-poset',
+    from: 'combinatorics-matroids',
+    to: 'orders-sets',
+    kind: 'functor',
+    label: 'Lattice of Flats / Young Poset',
+    formula: 'M ↦ ℒ(M)',
+    reversible: false,
+  },
+  {
+    id: 'rel-mat-poly',
+    from: 'combinatorics-matroids',
+    to: 'polytopes-geometry',
+    kind: 'embedding',
+    label: 'Matroid Base Polytope & Hypersimplex',
+    formula: 'B(M) ↪ Δ(r, n)',
+    reversible: false,
+  },
+  {
+    id: 'rel-mat-cube',
+    from: 'combinatorics-matroids',
+    to: 'data-cubes',
+    kind: 'projection',
+    label: 'MOLS Graeco-Latin Tensor',
+    formula: '(L₁, L₂) ↦ Cube',
+    reversible: false,
+  },
+  // P8.6 Wave 2 — Turing Machines & Neural Computation Graphs
+  {
+    id: 'rel-tmnn-auto',
+    from: 'turing-neural',
+    to: 'automata-compute',
+    kind: 'projection',
+    label: 'TM Control States → Automaton',
+    formula: '(Q, Γ, δ) ↦ DFA',
+    reversible: false,
+  },
+  {
+    id: 'rel-tmnn-graph',
+    from: 'turing-neural',
+    to: 'graphs-networks',
+    kind: 'embedding',
+    label: 'Autodiff / MLP Computation DAG',
+    formula: 'DAG(∇f) ↪ Digraph',
+    reversible: false,
+  },
+  {
+    id: 'rel-tmnn-cube',
+    from: 'turing-neural',
+    to: 'data-cubes',
+    kind: 'projection',
+    label: 'Attention & Weight Tensor',
+    formula: 'QKᵀ/√d ↦ Cube',
+    reversible: false,
+  },
+  {
+    id: 'rel-tmnn-seq',
+    from: 'turing-neural',
+    to: 'sequences-text',
+    kind: 'projection',
+    label: 'Halted Tape Output Word',
+    formula: 'TM(w) ↦ w′ ∈ Σ*',
+    reversible: false,
+  },
+  // P8.6 Wave 2 — Probability, Markov & Information Theory
+  {
+    id: 'rel-stoc-graph',
+    from: 'stochastic-info',
+    to: 'graphs-networks',
+    kind: 'embedding',
+    label: 'Markov / Bayesian Causal Graph',
+    formula: '(S, P) / DAG ↪ G',
+    reversible: false,
+  },
+  {
+    id: 'rel-stoc-hg',
+    from: 'stochastic-info',
+    to: 'hypergraph',
+    kind: 'functor',
+    label: 'Hamming [7,4] Parity → Fano H',
+    formula: 'H_{[7,4]} ↦ F₇',
+    reversible: false,
+  },
+  {
+    id: 'rel-stoc-ring',
+    from: 'stochastic-info',
+    to: 'rings-categories',
+    kind: 'embedding',
+    label: 'Linear Code over 𝔽₂',
+    formula: 'C ⊆ 𝔽₂⁷',
+    reversible: false,
+  },
+  // P8.6 Wave 2 — Cellular Automata & Fractals
+  {
+    id: 'rel-cell-cube',
+    from: 'cellular-fractals',
+    to: 'data-cubes',
+    kind: 'projection',
+    label: 'Spacetime & Menger Voxel Tensor',
+    formula: 'CA(t, x) ↦ Cube',
+    reversible: false,
+  },
+  {
+    id: 'rel-cell-ggplot',
+    from: 'cellular-fractals',
+    to: 'grammar-of-graphics',
+    kind: 'projection',
+    label: 'Julia Escape-Time Surface',
+    formula: 'J_c(z) ↦ Plot3D',
+    reversible: false,
+  },
+  {
+    id: 'rel-cell-tmnn',
+    from: 'cellular-fractals',
+    to: 'turing-neural',
+    kind: 'embedding',
+    label: 'Rule 110 Turing Completeness',
+    formula: 'ECA(110) ≃ UTM',
+    reversible: false,
+  },
+  // P8.6 Wave 2 — Logic, Lattices & Lambda Calculus
+  {
+    id: 'rel-logic-hg',
+    from: 'logic-lattices',
+    to: 'hypergraph',
+    kind: 'duality',
+    label: 'FCA Galois Concept Duality',
+    formula: 'H ⇄ 𝔅(G, M, I)',
+    reversible: true,
+  },
+  {
+    id: 'rel-logic-poset',
+    from: 'logic-lattices',
+    to: 'orders-sets',
+    kind: 'functor',
+    label: 'Forgetful Lattice → Poset',
+    formula: '(L, ∧, ∨) ↦ (L, ≤)',
+    reversible: false,
+  },
+  {
+    id: 'rel-logic-seq',
+    from: 'logic-lattices',
+    to: 'sequences-text',
+    kind: 'projection',
+    label: 'λ-Term AST & Normal Form',
+    formula: '(λx.M)N →_β NF',
+    reversible: false,
+  },
+  // P8.6 Wave 2 — Game Theory & LP Optimization
+  {
+    id: 'rel-game-hg',
+    from: 'games-optimization',
+    to: 'hypergraph',
+    kind: 'duality',
+    label: 'LP Strong Duality (ν* = τ*)',
+    formula: 'max cᵀx = min bᵀy',
+    reversible: false,
+  },
+  {
+    id: 'rel-game-tree',
+    from: 'games-optimization',
+    to: 'trees-forests',
+    kind: 'embedding',
+    label: 'Extensive-Form Minimax Tree',
+    formula: 'Γ_ext ↪ Tree',
+    reversible: false,
+  },
+  {
+    id: 'rel-game-poly',
+    from: 'games-optimization',
+    to: 'polytopes-geometry',
+    kind: 'embedding',
+    label: 'LP Feasible Polytope {Ax ≤ b}',
+    formula: '𝒫_LP ↪ ℝ³',
+    reversible: false,
+  },
+  // P8.6 Wave 2 — Elliptic Curves & Euclidean Point Lattices
+  {
+    id: 'rel-crypto-group',
+    from: 'crypto-lattices',
+    to: 'algebra-groups',
+    kind: 'functor',
+    label: 'Abelian Group Law on E(𝔽_p)',
+    formula: '(E(𝔽_p), +) ↦ AbGrp',
+    reversible: false,
+  },
+  {
+    id: 'rel-crypto-ring',
+    from: 'crypto-lattices',
+    to: 'rings-categories',
+    kind: 'embedding',
+    label: 'Curve Coordinates over 𝔽_p',
+    formula: 'E(𝔽_p) ↪ ℙ²(𝔽_p)',
+    reversible: false,
+  },
+  {
+    id: 'rel-crypto-graph',
+    from: 'crypto-lattices',
+    to: 'graphs-networks',
+    kind: 'functor',
+    label: 'Bravais / Penrose Mesh',
+    formula: 'Λ / ℤ⁵→ℝ² ↦ G',
+    reversible: false,
+  },
+  // P8.6 Wave 2 — Spatial & Probabilistic CS Structures
+  {
+    id: 'rel-spat-tree',
+    from: 'spatial-probabilistic',
+    to: 'trees-forests',
+    kind: 'embedding',
+    label: 'Octree & k-d Partition Hierarchy',
+    formula: 'Octree / k-d ↪ Tree',
+    reversible: false,
+  },
+  {
+    id: 'rel-spat-cube',
+    from: 'spatial-probabilistic',
+    to: 'data-cubes',
+    kind: 'projection',
+    label: 'Octree Voxels / Bloom Register',
+    formula: 'Index ↦ 3D Cube',
+    reversible: false,
+  },
 ]);
 
 export function listRelationsForStructure(structureId) {
@@ -519,6 +819,79 @@ export function applyUnaryStructureOp(opId, instance, registry) {
       };
     }
 
+    // 1b. Native Opposite Category 𝒞ᵒᵖ (reverses all morphism arrows)
+    if (
+      instance.structureId === RINGS_CATEGORIES_PLUGIN_ID &&
+      (instance.presetId === 'category-square' || instance.presetId === 'category-nat-trans')
+    ) {
+      const nextOpposite = !Boolean(instance.data?.opposite);
+      const out = normalizeStructureInstance(
+        plugin.getPreset(instance.presetId, { opposite: nextOpposite }),
+        RINGS_CATEGORIES_PLUGIN_ID
+      );
+      return {
+        opId: 'dual',
+        opLabel: 'Opposite Category 𝒞ᵒᵖ',
+        formula: nextOpposite ? '𝒞 ↦ 𝒞ᵒᵖ' : '𝒞ᵒᵖ ↦ 𝒞',
+        summary: `Reversed all morphism arrows (${nextOpposite ? 'contravariant opposite 𝒞ᵒᵖ' : 'original covariant 𝒞'}) preserving commutativity.`,
+        instance: out,
+      };
+    }
+
+    // 1c. Native Hyperbolic Dual Tiling {p, q} ↔ {q, p}
+    if (
+      instance.structureId === HYPERBOLIC_GEOMETRY_PLUGIN_ID &&
+      (instance.presetId === 'poincare-5-4' || instance.presetId === 'poincare-4-5')
+    ) {
+      const dualPreset = instance.presetId === 'poincare-5-4' ? 'poincare-4-5' : 'poincare-5-4';
+      const out = normalizeStructureInstance(
+        plugin.getPreset(dualPreset, { showDual: true }),
+        HYPERBOLIC_GEOMETRY_PLUGIN_ID
+      );
+      return {
+        opId: 'dual',
+        opLabel: 'Hyperbolic Dual Tiling {p, q} ↔ {q, p}',
+        formula: instance.presetId === 'poincare-5-4' ? '{5, 4} ↦ {4, 5}' : '{4, 5} ↦ {5, 4}',
+        summary: 'Swapped hyperbolic tile centers and vertices into the exact Schläfli dual tessellation.',
+        instance: out,
+      };
+    }
+
+    // 1d. Native Matroid Dual M* (B ↦ E \ B) & Conjugate Young Partition λ'
+    if (instance.structureId === COMBINATORICS_MATROIDS_PLUGIN_ID) {
+      if (instance.presetId === 'matroid-graphic-k4' || instance.presetId === 'matroid-fano') {
+        const nextDual = !Boolean(instance.data?.dual);
+        const out = normalizeStructureInstance(
+          plugin.getPreset(instance.presetId, { dualMode: nextDual }),
+          COMBINATORICS_MATROIDS_PLUGIN_ID
+        );
+        return {
+          opId: 'dual',
+          opLabel: 'Matroid Dual M*',
+          formula: nextDual ? 'B(M*) = {E \\ B : B ∈ B(M)}' : '(M*)* = M',
+          summary: `Dualized matroid into rank ${out.data?.rank ?? '?'} (${out.data?.bases?.length ?? '?'} complementary bases).`,
+          instance: out,
+        };
+      }
+      if (instance.presetId === 'young-tableau-rsk') {
+        const nextConj = !Boolean(instance.data?.conjugateMode);
+        const out = normalizeStructureInstance(
+          plugin.getPreset('young-tableau-rsk', {
+            permText: instance.data?.permString || '3,1,4,2,5',
+            conjugate: nextConj,
+          }),
+          COMBINATORICS_MATROIDS_PLUGIN_ID
+        );
+        return {
+          opId: 'dual',
+          opLabel: "Conjugate Young Partition λ'",
+          formula: "λ ↦ λ' (Transpose)",
+          summary: `Transposed Young diagram rows and columns while preserving Hook-Length dimension f^λ = ${out.data?.fLambda ?? '?'}.`,
+          instance: out,
+        };
+      }
+    }
+
     // 2. General Incidence Transpose Mᵀ → Hypergraph
     const hgPlugin = registry.get(HYPERGRAPH_PLUGIN_ID);
     const mT = transposeBinary(exchange.incidenceMatrix);
@@ -679,6 +1052,31 @@ export function applyUnaryStructureOp(opId, instance, registry) {
           opLabel: `Quotient Group ${d.key}/N`,
           formula: `|${d.key}/N| = ${d.table.length}/${normalSub.length} = ${qOrder}`,
           summary: `Collapsed ${d.table.length} elements by normal subgroup |N|=${normalSub.length} into quotient group of order ${qOrder}.`,
+          instance: out,
+        };
+      }
+    }
+
+    // 1b. Native Quotient Ring ℤ/nℤ / (d) ≅ ℤ/dℤ for Modular Rings
+    if (instance.structureId === RINGS_CATEGORIES_PLUGIN_ID && instance.presetId === 'ring-zn') {
+      const n = Number(instance.data?.n || 12);
+      let d = 0;
+      for (let cand = Math.floor(n / 2); cand >= 2; cand -= 1) {
+        if (n % cand === 0) {
+          d = cand;
+          break;
+        }
+      }
+      if (d >= 2) {
+        const out = normalizeStructureInstance(
+          plugin.getPreset('ring-zn', { modulus: d, viewMode: instance.data?.viewMode || 'ring-orbit' }),
+          RINGS_CATEGORIES_PLUGIN_ID
+        );
+        return {
+          opId: 'quotient',
+          opLabel: `Quotient Ring (ℤ/${n}ℤ) / (${d})`,
+          formula: `(ℤ/${n}ℤ)/(${d}) ≅ ℤ/${d}ℤ`,
+          summary: `Modded out by principal ideal (${d}) yielding quotient ring ℤ/${d}ℤ (${out.data?.isField ? 'a prime field!' : `${out.data?.units?.length ?? '?'} units`}).`,
           instance: out,
         };
       }
@@ -982,6 +1380,49 @@ export function applyBinaryStructureOp(opId, instanceA, instanceB, registry) {
       opLabel: 'Relational Composition (A ∘ B)',
       formula: `(${rowsA}×${innerDim}) ∘ (${innerDim}×${colsB})`,
       summary: `Composed Boolean incidence matrices across ${innerDim} shared intermediary pivots → ${comp.length}×${colsB}.`,
+      instance: out,
+    };
+  }
+
+  if (opId === 'tensor-product') {
+    const mA = (exA.incidenceMatrix || [[1]]).slice(0, 4);
+    const mB = (exB.incidenceMatrix || [[1]]).slice(0, 4);
+    const rA = mA.length;
+    const cA = Math.min(4, mA[0]?.length || 1);
+    const rB = mB.length;
+    const cB = Math.min(4, mB[0]?.length || 1);
+    const kron = [];
+    for (let i = 0; i < rA; i += 1) {
+      for (let k = 0; k < rB; k += 1) {
+        const row = [];
+        for (let j = 0; j < cA; j += 1) {
+          for (let l = 0; l < cB; l += 1) {
+            row.push(mA[i]?.[j] && mB[k]?.[l] ? 1 : 0);
+          }
+        }
+        if (row.some((v) => v === 1)) kron.push(row);
+      }
+    }
+    const colLabels = [];
+    for (let j = 0; j < cA; j += 1) {
+      for (let l = 0; l < cB; l += 1) {
+        colLabels.push(`${exA.colLabels?.[j] || `a${j + 1}`}⊗${exB.colLabels?.[l] || `b${l + 1}`}`);
+      }
+    }
+    const hgPlugin = registry.get(HYPERGRAPH_PLUGIN_ID);
+    const out = normalizeStructureInstance(
+      hgPlugin.fromCanonicalExchange({
+        name: `(${instanceA.name}) ⊗ (${instanceB.name})`,
+        incidenceMatrix: kron.length > 0 ? kron : [[1]],
+        colLabels,
+      }),
+      HYPERGRAPH_PLUGIN_ID
+    );
+    return {
+      opId: 'tensor-product',
+      opLabel: 'Tensor / Kronecker Product (A ⊗ B)',
+      formula: `(${rA}×${cA}) ⊗ (${rB}×${cB}) = ${rA * rB}×${cA * cB}`,
+      summary: `Computed exact Kronecker product M_A ⊗ M_B yielding ${kron.length} non-empty tensor edges across ${cA * cB} product vertices.`,
       instance: out,
     };
   }

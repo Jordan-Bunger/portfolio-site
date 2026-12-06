@@ -183,7 +183,7 @@ test('Plugin contract validation enforces required fields and rejects malformed 
 test('Flagship T₀ Hypergraph plugin registers cleanly with presets, invariants, Soundproof IR & exports', () => {
   assert.equal(structureRegistry.has(HYPERGRAPH_PLUGIN_ID), true);
   assert.equal(structureRegistry.getDefault()?.id, HYPERGRAPH_PLUGIN_ID);
-  assert.equal(STRUCTURE_CATEGORIES.length, 6);
+  assert.equal(STRUCTURE_CATEGORIES.length, 8);
   assert.equal(ROADMAP_STRUCTURE_PACKS.length, 3);
 
   const def = structureRegistry.resolveInstance(HYPERGRAPH_PLUGIN_ID);

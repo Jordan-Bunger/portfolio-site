@@ -1,8 +1,8 @@
 /**
- * P8.5 + P8.6 Wave 1 3D Structures Hub & Multi-Structure Portal Constellation
+ * P8.5 + P8.6 Wave 2 3D Structures Hub & Multi-Structure Portal Constellation
  *
- * Interactive 3D constellation of 15 live clickable portals organized across 3 balanced
- * mathematical domain rings with bespoke miniature 3D emblems, sub-bloom floating labels,
+ * Interactive 3D constellation of 25 live clickable portals organized across 4 balanced
+ * mathematical & CS domain rings with bespoke miniature 3D emblems, sub-bloom floating labels,
  * and color-coded typed relation filaments (`functor`, `duality`, `projection`, `embedding`)
  * that illuminate dynamically on portal hover.
  */
@@ -14,24 +14,35 @@ import {
 } from '../../math/structureOperations.js';
 
 const DOMAIN_RING_ASSIGNMENT = Object.freeze({
-  // Inner Ring 0 — Core Discrete & Relational (5)
+  // Ring 0 — Core Discrete & Relational (5)
   hypergraph: 0,
   'orders-sets': 0,
   'trees-forests': 0,
   'graphs-networks': 0,
   'sequences-text': 0,
-  // Middle Ring 1 — Numbers, Time, Data Cubes & Polytopes (5)
+  // Ring 1 — Numbers, Time, Data Cubes, Plots & Spatial CS (6)
   numbers: 1,
   temporal: 1,
   'data-cubes': 1,
   'grammar-of-graphics': 1,
+  'spatial-probabilistic': 1,
   'polytopes-geometry': 1,
-  // Outer Ring 2 — P8.6 Algebra, Topology, Analysis, Computation & Geographies (5)
+  // Ring 2 — Algebra, Categories, Geometry, Topology, Combinatorics & Logic (7)
   'algebra-groups': 2,
+  'rings-categories': 2,
   'topology-manifolds': 2,
-  'analysis-fields': 2,
-  'automata-compute': 2,
-  geographies: 2,
+  'hyperbolic-geometry': 2,
+  'combinatorics-matroids': 2,
+  'logic-lattices': 2,
+  'crypto-lattices': 2,
+  // Ring 3 — Analysis, Automata, Turing/Neural, Stochastic, Emergence & Geo (7)
+  'analysis-fields': 3,
+  'automata-compute': 3,
+  'turing-neural': 3,
+  'stochastic-info': 3,
+  'cellular-fractals': 3,
+  'games-optimization': 3,
+  geographies: 3,
 });
 
 function makeHubLabelSprite(text, { color = '#dce6f2', border = '#38bdf8', scale = 0.2, track }) {
@@ -224,6 +235,84 @@ function buildPortalEmblem(structureId, accentColor, track) {
     arrow.position.set(0.05, 0.07, 0);
     arrow.rotation.z = -0.55;
     g.add(bloch, eq, arrow);
+  } else if (structureId === 'rings-categories') {
+    // Commutative square frame + luminous Frobenius ring halo
+    const sq = new THREE.LineSegments(track(new THREE.EdgesGeometry(track(new THREE.BoxGeometry(0.28, 0.28, 0.1)))), wireMat);
+    const halo = new THREE.Mesh(track(new THREE.TorusGeometry(0.22, 0.018, 8, 28)), baseMat);
+    halo.rotation.x = Math.PI / 3;
+    const node = new THREE.Mesh(track(new THREE.OctahedronGeometry(0.09, 0)), baseMat);
+    g.add(sq, halo, node);
+  } else if (structureId === 'hyperbolic-geometry') {
+    // Poincaré disk rim + orthogonal geodesic arcs
+    const rim = new THREE.Mesh(track(new THREE.TorusGeometry(0.22, 0.016, 8, 32)), baseMat);
+    const arc1 = new THREE.Mesh(track(new THREE.TorusGeometry(0.16, 0.012, 8, 24, Math.PI)), baseMat);
+    arc1.position.set(0, -0.14, 0.02);
+    const arc2 = new THREE.Mesh(track(new THREE.TorusGeometry(0.16, 0.012, 8, 24, Math.PI)), baseMat);
+    arc2.position.set(0, 0.14, -0.02);
+    arc2.rotation.z = Math.PI;
+    g.add(rim, arc1, arc2);
+  } else if (structureId === 'combinatorics-matroids') {
+    // Stacked 3D Young diagram staircase cubes
+    const cGeo = track(new THREE.BoxGeometry(0.11, 0.11, 0.11));
+    for (const [cx, cy, cz] of [[-0.1, -0.09, 0], [0.02, -0.09, 0], [0.14, -0.09, 0], [-0.1, 0.03, 0], [0.02, 0.03, 0], [-0.1, 0.15, 0]]) {
+      const m = new THREE.Mesh(cGeo, baseMat);
+      m.position.set(cx, cy, cz);
+      g.add(m);
+    }
+  } else if (structureId === 'turing-neural') {
+    // Tape ring + 3-layer synaptic diamond nodes
+    const tape = new THREE.Mesh(track(new THREE.TorusGeometry(0.22, 0.016, 8, 28)), baseMat);
+    tape.rotation.x = Math.PI / 2.2;
+    const nGeo = track(new THREE.SphereGeometry(0.055, 10, 8));
+    for (const [nx, ny, nz] of [[-0.14, 0.06, 0], [0, 0.14, 0], [0.14, 0.06, 0], [0, -0.08, 0]]) {
+      const n = new THREE.Mesh(nGeo, baseMat);
+      n.position.set(nx, ny, nz);
+      g.add(n);
+    }
+    g.add(tape);
+  } else if (structureId === 'stochastic-info') {
+    // Probability simplex Δ² triangle + golden stationary beacon
+    const triPts = [[0, 0.22, 0], [-0.21, -0.14, 0.06], [0.21, -0.14, -0.06], [0, 0.22, 0]].map((p) => new THREE.Vector3(...p));
+    g.add(new THREE.Line(track(new THREE.BufferGeometry().setFromPoints(triPts)), wireMat));
+    const piDot = new THREE.Mesh(
+      track(new THREE.SphereGeometry(0.08, 12, 10)),
+      track(new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.65 }))
+    );
+    g.add(piDot);
+  } else if (structureId === 'cellular-fractals') {
+    // Miniature Sierpiński / Menger corner crystal
+    const fGeo = track(new THREE.TetrahedronGeometry(0.11, 0));
+    for (const [fx, fy, fz] of [[0, 0.14, 0], [-0.12, -0.08, 0.08], [0.12, -0.08, 0.08], [0, -0.08, -0.12]]) {
+      const t = new THREE.Mesh(fGeo, baseMat);
+      t.position.set(fx, fy, fz);
+      g.add(t);
+    }
+  } else if (structureId === 'logic-lattices') {
+    // Diamond M3 / Boolean lattice frame
+    const diam = track(new THREE.OctahedronGeometry(0.22, 0));
+    g.add(new THREE.LineSegments(track(new THREE.EdgesGeometry(diam)), wireMat));
+    const core = new THREE.Mesh(track(new THREE.SphereGeometry(0.065, 10, 8)), baseMat);
+    g.add(core);
+  } else if (structureId === 'games-optimization') {
+    // LP Polytope + golden optimal hyperplane ring
+    const poly = track(new THREE.DodecahedronGeometry(0.18, 0));
+    g.add(new THREE.LineSegments(track(new THREE.EdgesGeometry(poly)), wireMat));
+    const plane = new THREE.Mesh(track(new THREE.TorusGeometry(0.23, 0.015, 8, 28)), baseMat);
+    plane.rotation.set(0.9, 0.4, 0);
+    g.add(plane);
+  } else if (structureId === 'crypto-lattices') {
+    // Elliptic ribbon + 5-fold Penrose star crystal
+    const star = new THREE.Mesh(track(new THREE.TorusKnotGeometry(0.14, 0.028, 36, 6, 2, 5)), baseMat);
+    g.add(star);
+  } else if (structureId === 'spatial-probabilistic') {
+    // Nested Octree bounding cube + glowing range-query core
+    const outer = new THREE.LineSegments(track(new THREE.EdgesGeometry(track(new THREE.BoxGeometry(0.34, 0.34, 0.34)))), wireMat);
+    const inner = new THREE.Mesh(
+      track(new THREE.BoxGeometry(0.15, 0.15, 0.15)),
+      track(new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.55, transparent: true, opacity: 0.72 }))
+    );
+    inner.position.set(0.05, 0.05, 0.05);
+    g.add(outer, inner);
   } else {
     g.add(new THREE.Mesh(track(new THREE.IcosahedronGeometry(0.2, 0)), baseMat));
   }
@@ -232,11 +321,11 @@ function buildPortalEmblem(structureId, accentColor, track) {
 }
 
 /**
- * Builds the complete interactive 15-hub 3D Structures Hub Constellation across 3 domain rings.
+ * Builds the complete interactive 25-hub 3D Structures Hub Constellation across 4 domain rings.
  */
 export function buildStructuresHubModel(plugins, { registry = null, scale = 1.0 } = {}) {
   const group = new THREE.Group();
-  group.scale.setScalar(scale * 0.92);
+  group.scale.setScalar(scale * 0.76);
   const disposables = [];
   const portalHitTargets = [];
   const portalEntries = [];
@@ -273,15 +362,16 @@ export function buildStructuresHubModel(plugins, { registry = null, scale = 1.0 
   coreGroup.add(coreMesh, coreWire);
   group.add(coreGroup);
 
-  // 3 Domain Ring Guides (Discrete / Numbers & Data / P8.6 Math & Compute)
+  // 4 Domain Ring Guides (Discrete / Data & Numbers / Algebra, Geom & Combinatorics / Analysis, Compute & Emergence)
   const ringSpecs = [
-    { rx: 1.24, ry: 0.86, zBias: 0.44, tiltX: Math.PI / 2.2, color: 0x38bdf8, opacity: 0.24, speed: 0.08 },
-    { rx: 2.08, ry: 1.42, zBias: 0.0, tiltX: Math.PI / 2.45, color: 0x34d399, opacity: 0.2, speed: -0.055 },
-    { rx: 2.92, ry: 1.92, zBias: -0.38, tiltX: Math.PI / 2.65, color: 0xf59e0b, opacity: 0.2, speed: 0.04 },
+    { rx: 1.18, ry: 0.84, zBias: 0.56, tiltX: Math.PI / 2.2, color: 0x38bdf8, opacity: 0.24, speed: 0.08 },
+    { rx: 1.94, ry: 1.36, zBias: 0.18, tiltX: Math.PI / 2.4, color: 0x34d399, opacity: 0.2, speed: -0.055 },
+    { rx: 2.74, ry: 1.9, zBias: -0.18, tiltX: Math.PI / 2.55, color: 0xf59e0b, opacity: 0.2, speed: 0.042 },
+    { rx: 3.54, ry: 2.44, zBias: -0.54, tiltX: Math.PI / 2.7, color: 0xc084fc, opacity: 0.18, speed: -0.032 },
   ];
   const guideRings = ringSpecs.map((rs) => {
     const m = new THREE.Mesh(
-      track(new THREE.TorusGeometry(rs.rx, 0.008, 8, 64)),
+      track(new THREE.TorusGeometry(rs.rx, 0.008, 8, 72)),
       track(new THREE.MeshBasicMaterial({ color: rs.color, transparent: true, opacity: rs.opacity }))
     );
     m.rotation.x = rs.tiltX;
@@ -291,10 +381,10 @@ export function buildStructuresHubModel(plugins, { registry = null, scale = 1.0 
     return { mesh: m, speed: rs.speed };
   });
 
-  // Partition plugins cleanly into the 3 domain rings
-  const ringBuckets = [[], [], []];
+  // Partition plugins cleanly into the 4 domain rings
+  const ringBuckets = [[], [], [], []];
   for (const plugin of plugins) {
-    const rIdx = DOMAIN_RING_ASSIGNMENT[plugin.id] ?? 2;
+    const rIdx = DOMAIN_RING_ASSIGNMENT[plugin.id] ?? 3;
     ringBuckets[rIdx].push(plugin);
   }
 
@@ -304,18 +394,27 @@ export function buildStructuresHubModel(plugins, { registry = null, scale = 1.0 
   ringBuckets.forEach((bucket, rIdx) => {
     const spec = ringSpecs[rIdx];
     const count = Math.max(1, bucket.length);
-    const angleOffset = rIdx === 0 ? -Math.PI / 2 : rIdx === 1 ? -Math.PI / 2 + Math.PI / count : -Math.PI / 2 + Math.PI / (count * 1.5);
+    const angleOffset =
+      rIdx === 0
+        ? -Math.PI / 2
+        : rIdx === 1
+          ? -Math.PI / 2 + Math.PI / count
+          : rIdx === 2
+            ? -Math.PI / 2 + Math.PI / (count * 1.6)
+            : -Math.PI / 2 + Math.PI / (count * 0.9);
+    const ringNodeScale = rIdx <= 1 ? 0.94 : 0.86;
 
     bucket.forEach((plugin, localIdx) => {
       const angle = (localIdx / count) * Math.PI * 2 + angleOffset;
       const px = Math.cos(angle) * spec.rx;
       const py = Math.sin(angle) * spec.ry;
-      const pz = Math.sin(angle * 2 + rIdx) * 0.28 + spec.zBias;
+      const pz = Math.sin(angle * 2 + rIdx) * 0.26 + spec.zBias;
 
       posById.set(plugin.id, new THREE.Vector3(px, py, pz));
 
       const portalNode = new THREE.Group();
       portalNode.position.set(px, py, pz);
+      portalNode.scale.setScalar(ringNodeScale);
       group.add(portalNode);
 
       const accentColor = new THREE.Color(plugin.accent || '#38bdf8');
@@ -382,6 +481,7 @@ export function buildStructuresHubModel(plugins, { registry = null, scale = 1.0 
         frameRing,
         frameMat,
         basePos: new THREE.Vector3(px, py, pz),
+        baseScale: ringNodeScale,
         hoverBlend: 0,
         phase: globalIdx * 0.55,
       });
@@ -454,7 +554,7 @@ export function buildStructuresHubModel(plugins, { registry = null, scale = 1.0 
       for (const p of portalEntries) {
         const isHov = hoveredId === p.id;
         p.hoverBlend += ((isHov ? 1 : 0) - p.hoverBlend) * Math.min(1, dt * 10);
-        const s = 1.0 + p.hoverBlend * 0.24;
+        const s = (p.baseScale || 1) * (1.0 + p.hoverBlend * 0.28);
         p.node.scale.setScalar(s);
         p.frameMat.opacity = 0.65 + p.hoverBlend * 0.35;
         if (!reducedMotion) {

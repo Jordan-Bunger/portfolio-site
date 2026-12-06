@@ -132,11 +132,68 @@
   scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
 }
 
+/* Category Filter Chip Bar (25-Hub P8.6 Wave 2 Scaling) */
+.structures-cat-bar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.28rem;
+  min-height: 1.95rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.08rem 0 0.36rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+}
+
+.structures-cat-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  padding: 0.24rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.structures-cat-chip:hover {
+  border-color: var(--cat-accent, #38bdf8);
+  color: #ffffff;
+}
+
+.structures-cat-chip.is-active {
+  border-color: var(--cat-accent, #38bdf8);
+  background: color-mix(in srgb, var(--cat-accent, #38bdf8) 22%, rgba(8, 12, 26, 0.85));
+  color: #ffffff;
+}
+
+.structures-cat-chip__n {
+  opacity: 0.72;
+  font-size: 0.54rem;
+}
+
 /* Structure Family Switcher Rail */
 .structures-rail {
+  flex: 0 0 auto;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.32rem;
+  align-content: flex-start;
+  gap: 0.3rem;
+  max-height: 7.4rem;
+  overflow-y: auto;
+  padding-right: 0.14rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.32) transparent;
 }
 
 .structures-pack-pill {
@@ -839,9 +896,19 @@
 }
 
 :root[data-aesthetic='atelier-light'] .structures-rel-badge,
-:root[data-aesthetic='risograph'] .structures-rel-badge {
+:root[data-aesthetic='risograph'] .structures-rel-badge,
+:root[data-aesthetic='atelier-light'] .structures-cat-chip,
+:root[data-aesthetic='risograph'] .structures-cat-chip {
   color: #0f172a;
-  border: 1px solid rgba(15, 23, 42, 0.2);
+  background: rgba(241, 238, 230, 0.88);
+  border: 1px solid rgba(15, 23, 42, 0.22);
+}
+
+:root[data-aesthetic='atelier-light'] .structures-cat-chip.is-active,
+:root[data-aesthetic='risograph'] .structures-cat-chip.is-active {
+  background: rgba(14, 165, 233, 0.2);
+  border-color: #0284c7;
+  color: #0f172a;
 }
 
 /* Mobile & narrow viewport bottom-sheet clearance */

@@ -230,11 +230,11 @@ test('Computational Automata verify DFA/NFA acceptance, Petri token P-invariants
   assert.equal(bell.probabilities[2].prob, 0);
 });
 
-test('Cross-Structure Operations & Typed Relations Engine covers all 5 unary ops, 3 binary ops & 15 hubs', () => {
-  // Total live hubs = 15 across 6 categories
+test('Cross-Structure Operations & Typed Relations Engine covers all 5 unary ops, 4 binary ops & 25 hubs', () => {
+  // Total live hubs = 25 across 8 categories
   const live = structureRegistry.list({ status: 'live' });
-  assert.equal(live.length, 15);
-  assert.equal(STRUCTURE_CATEGORIES.length, 6);
+  assert.equal(live.length, 25);
+  assert.equal(STRUCTURE_CATEGORIES.length, 8);
 
   // Unary operations on Q_8, DFA & Hypergraph
   assert.equal(UNARY_OPERATIONS.length, 5);
@@ -259,8 +259,8 @@ test('Cross-Structure Operations & Typed Relations Engine covers all 5 unary ops
   const dfaComp = applyUnaryStructureOp('complement', dfa, structureRegistry);
   assert.equal(dfaComp.instance.data.finalAccepted, false); // Flipped from accepted to rejected!
 
-  // Binary operations: Direct Product Z_3 × Z_4 = order 12, Cartesian Graph Product, Direct Sum, Composition
-  assert.equal(BINARY_OPERATIONS.length, 3);
+  // Binary operations: Direct Product Z_3 × Z_4 = order 12, Cartesian Graph Product, Direct Sum, Composition, Tensor
+  assert.equal(BINARY_OPERATIONS.length, 4);
   const z3 = algebraGroupsPlugin.getPreset('cyclic-zn', { groupOrder: 3 });
   const z4 = algebraGroupsPlugin.getPreset('cyclic-zn', { groupOrder: 4 });
   const prodGroup = applyBinaryStructureOp('cartesian-product', z3, z4, structureRegistry);
@@ -315,9 +315,9 @@ test('P8.6 Wave 1 hubs are discoverable via Search & ⌘K LocalSymbolicAgent NL 
   }
 });
 
-test('P8.6 Release Hygiene: 38 Achievements Codex entries & 8-locale Ops tab parity', () => {
+test('P8.6 Release Hygiene: 44 Achievements Codex entries & 8-locale Ops tab parity', () => {
   const ids = new Set(ACHIEVEMENT_CATALOG.map((a) => a.id));
-  assert.equal(ACHIEVEMENT_CATALOG.length, 38);
+  assert.equal(ACHIEVEMENT_CATALOG.length, 44);
   assert.equal(ids.has('constellation-voyager'), true);
   assert.equal(ids.has('functorial-alchemist'), true);
   assert.equal(ids.has('quantum-entangler'), true);

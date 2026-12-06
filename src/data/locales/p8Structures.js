@@ -15,6 +15,7 @@ export const P8_STRUCTURES_MESSAGES = Object.freeze({
 
     'structures.panelAria': 'Data Structures Laboratory Controls',
     'structures.packsLabel': 'Registered Data Structures',
+    'structures.allCategories': 'All',
     'structures.liveBadge': 'LIVE',
     'structures.tabInspect': 'Inspect',
     'structures.tabSoundproof': 'Soundproof',
@@ -55,6 +56,7 @@ export const P8_STRUCTURES_MESSAGES = Object.freeze({
 
     'structures.panelAria': 'Datenstruktur-Laborsteuerung',
     'structures.packsLabel': 'Registrierte Datenstrukturen',
+    'structures.allCategories': 'Alle',
     'structures.liveBadge': 'LIVE',
     'structures.tabInspect': 'Inspektor',
     'structures.tabSoundproof': 'Soundproof',
@@ -95,6 +97,7 @@ export const P8_STRUCTURES_MESSAGES = Object.freeze({
 
     'structures.panelAria': 'Controles del Laboratorio de Estructuras',
     'structures.packsLabel': 'Estructuras Registradas',
+    'structures.allCategories': 'Todas',
     'structures.liveBadge': 'ACTIVO',
     'structures.tabInspect': 'Inspección',
     'structures.tabSoundproof': 'Soundproof',
@@ -135,6 +138,7 @@ export const P8_STRUCTURES_MESSAGES = Object.freeze({
 
     'structures.panelAria': 'Contrôles du Laboratoire de Structures',
     'structures.packsLabel': 'Structures Enregistrées',
+    'structures.allCategories': 'Toutes',
     'structures.liveBadge': 'ACTIF',
     'structures.tabInspect': 'Inspecter',
     'structures.tabSoundproof': 'Soundproof',
@@ -175,6 +179,7 @@ export const P8_STRUCTURES_MESSAGES = Object.freeze({
 
     'structures.panelAria': 'Controles do Laboratório de Estruturas',
     'structures.packsLabel': 'Estruturas Registradas',
+    'structures.allCategories': 'Todas',
     'structures.liveBadge': 'ATIVO',
     'structures.tabInspect': 'Inspecionar',
     'structures.tabSoundproof': 'Soundproof',
@@ -215,6 +220,7 @@ export const P8_STRUCTURES_MESSAGES = Object.freeze({
 
     'structures.panelAria': 'データ構造ラボ操作パネル',
     'structures.packsLabel': '登録済みデータ構造',
+    'structures.allCategories': 'すべて',
     'structures.liveBadge': '稼働中',
     'structures.tabInspect': '解析',
     'structures.tabSoundproof': '音響証明',
@@ -255,6 +261,7 @@ export const P8_STRUCTURES_MESSAGES = Object.freeze({
 
     'structures.panelAria': '数据结构实验室控制面板',
     'structures.packsLabel': '已注册数据结构',
+    'structures.allCategories': '全部',
     'structures.liveBadge': '已上线',
     'structures.tabInspect': '检视',
     'structures.tabSoundproof': '声学证明',
@@ -295,6 +302,7 @@ export const P8_STRUCTURES_MESSAGES = Object.freeze({
 
     'structures.panelAria': '자료구조 랩 제어판',
     'structures.packsLabel': '등록된 자료구조',
+    'structures.allCategories': '전체',
     'structures.liveBadge': '활성',
     'structures.tabInspect': '분석',
     'structures.tabSoundproof': '사운드프루프',

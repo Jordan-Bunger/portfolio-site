@@ -301,6 +301,60 @@ export const ACHIEVEMENT_CATALOG = [
     desc: 'Prepare a maximally entangled 2-Qubit Bell state (S(ρ_A) = 1.000 bits) in Automata & Qubits.',
     target: 1,
   },
+  {
+    id: 'hyperbolic-voyager',
+    category: 'Combinatorics',
+    tier: 'rare',
+    icon: 'ℍ',
+    title: 'Hyperbolic Voyager',
+    desc: 'Explore negative-curvature Poincaré disk tilings or the Minkowski hyperboloid ℍ².',
+    target: 1,
+  },
+  {
+    id: 'matroid-architect',
+    category: 'Combinatorics',
+    tier: 'rare',
+    icon: '⊞',
+    title: 'Matroid Architect',
+    desc: 'Inspect a Matroid Base Polytope, RSK Young Tableau, MOLS Latin Square, or Steiner BIBD.',
+    target: 1,
+  },
+  {
+    id: 'busy-beaver-halted',
+    category: 'Combinatorics',
+    tier: 'epic',
+    icon: '⊤',
+    title: 'Busy Beaver Halted',
+    desc: 'Run a Turing Machine to halt or step reverse-mode backpropagation in Turing & Neural Graphs.',
+    target: 1,
+  },
+  {
+    id: 'entropy-coder',
+    category: 'Combinatorics',
+    tier: 'rare',
+    icon: 'ℙ',
+    title: 'Entropy & Syndrome Coder',
+    desc: 'Inspect a Markov stationary simplex, Bayesian causal intervention, or Hamming [7,4] code.',
+    target: 1,
+  },
+  {
+    id: 'equilibrium-seeker',
+    category: 'Combinatorics',
+    tier: 'rare',
+    icon: '⚖',
+    title: 'Equilibrium Seeker',
+    desc: 'Verify Nash Equilibrium, Minimax pruning, or LP Strong Duality in Games & Optimization.',
+    target: 1,
+  },
+  {
+    id: 'universal-polymath',
+    category: 'Mastery',
+    tier: 'epic',
+    icon: '✦',
+    title: 'Universal Polymath',
+    desc: 'Visit at least 10 distinct 3D hubs across the 25-structure Constellation.',
+    target: 10,
+  },
 
   // Acoustics & Quasicrystals
   {
@@ -691,7 +745,28 @@ class AchievementsService {
       if (this.store.visitedStructureHubs.length >= 5) {
         this._unlock('constellation-voyager');
       }
+      if (this.store.visitedStructureHubs.length >= 10) {
+        this._unlock('universal-polymath');
+      }
       this._notifyAll();
+    }
+  }
+
+  recordWave2Milestone(structureId, instance) {
+    if (!structureId) return;
+    if (structureId === 'hyperbolic-geometry') {
+      this._unlock('hyperbolic-voyager');
+    } else if (structureId === 'combinatorics-matroids') {
+      this._unlock('matroid-architect');
+    } else if (structureId === 'turing-neural') {
+      const d = instance?.data;
+      if (d?.halted || Number(d?.trainSteps || 0) >= 1 || d?.mode === 'autodiff' || d?.mode === 'attention') {
+        this._unlock('busy-beaver-halted');
+      }
+    } else if (structureId === 'stochastic-info') {
+      this._unlock('entropy-coder');
+    } else if (structureId === 'games-optimization') {
+      this._unlock('equilibrium-seeker');
     }
   }
 

@@ -17,6 +17,10 @@ import {
   getInvariantsForHypergraph,
 } from '../math/hypergraphInvariants.js';
 import { structureRegistry } from '../math/structures/index.js';
+import {
+  applyBinaryStructureOp,
+  applyUnaryStructureOp,
+} from '../math/structureOperations.js';
 import { HYPERGRAPH_PLUGIN_ID } from '../math/structures/hypergraphPlugin.js';
 import {
   buildFallbackStructureModel,
@@ -129,6 +133,9 @@ export class StructuresScene {
       onNavigateQuery: (query) => this.onNavigateQuery?.(query),
       onImportInstance: (inst) => this.loadInstance(inst),
       onConvertStructure: (targetId) => this.convertActiveTo(targetId),
+      onApplyUnaryOp: (opId) => this.applyUnaryOp(opId),
+      onApplyBinaryOp: (opId, targetId) => this.applyBinaryOp(opId, targetId),
+      onFollowRelation: (targetId, preferConvert) => this.followRelation(targetId, preferConvert),
       onTabChange: () => this._emitSnapshot(),
       onLayoutChange: (animate) => this.updateResponsiveFraming(animate),
     });
@@ -348,6 +355,12 @@ export class StructuresScene {
       hypergraphAudio.setSoundproofSpec(this.currentSoundproofSpec, { preservePlayback: true });
     }
     this._syncHUD();
+    if (this.isSceneActive) {
+      achievements.recordStructureHubVisited?.(plugin.id);
+      if (this.activeInstance?.data?.mode === 'quantum') {
+        achievements.recordQuantumEntanglement?.(this.activeInstance.data.entanglementEntropy);
+      }
+    }
     if (!silent) this._emitSnapshot();
   }
 
@@ -371,6 +384,9 @@ export class StructuresScene {
       hypergraphAudio.setSoundproofSpec(this.currentSoundproofSpec, { preservePlayback: true });
     }
     this._syncHUD();
+    if (this.isSceneActive && this.activeInstance?.data?.mode === 'quantum') {
+      achievements.recordQuantumEntanglement?.(this.activeInstance.data.entanglementEntropy);
+    }
     if (!silent) this._emitSnapshot();
   }
 
@@ -407,24 +423,99 @@ export class StructuresScene {
     }
   }
 
-  setParam(paramId, value, { live = false } = {}) {
-    this.activeParams = { ...this.activeParams, [paramId]: value };
-    if (this.activePlugin && this.activeInstance?.presetId) {
-      const regenerated = structureRegistry.resolveInstance(
-        this.activePlugin.id,
-        this.activeInstance.presetId,
-        this.activeParams
-      );
-      if (regenerated) {
-        this.activeInstance = regenerated;
+  applyUnaryOp(opId) {
+    if (!this.activeInstance) return;
+    try {
+      const res = applyUnaryStructureOp(opId, this.activeInstance, structureRegistry);
+      if (res?.instance) {
+        audioEngine.unlock();
+        audioEngine.playNote(NOTE_FREQUENCIES.PORTAL, { fromGesture: true });
+        this.loadInstance(res.instance);
+        achievements.recordStructureOperation?.();
+        this.hud.setOpsStatus({ formula: res.formula, summary: res.summary, isError: false });
+      }
+    } catch (err) {
+      this.hud.setOpsStatus({ formula: opId, summary: err?.message || 'Operation failed.', isError: true });
+    }
+  }
+
+  applyBinaryOp(opId, targetStructureId) {
+    if (!this.activeInstance) return;
+    try {
+      const instB = structureRegistry.resolveInstance(targetStructureId);
+      if (!instB) throw new Error(`Unable to resolve operand '${targetStructureId}'.`);
+      const res = applyBinaryStructureOp(opId, this.activeInstance, instB, structureRegistry);
+      if (res?.instance) {
+        audioEngine.unlock();
+        audioEngine.playNote(NOTE_FREQUENCIES.PORTAL, { fromGesture: true });
+        this.loadInstance(res.instance);
+        achievements.recordStructureOperation?.();
+        this.hud.setOpsStatus({ formula: res.formula, summary: res.summary, isError: false });
+      }
+    } catch (err) {
+      this.hud.setOpsStatus({ formula: opId, summary: err?.message || 'Binary operation failed.', isError: true });
+    }
+  }
+
+  followRelation(targetStructureId, preferConvert = true) {
+    if (!targetStructureId) return;
+    audioEngine.unlock();
+    audioEngine.playNote(NOTE_FREQUENCIES.PORTAL, { fromGesture: true });
+    achievements.recordStructureOperation?.();
+    if (preferConvert && this.activeInstance && structureRegistry.canConvert(this.activeInstance.structureId, targetStructureId)) {
+      try {
+        const res = structureRegistry.convert(this.activeInstance, targetStructureId);
+        if (res?.instance) {
+          this.loadInstance(res.instance);
+          this.hud.setOpsStatus({
+            formula: `${this.activeInstance.structureId} (${res.mode})`,
+            summary: `Followed relation via ${res.hops.join(' → ') || targetStructureId}.`,
+            isError: false,
+          });
+          return;
+        }
+      } catch {
+        // Fall through to direct hub navigation
       }
     }
-    this._rebuildModel();
-    if (hypergraphAudio.isPlaying && this.currentSoundproofSpec) {
-      hypergraphAudio.setSoundproofSpec(this.currentSoundproofSpec, { preservePlayback: true });
+    this.selectStructure(targetStructureId);
+    this.hud.setOpsStatus({
+      formula: `→ ${targetStructureId}`,
+      summary: `Navigated along typed relation to ${this.activePlugin?.name || targetStructureId}.`,
+      isError: false,
+    });
+  }
+
+  setParam(paramId, value, { live = false } = {}) {
+    this.activeParams = { ...this.activeParams, [paramId]: value };
+    const applyRebuild = () => {
+      this._pendingLiveRebuild = false;
+      if (this.activePlugin && this.activeInstance?.presetId) {
+        const regenerated = structureRegistry.resolveInstance(
+          this.activePlugin.id,
+          this.activeInstance.presetId,
+          this.activeParams
+        );
+        if (regenerated) {
+          this.activeInstance = regenerated;
+        }
+      }
+      this._rebuildModel();
+      if (hypergraphAudio.isPlaying && this.currentSoundproofSpec) {
+        hypergraphAudio.setSoundproofSpec(this.currentSoundproofSpec, { preservePlayback: true });
+      }
+      this._syncHUD({ preserveFocus: live });
+      if (!live) this._emitSnapshot();
+    };
+
+    if (live && typeof requestAnimationFrame === 'function') {
+      if (!this._pendingLiveRebuild) {
+        this._pendingLiveRebuild = true;
+        requestAnimationFrame(applyRebuild);
+      }
+      return;
     }
-    this._syncHUD({ preserveFocus: live });
-    if (!live) this._emitSnapshot();
+    applyRebuild();
   }
 
   handlePluginAction(action, arg) {
@@ -832,12 +923,15 @@ export class StructuresScene {
       return;
     }
 
-    // Render live SoundProofScene preview onto the lower-left icosahedral portal
+    // Render live SoundProofScene preview onto the lower-left icosahedral portal (~20fps throttle to reduce GPU overhead)
     if (renderer && this.soundProofScene && this.portalGroup.visible) {
-      renderer.setRenderTarget(this.soundProofRenderTarget);
-      renderer.clear();
-      this.soundProofScene.update(elapsedTime, delta, renderer, null, false);
-      renderer.setRenderTarget(null);
+      this._portalPreviewFrame = (this._portalPreviewFrame || 0) + 1;
+      if (this._portalPreviewFrame === 1 || this._portalPreviewFrame % 3 === 0) {
+        renderer.setRenderTarget(this.soundProofRenderTarget);
+        renderer.clear();
+        this.soundProofScene.update(elapsedTime, delta, renderer, null, false);
+        renderer.setRenderTarget(null);
+      }
     }
 
     // Hover interactions

@@ -33,6 +33,12 @@ import {
 } from '../math/structureInterop.js';
 import { searchRegisteredStructures } from '../math/structureSearch.js';
 import {
+  BINARY_OPERATIONS,
+  RELATION_KINDS,
+  UNARY_OPERATIONS,
+  listRelationsForStructure,
+} from '../math/structureOperations.js';
+import {
   ROADMAP_STRUCTURE_PACKS,
   structureRegistry,
 } from '../math/structures/index.js';
@@ -61,6 +67,9 @@ export class StructuresHUD {
     onNavigateQuery,
     onImportInstance,
     onConvertStructure,
+    onApplyUnaryOp,
+    onApplyBinaryOp,
+    onFollowRelation,
     onTabChange,
     onLayoutChange,
   } = {}) {
@@ -77,12 +86,15 @@ export class StructuresHUD {
     this.onNavigateQuery = onNavigateQuery;
     this.onImportInstance = onImportInstance;
     this.onConvertStructure = onConvertStructure;
+    this.onApplyUnaryOp = onApplyUnaryOp;
+    this.onApplyBinaryOp = onApplyBinaryOp;
+    this.onFollowRelation = onFollowRelation;
     this.onTabChange = onTabChange;
     this.onLayoutChange = onLayoutChange;
 
     this.root = null;
     this._mounted = false;
-    this.activeTab = 'inspect'; // 'inspect' | 'soundproof' | 'interop'
+    this.activeTab = 'inspect'; // 'inspect' | 'soundproof' | 'ops' | 'interop'
     this.collapsed = typeof window !== 'undefined' ? window.innerWidth <= 860 : false;
     this._userToggledCollapse = false;
 
@@ -97,6 +109,9 @@ export class StructuresHUD {
     this._searchQuery = '';
     this._importText = '';
     this._statusMsg = null; // { text, isError }
+    this._opsStatus = null; // { formula, summary, isError }
+    this._binaryOpId = 'cartesian-product';
+    this._binaryTargetId = 'algebra-groups';
 
     this._unsubAudioState = null;
     this._unsubAudioParams = null;
@@ -161,11 +176,16 @@ export class StructuresHUD {
   }
 
   setTab(tab) {
-    const valid = ['inspect', 'soundproof', 'interop'];
+    const valid = ['inspect', 'soundproof', 'ops', 'interop'];
     const next = valid.includes(tab) ? tab : 'inspect';
     if (next === this.activeTab) return;
     this.activeTab = next;
     this.onTabChange?.(next);
+    if (this._mounted) this.render();
+  }
+
+  setOpsStatus(info) {
+    this._opsStatus = info || null;
     if (this._mounted) this.render();
   }
 
@@ -176,7 +196,7 @@ export class StructuresHUD {
     if (params !== undefined) this.params = { ...params };
     if (activeWitnessKey !== undefined) this.activeWitnessKey = activeWitnessKey;
     if (soundproofSpec !== undefined) this.soundproofSpec = soundproofSpec;
-    if (tab && ['inspect', 'soundproof', 'interop'].includes(tab)) {
+    if (tab && ['inspect', 'soundproof', 'ops', 'interop'].includes(tab)) {
       this.activeTab = tab;
     }
     this.isPlaying = hypergraphAudio.isPlaying;
@@ -623,6 +643,113 @@ export class StructuresHUD {
     `;
   }
 
+  _renderOpsTab() {
+    if (!this.plugin || !this.instance) return '';
+    const livePlugins = structureRegistry.list({ status: 'live' });
+    const unaryBtns = UNARY_OPERATIONS.map(
+      (op) => `
+        <button
+          type="button"
+          class="structures-op-btn"
+          data-unary-op="${escapeHtml(op.id)}"
+          title="${escapeHtml(op.description)}"
+        >
+          <span class="structures-op-btn__top">
+            <span class="structures-op-btn__sym">${escapeHtml(op.symbol)}</span>
+            <span>${escapeHtml(op.shortLabel)}</span>
+          </span>
+          <span class="structures-op-btn__formula">${escapeHtml(op.formula)}</span>
+        </button>`
+    ).join('');
+
+    const binOpOpts = BINARY_OPERATIONS.map(
+      (op) =>
+        `<option value="${escapeHtml(op.id)}" ${op.id === this._binaryOpId ? 'selected' : ''}>${escapeHtml(`${op.symbol} ${op.label}`)}</option>`
+    ).join('');
+
+    const operandBOpts = livePlugins
+      .map(
+        (p) =>
+          `<option value="${escapeHtml(p.id)}" ${p.id === this._binaryTargetId ? 'selected' : ''}>${escapeHtml(`${p.symbol} ${p.shortName || p.name}`)}</option>`
+      )
+      .join('');
+
+    const rels = listRelationsForStructure(this.plugin.id);
+    const relCards = rels.all
+      .map((rel) => {
+        const isOut = rel.from === this.plugin.id;
+        const peerId = isOut ? rel.to : rel.from;
+        const peer = structureRegistry.get(peerId);
+        const kindMeta = RELATION_KINDS[rel.kind] || RELATION_KINDS.functor;
+        return `
+          <div class="structures-rel-card" style="--rel-color:${escapeHtml(kindMeta.color)}">
+            <div class="structures-rel-card__meta">
+              <span class="structures-rel-badge">${escapeHtml(kindMeta.symbol)} ${escapeHtml(kindMeta.label)}</span>
+              <span class="structures-rel-dir">${isOut ? 'OUT →' : '← IN'}</span>
+            </div>
+            <div class="structures-rel-card__title">${escapeHtml(rel.label)}</div>
+            <div class="structures-rel-card__formula">${escapeHtml(rel.formula)}</div>
+            <button
+              type="button"
+              class="structures-mini-action"
+              data-follow-relation="${escapeHtml(peerId)}"
+              data-relation-dir="${isOut ? 'out' : 'in'}"
+            >
+              ${isOut ? 'Apply / Jump →' : 'Open Source →'} ${escapeHtml(peer?.shortName || peerId)}
+            </button>
+          </div>`;
+      })
+      .join('');
+
+    return `
+      <div class="structures-hero">
+        <div class="structures-hero__top">
+          <h2 class="structures-hero__title">${escapeHtml(t('structures.opsTitle', null, 'Operations & Relations'))}</h2>
+          <span class="structures-pack-pill__badge">${escapeHtml(this.plugin.symbol)} ${escapeHtml(this.plugin.shortName || this.plugin.name)}</span>
+        </div>
+        <p class="structures-hero__summary">
+          Apply unary structural transforms, binary cross-structure compositions, or traverse typed mathematical relations live in 3D.
+        </p>
+      </div>
+
+      ${
+        this._opsStatus
+          ? `<div class="structures-status-msg ${this._opsStatus.isError ? 'is-error' : ''}" role="status">
+              <strong>${escapeHtml(this._opsStatus.formula || '')}</strong>
+              ${this._opsStatus.summary ? ` · ${escapeHtml(this._opsStatus.summary)}` : ''}
+            </div>`
+          : ''
+      }
+
+      <div class="structures-section">
+        <span class="structures-label">${escapeHtml(t('structures.opsUnary', null, 'Unary Operations on Active Specimen'))}</span>
+        <div class="structures-ops-grid">${unaryBtns}</div>
+      </div>
+
+      <div class="structures-section">
+        <span class="structures-label">${escapeHtml(t('structures.opsBinary', null, 'Binary Cross-Structure Operation (A ★ B)'))}</span>
+        <div class="structures-form-grid">
+          <div class="structures-field structures-field--full">
+            <label for="st-bin-op">Operation</label>
+            <select id="st-bin-op" class="structures-select" data-binary-op-select>${binOpOpts}</select>
+          </div>
+          <div class="structures-field structures-field--full">
+            <label for="st-bin-target">Operand B Structure</label>
+            <select id="st-bin-target" class="structures-select" data-binary-target-select>${operandBOpts}</select>
+          </div>
+        </div>
+        <button type="button" class="structures-btn structures-btn--primary" data-action="run-binary-op">
+          ✦ Compute A ★ B &amp; Visualize in 3D
+        </button>
+      </div>
+
+      <div class="structures-section">
+        <span class="structures-label">${escapeHtml(t('structures.opsRelations', null, 'Typed Relation Graph'))} (${rels.all.length})</span>
+        <div class="structures-rel-list">${relCards || '<span class="structures-label">No direct relations registered.</span>'}</div>
+      </div>
+    `;
+  }
+
   _renderInteropTab() {
     const targets = this.plugin ? structureRegistry.listConversionTargets(this.plugin.id) : [];
     const formats = this.plugin?.exportFormats || [
@@ -751,6 +878,8 @@ export class StructuresHUD {
               ? this._renderHubOverview()
               : this.activeTab === 'soundproof'
               ? this._renderSoundproofTab()
+              : this.activeTab === 'ops'
+              ? this._renderOpsTab()
               : this.activeTab === 'interop'
               ? this._renderInteropTab()
               : this._renderInspectTab()
@@ -766,6 +895,7 @@ export class StructuresHUD {
               : `<div class="structures-tabs" role="tablist">
                   <button type="button" role="tab" aria-selected="${String(this.activeTab === 'inspect')}" class="structures-tab-btn ${this.activeTab === 'inspect' ? 'is-active' : ''}" data-tab="inspect">${escapeHtml(t('structures.tabInspect', null, 'Inspect'))}</button>
                   <button type="button" role="tab" aria-selected="${String(this.activeTab === 'soundproof')}" class="structures-tab-btn ${this.activeTab === 'soundproof' ? 'is-active' : ''}" data-tab="soundproof">${escapeHtml(t('structures.tabSoundproof', null, 'Soundproof'))}</button>
+                  <button type="button" role="tab" aria-selected="${String(this.activeTab === 'ops')}" class="structures-tab-btn ${this.activeTab === 'ops' ? 'is-active' : ''}" data-tab="ops">${escapeHtml(t('structures.tabOps', null, 'Ops'))}</button>
                   <button type="button" role="tab" aria-selected="${String(this.activeTab === 'interop')}" class="structures-tab-btn ${this.activeTab === 'interop' ? 'is-active' : ''}" data-tab="interop">${escapeHtml(t('structures.tabInterop', null, 'Interop'))}</button>
                 </div>`
           }
@@ -1036,6 +1166,36 @@ export class StructuresHUD {
         const name = getExportFilename(this.instance, ext);
         const ok = downloadTextFile(name, content, mime);
         this._setStatus(ok ? `Downloaded ${name}.` : 'Download unavailable.', !ok);
+      });
+    });
+
+    // Ops tab: Unary operations, Binary composer & Typed Relation Graph jumps
+    this.root.querySelectorAll('[data-unary-op]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.onApplyUnaryOp?.(btn.dataset.unaryOp);
+      });
+    });
+
+    this.root.querySelector('[data-binary-op-select]')?.addEventListener('change', (e) => {
+      e.stopPropagation();
+      this._binaryOpId = e.target.value;
+    });
+
+    this.root.querySelector('[data-binary-target-select]')?.addEventListener('change', (e) => {
+      e.stopPropagation();
+      this._binaryTargetId = e.target.value;
+    });
+
+    this.root.querySelector('[data-action="run-binary-op"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.onApplyBinaryOp?.(this._binaryOpId, this._binaryTargetId);
+    });
+
+    this.root.querySelectorAll('[data-follow-relation]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.onFollowRelation?.(btn.dataset.followRelation, btn.dataset.relationDir === 'out');
       });
     });
 

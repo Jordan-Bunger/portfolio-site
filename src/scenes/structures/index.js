@@ -13,6 +13,9 @@ import {
   listStructureRenderers,
   registerStructureRenderer,
 } from './rendererRegistry.js';
+import { algebraGroupsRenderer } from './algebraGroupsRenderer.js';
+import { analysisFieldsRenderer } from './analysisFieldsRenderer.js';
+import { automataComputeRenderer } from './automataComputeRenderer.js';
 import { dataCubesRenderer } from './dataCubesRenderer.js';
 import { geographiesRenderer } from './geographiesRenderer.js';
 import { grammarOfGraphicsRenderer } from './grammarOfGraphicsRenderer.js';
@@ -23,6 +26,7 @@ import { ordersSetsRenderer } from './ordersSetsRenderer.js';
 import { polytopesRenderer } from './polytopesRenderer.js';
 import { sequencesTextRenderer } from './sequencesTextRenderer.js';
 import { temporalRenderer } from './temporalRenderer.js';
+import { topologyManifoldsRenderer } from './topologyManifoldsRenderer.js';
 import { treesForestsRenderer } from './treesForestsRenderer.js';
 
 for (const renderer of [
@@ -37,6 +41,10 @@ for (const renderer of [
   graphsNetworksRenderer,
   polytopesRenderer,
   geographiesRenderer,
+  algebraGroupsRenderer,
+  topologyManifoldsRenderer,
+  analysisFieldsRenderer,
+  automataComputeRenderer,
 ]) {
   // Always register so Vite HMR immediately replaces renderers in live browser tabs!
   registerStructureRenderer(renderer.structureId, renderer);

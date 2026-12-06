@@ -539,7 +539,8 @@ export const SITE_ATLAS_NODES = [
       'Land in the 3D Structures Hub (/structures), click any floating 3D portal or search with Boolean queries, audition Canonical Soundproofs, and convert across structures in 1 click.',
     deliverables: [
       'P8.1–P8.3 Shipped Locally: Pluggable Registry, T₀ Hypergraphs, Numbers (0–ℂ + Infinite Number Line), Sets/Posets, 3D Text Code ASTs, Live Clock/Timeline, 3D Data Cubes & Floating Text Arrays + Native 3D Grammar of Graphics (ggplot3D)',
-      'P8.4–P8.5 Shipped Locally: Trees/Forests, Weighted/Directed/Multigraphs, Rotating 4D→3D Polytopes (Tesseract & 24-Cell), 3D Geodesic Globe & 11-Portal 3D Structures Hub Constellation',
+      'P8.4–P8.5 Shipped Locally: Trees/Forests, Weighted/Directed/Multigraphs, Rotating 4D→3D Polytopes (Tesseract & 24-Cell), 3D Geodesic Globe & 3D Structures Hub Constellation',
+      'P8.6 Wave 1 Shipped Locally: Algebraic Groups/Cayley Tables, Topological Complexes/Manifolds/Knots (live ε Betti numbers), Analytic Complex/Fourier/ODE Fields, Automata/Petri/Quantum Bloch Circuits & Cross-Structure Operations/Relations Engine across 15 Live Hubs',
     ],
     canonicalQuery: '/structures',
     docUrl: `${REPO_BLOB_BASE}/docs/STRUCTURE_PLUGINS.md`,

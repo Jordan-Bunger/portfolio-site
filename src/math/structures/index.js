@@ -9,6 +9,9 @@
  */
 
 import { STRUCTURE_CATEGORIES, structureRegistry } from '../structureRegistry.js';
+import { ALGEBRA_GROUPS_PLUGIN_ID, algebraGroupsPlugin } from './algebraGroupsPlugin.js';
+import { ANALYSIS_FIELDS_PLUGIN_ID, analysisFieldsPlugin } from './analysisFieldsPlugin.js';
+import { AUTOMATA_COMPUTE_PLUGIN_ID, automataComputePlugin } from './automataComputePlugin.js';
 import { DATA_CUBES_PLUGIN_ID, dataCubesPlugin, transformDataCube } from './dataCubesPlugin.js';
 import { GEOGRAPHIES_PLUGIN_ID, geographiesPlugin } from './geographiesPlugin.js';
 import {
@@ -24,9 +27,10 @@ import { ORDERS_SETS_PLUGIN_ID, ordersSetsPlugin } from './ordersSetsPlugin.js';
 import { POLYTOPES_PLUGIN_ID, polytopesPlugin } from './polytopesPlugin.js';
 import { SEQUENCES_TEXT_PLUGIN_ID, sequencesTextPlugin } from './sequencesTextPlugin.js';
 import { TEMPORAL_PLUGIN_ID, temporalPlugin } from './temporalPlugin.js';
+import { TOPOLOGY_MANIFOLDS_PLUGIN_ID, topologyManifoldsPlugin } from './topologyManifoldsPlugin.js';
 import { TREES_FORESTS_PLUGIN_ID, treesForestsPlugin } from './treesForestsPlugin.js';
 
-// Register live P8.1–P8.4 structure plugins (always overwrite so Vite HMR updates live)
+// Register live P8.1–P8.6 Wave 1 structure plugins (15 total; always overwrite for Vite HMR)
 for (const plugin of [
   hypergraphPlugin,
   numbersPlugin,
@@ -39,6 +43,10 @@ for (const plugin of [
   graphsNetworksPlugin,
   polytopesPlugin,
   geographiesPlugin,
+  algebraGroupsPlugin,
+  topologyManifoldsPlugin,
+  analysisFieldsPlugin,
+  automataComputePlugin,
 ]) {
   structureRegistry.register(plugin);
 }
@@ -189,6 +197,117 @@ if (!structureRegistry.getDirectConverter(POLYTOPES_PLUGIN_ID, GRAPHS_NETWORKS_P
   });
 }
 
+// P8.6 Wave 1 Cross-Structure Converters (Algebra <-> Topology <-> Analysis <-> Automata)
+if (!structureRegistry.getDirectConverter(ALGEBRA_GROUPS_PLUGIN_ID, GRAPHS_NETWORKS_PLUGIN_ID)) {
+  structureRegistry.registerConverter(ALGEBRA_GROUPS_PLUGIN_ID, GRAPHS_NETWORKS_PLUGIN_ID, {
+    label: 'Cayley Graph Functor → Graph',
+    description: 'Projects the group’s generator Cayley graph into Directed/Weighted Graphs.',
+    lossy: false,
+    convert(inst) {
+      return graphsNetworksPlugin.fromCanonicalExchange(algebraGroupsPlugin.toCanonicalExchange(inst));
+    },
+  });
+}
+
+if (!structureRegistry.getDirectConverter(ALGEBRA_GROUPS_PLUGIN_ID, HYPERGRAPH_PLUGIN_ID)) {
+  structureRegistry.registerConverter(ALGEBRA_GROUPS_PLUGIN_ID, HYPERGRAPH_PLUGIN_ID, {
+    label: 'Coset Partition → Hypergraph',
+    description: 'Maps left/right subgroup cosets {gH} into a uniform partition hypergraph.',
+    lossy: false,
+    convert(inst) {
+      return hypergraphPlugin.fromCanonicalExchange(algebraGroupsPlugin.toCanonicalExchange(inst));
+    },
+  });
+}
+
+if (!structureRegistry.getDirectConverter(ALGEBRA_GROUPS_PLUGIN_ID, DATA_CUBES_PLUGIN_ID)) {
+  structureRegistry.registerConverter(ALGEBRA_GROUPS_PLUGIN_ID, DATA_CUBES_PLUGIN_ID, {
+    label: 'Cayley Table → 3D Data Cube',
+    description: 'Projects the Cayley multiplication table into a 3D Data Cube.',
+    lossy: true,
+    convert(inst) {
+      return dataCubesPlugin.fromCanonicalExchange(algebraGroupsPlugin.toCanonicalExchange(inst));
+    },
+  });
+}
+
+if (!structureRegistry.getDirectConverter(HYPERGRAPH_PLUGIN_ID, TOPOLOGY_MANIFOLDS_PLUGIN_ID)) {
+  structureRegistry.registerConverter(HYPERGRAPH_PLUGIN_ID, TOPOLOGY_MANIFOLDS_PLUGIN_ID, {
+    label: 'Nerve / Flag Complex → Topology',
+    description: 'Lifts a hypergraph into a 3D Simplicial Complex with exact F₂ Betti numbers.',
+    lossy: false,
+    convert(inst) {
+      return topologyManifoldsPlugin.fromCanonicalExchange(hypergraphPlugin.toCanonicalExchange(inst));
+    },
+  });
+}
+
+if (!structureRegistry.getDirectConverter(TOPOLOGY_MANIFOLDS_PLUGIN_ID, GRAPHS_NETWORKS_PLUGIN_ID)) {
+  structureRegistry.registerConverter(TOPOLOGY_MANIFOLDS_PLUGIN_ID, GRAPHS_NETWORKS_PLUGIN_ID, {
+    label: 'Simplicial 1-Skeleton → Graph',
+    description: 'Extracts the 1-dimensional vertex-edge skeleton of a simplicial complex or manifold.',
+    lossy: true,
+    convert(inst) {
+      return graphsNetworksPlugin.fromCanonicalExchange(topologyManifoldsPlugin.toCanonicalExchange(inst));
+    },
+  });
+}
+
+if (!structureRegistry.getDirectConverter(TOPOLOGY_MANIFOLDS_PLUGIN_ID, HYPERGRAPH_PLUGIN_ID)) {
+  structureRegistry.registerConverter(TOPOLOGY_MANIFOLDS_PLUGIN_ID, HYPERGRAPH_PLUGIN_ID, {
+    label: 'Simplex Facets → Hypergraph',
+    description: 'Maps active 1- and 2-simplices into hyperedges.',
+    lossy: false,
+    convert(inst) {
+      return hypergraphPlugin.fromCanonicalExchange(topologyManifoldsPlugin.toCanonicalExchange(inst));
+    },
+  });
+}
+
+if (!structureRegistry.getDirectConverter(ANALYSIS_FIELDS_PLUGIN_ID, GRAMMAR_OF_GRAPHICS_PLUGIN_ID)) {
+  structureRegistry.registerConverter(ANALYSIS_FIELDS_PLUGIN_ID, GRAMMAR_OF_GRAPHICS_PLUGIN_ID, {
+    label: 'Sample Analytic Field → ggplot3D',
+    description: 'Projects sampled complex surface, Fourier spectrum, or RK4 trajectory into ggplot3D.',
+    lossy: true,
+    convert(inst) {
+      return grammarOfGraphicsPlugin.fromCanonicalExchange(analysisFieldsPlugin.toCanonicalExchange(inst));
+    },
+  });
+}
+
+if (!structureRegistry.getDirectConverter(ANALYSIS_FIELDS_PLUGIN_ID, DATA_CUBES_PLUGIN_ID)) {
+  structureRegistry.registerConverter(ANALYSIS_FIELDS_PLUGIN_ID, DATA_CUBES_PLUGIN_ID, {
+    label: 'Spectral Tensor → Data Cube',
+    description: 'Tensorizes analytic field samples into a 3D voxel cube.',
+    lossy: true,
+    convert(inst) {
+      return dataCubesPlugin.fromCanonicalExchange(analysisFieldsPlugin.toCanonicalExchange(inst));
+    },
+  });
+}
+
+if (!structureRegistry.getDirectConverter(AUTOMATA_COMPUTE_PLUGIN_ID, GRAPHS_NETWORKS_PLUGIN_ID)) {
+  structureRegistry.registerConverter(AUTOMATA_COMPUTE_PLUGIN_ID, GRAPHS_NETWORKS_PLUGIN_ID, {
+    label: 'Transition Digraph → Graph',
+    description: 'Projects automaton state transitions or Petri flow into Directed/Weighted Graphs.',
+    lossy: true,
+    convert(inst) {
+      return graphsNetworksPlugin.fromCanonicalExchange(automataComputePlugin.toCanonicalExchange(inst));
+    },
+  });
+}
+
+if (!structureRegistry.getDirectConverter(AUTOMATA_COMPUTE_PLUGIN_ID, HYPERGRAPH_PLUGIN_ID)) {
+  structureRegistry.registerConverter(AUTOMATA_COMPUTE_PLUGIN_ID, HYPERGRAPH_PLUGIN_ID, {
+    label: 'Petri / Trace Incidence → Hypergraph',
+    description: 'Lifts Petri net transitions or execution traces into a binary incidence hypergraph.',
+    lossy: false,
+    convert(inst) {
+      return hypergraphPlugin.fromCanonicalExchange(automataComputePlugin.toCanonicalExchange(inst));
+    },
+  });
+}
+
 /**
  * Planned pack metadata for upcoming parallel P8.3–P8.4 sprints.
  * Once a worktree registers a live plugin in a category, the UI automatically
@@ -225,6 +344,9 @@ export const ROADMAP_STRUCTURE_PACKS = Object.freeze([
 ]);
 
 export {
+  ALGEBRA_GROUPS_PLUGIN_ID,
+  ANALYSIS_FIELDS_PLUGIN_ID,
+  AUTOMATA_COMPUTE_PLUGIN_ID,
   DATA_CUBES_PLUGIN_ID,
   GEOGRAPHIES_PLUGIN_ID,
   GRAMMAR_OF_GRAPHICS_PLUGIN_ID,
@@ -236,7 +358,11 @@ export {
   SEQUENCES_TEXT_PLUGIN_ID,
   STRUCTURE_CATEGORIES,
   TEMPORAL_PLUGIN_ID,
+  TOPOLOGY_MANIFOLDS_PLUGIN_ID,
   TREES_FORESTS_PLUGIN_ID,
+  algebraGroupsPlugin,
+  analysisFieldsPlugin,
+  automataComputePlugin,
   dataCubesPlugin,
   geographiesPlugin,
   grammarOfGraphicsPlugin,
@@ -248,5 +374,6 @@ export {
   sequencesTextPlugin,
   structureRegistry,
   temporalPlugin,
+  topologyManifoldsPlugin,
   treesForestsPlugin,
 };

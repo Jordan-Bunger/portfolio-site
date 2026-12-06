@@ -79,7 +79,7 @@ export class HomeCube {
     this._buildPyramidGuides();
 
     // 4. About Scene Portal — Lower-Left of 3D Pyramid (Cube, magenta #ec4899)
-    this.aboutRenderTarget = new THREE.WebGLRenderTarget(1024, 1024);
+    this.aboutRenderTarget = new THREE.WebGLRenderTarget(512, 512);
     const cubeGeo = new THREE.BoxGeometry(1.42, 1.42, 1.42);
     const cubeMat = new THREE.MeshStandardMaterial({
       map: this.aboutRenderTarget.texture,
@@ -101,7 +101,7 @@ export class HomeCube {
     this.scene.add(this.cube);
 
     // 5. Contact Scene Portal — Lower-Center Forward Vertex (Icosahedron, indigo #818cf8)
-    this.contactRenderTarget = new THREE.WebGLRenderTarget(1024, 1024);
+    this.contactRenderTarget = new THREE.WebGLRenderTarget(512, 512);
     const icosaGeo = new THREE.IcosahedronGeometry(0.92, 0);
     const icosaMat = new THREE.MeshStandardMaterial({
       map: this.contactRenderTarget.texture,
@@ -123,7 +123,7 @@ export class HomeCube {
     this.scene.add(this.icosa);
 
     // 6. Visitors Scene Portal — Lower-Right of 3D Pyramid (Dodecahedron, cyan #22d3ee)
-    this.visitorsRenderTarget = new THREE.WebGLRenderTarget(1024, 1024);
+    this.visitorsRenderTarget = new THREE.WebGLRenderTarget(512, 512);
     const visitorsGeo = new THREE.DodecahedronGeometry(0.92, 0);
     const visitorsMat = new THREE.MeshStandardMaterial({
       map: this.visitorsRenderTarget.texture,
@@ -145,13 +145,13 @@ export class HomeCube {
     this.scene.add(this.visitorsPortal);
 
     // 7. Hypergraphs Scene Portal — Upper Apex of 3D Pyramid (Translucent 2-Sphere Venn!)
-    this.hypergraphsRenderTarget = new THREE.WebGLRenderTarget(1024, 1024);
+    this.hypergraphsRenderTarget = new THREE.WebGLRenderTarget(512, 512);
     this.hypergraphsPortal = this._buildHypergraphsVennPortal();
     this.hypergraphsPortal.position.set(0, 1.56, -0.32);
     this.scene.add(this.hypergraphsPortal);
 
     // 7b. Games Hub Scene Portal — Upper-Right of PROJECTS Hyperedge (Octahedron Crystal, emerald #34d399)
-    this.gamesRenderTarget = new THREE.WebGLRenderTarget(1024, 1024);
+    this.gamesRenderTarget = new THREE.WebGLRenderTarget(512, 512);
     const gamesGeo = new THREE.OctahedronGeometry(0.84, 0);
     const gamesMat = new THREE.MeshStandardMaterial({
       map: this.gamesRenderTarget.texture,
@@ -489,14 +489,30 @@ export class HomeCube {
       rRim.raycast = () => {};
       miniHg.add(rRim);
 
-      // Miniature orbital polyhedral halo mirroring Depth 0's upgraded Structures apex portal
+      // Miniature 3-ring constellation halo mirroring Depth 0's P8.6 Structures apex portal
       const miniHalo = new THREE.Mesh(
-        new THREE.TorusGeometry(1.18, 0.014, 8, 42),
+        new THREE.TorusGeometry(1.16, 0.014, 8, 42),
         new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.56, toneMapped: false })
       );
-      miniHalo.rotation.set(Math.PI * 0.38, 0.25, 0);
+      miniHalo.rotation.set(Math.PI * 0.36, 0.24, 0);
       miniHalo.raycast = () => {};
       miniHg.add(miniHalo);
+
+      const miniHalo2 = new THREE.Mesh(
+        new THREE.TorusGeometry(1.3, 0.01, 8, 42),
+        new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.38, toneMapped: false })
+      );
+      miniHalo2.rotation.set(Math.PI * 0.42, -0.5, 0.2);
+      miniHalo2.raycast = () => {};
+      miniHg.add(miniHalo2);
+
+      const miniHalo3 = new THREE.Mesh(
+        new THREE.TorusGeometry(1.44, 0.008, 8, 42),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.34, toneMapped: false })
+      );
+      miniHalo3.rotation.set(Math.PI * 0.28, 0.62, -0.35);
+      miniHalo3.raycast = () => {};
+      miniHg.add(miniHalo3);
     }
     group.add(miniHg);
 
@@ -792,7 +808,7 @@ export class HomeCube {
     centerDot.raycast = () => {};
     group.add(centerDot);
 
-    // P8.5 Multi-Structure Constellation Halo: dual orbital rings carrying emblems for all P8.1–P8.4 hubs
+    // P8.6 Multi-Structure Constellation Halo: 3-ring crest carrying 10 emblems across P8.1–P8.6 domains
     const haloBase = new THREE.Color(0x38bdf8);
     const haloHover = new THREE.Color(0x7dd3fc).multiplyScalar(1.55);
     const haloGroup = new THREE.Group();
@@ -804,28 +820,43 @@ export class HomeCube {
       opacity: 0.62,
       toneMapped: false,
     });
-    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.013, 10, 64), haloRingMat);
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.013, 10, 64), haloRingMat);
     haloRing.raycast = () => {};
     haloGroup.add(haloRing);
 
     const haloRing2Mat = new THREE.MeshBasicMaterial({
       color: 0xc084fc,
       transparent: true,
-      opacity: 0.36,
+      opacity: 0.38,
       toneMapped: false,
     });
-    const haloRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.008, 8, 64), haloRing2Mat);
+    const haloRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.009, 8, 64), haloRing2Mat);
     haloRing2.rotation.set(Math.PI * 0.42, -0.5, 0.2);
     haloRing2.raycast = () => {};
     haloGroup.add(haloRing2);
 
+    const haloRing3Mat = new THREE.MeshBasicMaterial({
+      color: 0xf59e0b,
+      transparent: true,
+      opacity: 0.34,
+      toneMapped: false,
+    });
+    const haloRing3 = new THREE.Mesh(new THREE.TorusGeometry(1.44, 0.008, 8, 64), haloRing3Mat);
+    haloRing3.rotation.set(Math.PI * 0.28, 0.62, -0.35);
+    haloRing3.raycast = () => {};
+    haloGroup.add(haloRing3);
+
     const satConfigs = [
-      { angle: 0, r: 1.18, geo: new THREE.BoxGeometry(0.14, 0.14, 0.14), color: 0x34d399 },             // Data Cubes (P8.3)
-      { angle: Math.PI / 3, r: 1.32, geo: new THREE.SphereGeometry(0.085, 10, 8), color: 0x0ea5e9 },    // Geographies (P8.4)
-      { angle: (Math.PI * 2) / 3, r: 1.18, geo: new THREE.OctahedronGeometry(0.1, 0), color: 0xec4899 },// 4D Polytopes (P8.4)
-      { angle: Math.PI, r: 1.32, geo: new THREE.ConeGeometry(0.085, 0.16, 6), color: 0xa855f7 },        // Trees & Graphs (P8.4)
-      { angle: (Math.PI * 4) / 3, r: 1.18, geo: new THREE.TetrahedronGeometry(0.105, 0), color: 0x38bdf8 }, // Numbers & Orders (P8.2)
-      { angle: (Math.PI * 5) / 3, r: 1.32, geo: new THREE.TorusGeometry(0.075, 0.02, 8, 20), color: 0xf59e0b }, // Time & Intervals (P8.2)
+      { angle: 0, r: 1.16, z: 0, geo: new THREE.BoxGeometry(0.13, 0.13, 0.13), color: 0x34d399 },             // Data Cubes (P8.3)
+      { angle: Math.PI * 0.2, r: 1.44, z: 0.14, geo: new THREE.TorusKnotGeometry(0.068, 0.02, 24, 6, 2, 3), color: 0xec4899 }, // Topology & Knots (P8.6)
+      { angle: Math.PI * 0.4, r: 1.3, z: -0.1, geo: new THREE.SphereGeometry(0.08, 10, 8), color: 0x0ea5e9 },   // Geographies (P8.4)
+      { angle: Math.PI * 0.6, r: 1.16, z: 0, geo: new THREE.OctahedronGeometry(0.095, 0), color: 0xf59e0b },    // Algebraic Groups (P8.6)
+      { angle: Math.PI * 0.8, r: 1.44, z: -0.14, geo: new THREE.DodecahedronGeometry(0.082, 0), color: 0xf43f5e }, // 4D Polytopes (P8.4)
+      { angle: Math.PI, r: 1.3, z: 0.08, geo: new THREE.ConeGeometry(0.08, 0.15, 6), color: 0xa855f7 },         // Trees & Graphs (P8.4)
+      { angle: Math.PI * 1.2, r: 1.16, z: 0, geo: new THREE.TetrahedronGeometry(0.1, 0), color: 0x38bdf8 },     // Numbers & Orders (P8.2)
+      { angle: Math.PI * 1.4, r: 1.44, z: 0.12, geo: new THREE.TorusGeometry(0.072, 0.02, 8, 20), color: 0x06b6d4 }, // Analysis & Spectra (P8.6)
+      { angle: Math.PI * 1.6, r: 1.3, z: -0.1, geo: new THREE.IcosahedronGeometry(0.08, 0), color: 0xc084fc },  // Automata & Qubits (P8.6)
+      { angle: Math.PI * 1.8, r: 1.16, z: 0, geo: new THREE.TorusGeometry(0.07, 0.018, 8, 20), color: 0xfbbf24 }, // Time & Intervals (P8.2)
     ];
     for (const sat of satConfigs) {
       const sMesh = new THREE.Mesh(
@@ -837,7 +868,7 @@ export class HomeCube {
           toneMapped: false,
         })
       );
-      sMesh.position.set(Math.cos(sat.angle) * sat.r, Math.sin(sat.angle) * sat.r, 0);
+      sMesh.position.set(Math.cos(sat.angle) * sat.r, Math.sin(sat.angle) * sat.r, sat.z);
       sMesh.raycast = () => {};
       haloGroup.add(sMesh);
     }
@@ -1504,33 +1535,33 @@ export class HomeCube {
     const uiDt = Math.max(Math.abs(dt), 0.016);
 
     if (isActive) {
-      // 1. Render About to its texture
-      renderer.setRenderTarget(this.aboutRenderTarget);
-      renderer.clear();
-      this.aboutScene.update(elapsedTime, deltaTime, renderer, null, false);
+      // Populate all 5 portal textures on initial frame, then stagger 1 per frame (~12fps each) to slash GPU fill-rate!
+      const frame = (this._portalRenderFrame = (this._portalRenderFrame || 0) + 1);
+      const renderAll = frame <= 2;
+      const slot = (frame - 3) % 5;
 
-      // 2. Render Contact to its texture
-      renderer.setRenderTarget(this.contactRenderTarget);
-      renderer.clear();
-      this.contactScene.update(elapsedTime, deltaTime, renderer, null, false);
-
-      // 3. Render Visitors to its texture
-      if (this.visitorsScene) {
+      if (renderAll || slot === 0) {
+        renderer.setRenderTarget(this.aboutRenderTarget);
+        renderer.clear();
+        this.aboutScene.update(elapsedTime, deltaTime, renderer, null, false);
+      }
+      if (renderAll || slot === 1) {
+        renderer.setRenderTarget(this.contactRenderTarget);
+        renderer.clear();
+        this.contactScene.update(elapsedTime, deltaTime, renderer, null, false);
+      }
+      if (this.visitorsScene && (renderAll || slot === 2)) {
         renderer.setRenderTarget(this.visitorsRenderTarget);
         renderer.clear();
         this.visitorsScene.update(elapsedTime, deltaTime, renderer, null, false);
       }
-
-      // 4. Render Structures (or Hypergraphs fallback) to its live apex portal texture
       const apexPreviewScene = this.structuresScene || this.hypergraphScene;
-      if (apexPreviewScene) {
+      if (apexPreviewScene && (renderAll || slot === 3)) {
         renderer.setRenderTarget(this.hypergraphsRenderTarget);
         renderer.clear();
         apexPreviewScene.update(elapsedTime, deltaTime, renderer, null, false);
       }
-
-      // 4b. Render Games Hub to its live octahedron portal texture
-      if (this.gamesScene) {
+      if (this.gamesScene && (renderAll || slot === 4)) {
         renderer.setRenderTarget(this.gamesRenderTarget);
         renderer.clear();
         this.gamesScene.update(elapsedTime, deltaTime, renderer, null, false);

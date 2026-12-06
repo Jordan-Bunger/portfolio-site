@@ -130,10 +130,10 @@ test('Geographies compute exact Haversine great-circle distances, 3D Globe & 2D 
   assert.ok(voronoi.data.arcs.length >= 60);
 });
 
-test('P8.4 Cross-Structure Interop + P8.5 3D Structures Hub covers all 4 categories & 11 live hubs', () => {
-  // All 4 mathematical categories now have live plugins registered!
+test('P8.4 Cross-Structure Interop + P8.5/P8.6 3D Structures Hub covers all 6 categories & 15 live hubs', () => {
+  // All 6 mathematical categories now have live plugins registered!
   const live = structureRegistry.list({ status: 'live' });
-  assert.equal(live.length, 11);
+  assert.equal(live.length, 15);
   const liveCats = new Set(live.map((p) => p.category));
   for (const cat of STRUCTURE_CATEGORIES) {
     assert.equal(liveCats.has(cat.id), true, `Category ${cat.id} should be live!`);

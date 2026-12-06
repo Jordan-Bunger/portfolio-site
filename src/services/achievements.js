@@ -1,7 +1,7 @@
 /**
  * Portfolio Achievement & Progression Service
  *
- * Tracks 18 meaningful achievements across Exploration, Combinatorics, Acoustics,
+ * Tracks 38 meaningful achievements across Exploration, Combinatorics, Acoustics,
  * Spacetime Physics, and Aesthetics. Persisted in localStorage with live pub/sub
  * events for unlock toasts and the Achievements Codex popover.
  */
@@ -155,6 +155,15 @@ export const ACHIEVEMENT_CATALOG = [
     desc: 'Trace at least 3 career stops along the interactive 3D GeoJSON Globe & Timeline.',
     target: 3,
   },
+  {
+    id: 'constellation-voyager',
+    category: 'Exploration',
+    tier: 'rare',
+    icon: '✦',
+    title: 'Constellation Voyager',
+    desc: 'Explore at least 5 distinct live 3D structure hubs inside the 15-hub Structures Constellation.',
+    target: 5,
+  },
 
   // Combinatorics
   {
@@ -274,6 +283,24 @@ export const ACHIEVEMENT_CATALOG = [
     desc: 'Export a hypergraph or query set (TikZ, Sage/HyperNetX, .hgr, JSON, or Deep-Link).',
     target: 1,
   },
+  {
+    id: 'functorial-alchemist',
+    category: 'Combinatorics',
+    tier: 'rare',
+    icon: 'ℱ',
+    title: 'Functorial Alchemist',
+    desc: 'Run a Cross-Structure Operation (Dual, Quotient, Nerve, Product) or traverse a typed Relation edge.',
+    target: 1,
+  },
+  {
+    id: 'quantum-entangler',
+    category: 'Combinatorics',
+    tier: 'epic',
+    icon: '⚙',
+    title: 'Quantum Entangler',
+    desc: 'Prepare a maximally entangled 2-Qubit Bell state (S(ρ_A) = 1.000 bits) in Automata & Qubits.',
+    target: 1,
+  },
 
   // Acoustics & Quasicrystals
   {
@@ -360,6 +387,7 @@ function defaultStore() {
     visitedScenes: [],
     visitedAesthetics: ['midnight'],
     visitedAboutStops: [],
+    visitedStructureHubs: [],
     spacetimeFlags: { timeBent: false, modeSwitched: false },
   };
 }
@@ -374,6 +402,7 @@ function loadStore() {
       visitedScenes: Array.isArray(parsed?.visitedScenes) ? parsed.visitedScenes : [],
       visitedAesthetics: Array.isArray(parsed?.visitedAesthetics) ? parsed.visitedAesthetics : ['midnight'],
       visitedAboutStops: Array.isArray(parsed?.visitedAboutStops) ? parsed.visitedAboutStops : [],
+      visitedStructureHubs: Array.isArray(parsed?.visitedStructureHubs) ? parsed.visitedStructureHubs : [],
       spacetimeFlags: {
         timeBent: Boolean(parsed?.spacetimeFlags?.timeBent),
         modeSwitched: Boolean(parsed?.spacetimeFlags?.modeSwitched),
@@ -472,6 +501,8 @@ class AchievementsService {
         return { current: Math.min(this.store.visitedAesthetics.length, 5), target: 5 };
       case 'geodesic-chronicler':
         return { current: Math.min(this.store.visitedAboutStops.length, 3), target: 3 };
+      case 'constellation-voyager':
+        return { current: Math.min((this.store.visitedStructureHubs || []).length, 5), target: 5 };
       case 'puzzle-constellation-master': {
         const solvedCount = getPuzzleProgressSnapshot().solvedCount;
         return { current: Math.min(solvedCount, 4), target: 4 };
@@ -646,6 +677,31 @@ class AchievementsService {
         this._unlock('geodesic-chronicler');
       }
       this._notifyAll();
+    }
+  }
+
+  recordStructureHubVisited(structureId) {
+    if (!structureId) return;
+    if (!Array.isArray(this.store.visitedStructureHubs)) {
+      this.store.visitedStructureHubs = [];
+    }
+    if (!this.store.visitedStructureHubs.includes(structureId)) {
+      this.store.visitedStructureHubs.push(structureId);
+      saveStore(this.store);
+      if (this.store.visitedStructureHubs.length >= 5) {
+        this._unlock('constellation-voyager');
+      }
+      this._notifyAll();
+    }
+  }
+
+  recordStructureOperation() {
+    this._unlock('functorial-alchemist');
+  }
+
+  recordQuantumEntanglement(entropyBits = 0) {
+    if (Number(entropyBits) >= 0.99) {
+      this._unlock('quantum-entangler');
     }
   }
 

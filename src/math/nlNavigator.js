@@ -335,8 +335,36 @@ export function compileNaturalLanguagePrompt(rawText) {
     }
   }
 
-  // 5b. Direct Structures Hub, P8.3 Data Cubes/ggplot3D, P8.4 Trees/Graphs/Polytopes/Geo & Games intents
-  if (/\b(tesseract|24[\s-]?cell|16[\s-]?cell|polytope|platonic|4d\s*cube|hypercube|dodecahedron)\b/.test(lower)) {
+  // 5b. Direct Structures Hub, P8.6 Math/Compute, P8.3 Data Cubes/ggplot3D, P8.4 Trees/Graphs/Polytopes/Geo & Games intents
+  if (/\b(cayley|quaternion|q_?8|dihedral|cyclic\s*group|finite\s*group|symmetric\s*group|cosets?|subgroups?|permutohedron|alternating\s*group)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Algebraic Groups & 3D Cayley Graphs',
+      subtitle: 'Finite groups (ℤₙ, Dₙ, S₃, S₄, A₄, Q₈), 3D Cayley tables & coset partitioning (/structures?type=algebra-groups)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=algebra-groups' } }],
+    });
+  } else if (/\b(vietoris|rips|c[eě]ch|simplicial|klein\s*bottle|m[oö]bius|torus\s*knot|trefoil|manifolds?|persistent\s*homology)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Topological Complexes & Manifolds',
+      subtitle: 'Vietoris–Rips & Čech filtrations with live ε Betti numbers, Torus, Möbius, Klein & Knots (/structures?type=topology-manifolds)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=topology-manifolds' } }],
+    });
+  } else if (/\b(domain\s*coloring|riemann\s*surface|fourier|wavelet|morlet|vector\s*field|r[oö]ssler|phase\s*portrait|complex\s*function)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Analytic & Spectral 3D Fields',
+      subtitle: 'Complex domain coloring w=f(z), 3D Fourier/Wavelet waterfalls & RK4 ODE vector fields (/structures?type=analysis-fields)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=analysis-fields' } }],
+    });
+  } else if (/\b(automata|automaton|dfa|nfa|petri\s*net|bloch\s*sphere|quantum\s*(?:circuit|gate)|qubits?|bell\s*state|cnot|hadamard)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Computational Automata & Quantum Bloch',
+      subtitle: 'Interactive DFA/NFA step-through, Petri Net token firing & Bloch Sphere circuits (/structures?type=automata-compute)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=automata-compute' } }],
+    });
+  } else if (/\b(tesseract|24[\s-]?cell|16[\s-]?cell|polytope|platonic|4d\s*cube|hypercube|dodecahedron)\b/.test(lower)) {
     plans.push({
       title: 'Open 4D Polytopes & Platonic Solids',
       subtitle: 'Interactive 4D→3D Tesseract, 24-Cell, 16-Cell & Platonic solids (/structures?type=polytopes-geometry)',

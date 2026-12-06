@@ -52,6 +52,24 @@ export const STRUCTURE_CATEGORIES = Object.freeze([
     symbol: '◈',
     description: 'Trees/forests, weighted multigraphs, nD → 3D projected polytopes & geospatial manifolds.',
   },
+  {
+    id: 'algebra-topology',
+    phase: 'P8.6',
+    label: 'Algebraic Groups & Topological Manifolds',
+    shortLabel: 'Algebra & Topology',
+    accent: '#f59e0b',
+    symbol: '𝒢',
+    description: 'Finite groups, 3D Cayley graphs & tables, cosets, simplicial filtrations, Betti numbers, manifolds & torus knots.',
+  },
+  {
+    id: 'analysis-compute',
+    phase: 'P8.6',
+    label: 'Analytic Fields & Computational Automata',
+    shortLabel: 'Analysis & Compute',
+    accent: '#06b6d4',
+    symbol: '∫',
+    description: 'Complex domain coloring, Riemann surfaces, Fourier spectra, ODE vector fields, DFA/NFA, Petri nets & quantum Bloch circuits.',
+  },
 ]);
 
 const VALID_CATEGORY_IDS = new Set(STRUCTURE_CATEGORIES.map((c) => c.id));

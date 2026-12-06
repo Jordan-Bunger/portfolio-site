@@ -594,6 +594,103 @@
   color: #fda4af;
 }
 
+/* P8.6 Operations & Typed Relations Tab */
+.structures-ops-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.34rem;
+}
+
+.structures-op-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  padding: 0.42rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: rgba(15, 23, 42, 0.62);
+  color: #f1f5f9;
+  font-family: var(--font-mono);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.structures-op-btn:hover {
+  border-color: rgba(245, 158, 11, 0.85);
+  background: rgba(245, 158, 11, 0.16);
+}
+
+.structures-op-btn__top {
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.structures-op-btn__sym {
+  color: #38bdf8;
+  font-size: 0.72rem;
+}
+
+.structures-op-btn__formula {
+  font-size: 0.55rem;
+  color: #94a3b8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.structures-rel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+}
+
+.structures-rel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  padding: 0.46rem 0.54rem;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--rel-color, #38bdf8) 42%, transparent);
+  background: rgba(15, 23, 42, 0.56);
+  font-family: var(--font-mono);
+}
+
+.structures-rel-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+}
+
+.structures-rel-badge {
+  font-size: 0.55rem;
+  font-weight: 700;
+  padding: 0.08rem 0.34rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rel-color, #38bdf8) 20%, transparent);
+  color: var(--rel-color, #7dd3fc);
+}
+
+.structures-rel-dir {
+  font-size: 0.55rem;
+  color: #94a3b8;
+}
+
+.structures-rel-card__title {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.structures-rel-card__formula {
+  font-size: 0.58rem;
+  color: #94a3b8;
+}
+
 /* ==========================================================================
    8-Aesthetic High-Contrast Overrides
    ========================================================================== */
@@ -711,6 +808,40 @@
 :root[data-aesthetic='risograph'] .structures-inv-card__badge {
   background: rgba(2, 132, 199, 0.14);
   color: #075985;
+}
+
+:root[data-aesthetic='atelier-light'] .structures-op-btn,
+:root[data-aesthetic='risograph'] .structures-op-btn,
+:root[data-aesthetic='atelier-light'] .structures-rel-card,
+:root[data-aesthetic='risograph'] .structures-rel-card {
+  background: rgba(241, 238, 230, 0.9);
+  border-color: rgba(15, 23, 42, 0.22);
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .structures-rel-card__title,
+:root[data-aesthetic='risograph'] .structures-rel-card__title {
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .structures-op-btn__formula,
+:root[data-aesthetic='risograph'] .structures-op-btn__formula,
+:root[data-aesthetic='atelier-light'] .structures-rel-card__formula,
+:root[data-aesthetic='risograph'] .structures-rel-card__formula,
+:root[data-aesthetic='atelier-light'] .structures-rel-dir,
+:root[data-aesthetic='risograph'] .structures-rel-dir {
+  color: #475569;
+}
+
+:root[data-aesthetic='atelier-light'] .structures-op-btn__sym,
+:root[data-aesthetic='risograph'] .structures-op-btn__sym {
+  color: #0369a1;
+}
+
+:root[data-aesthetic='atelier-light'] .structures-rel-badge,
+:root[data-aesthetic='risograph'] .structures-rel-badge {
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.2);
 }
 
 /* Mobile & narrow viewport bottom-sheet clearance */

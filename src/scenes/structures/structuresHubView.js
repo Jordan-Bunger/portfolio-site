@@ -1,15 +1,40 @@
 /**
- * P8.5 3D Structures Hub & Multi-Structure Portal Constellation
+ * P8.5 + P8.6 Wave 1 3D Structures Hub & Multi-Structure Portal Constellation
  *
- * Replaces the single default Overlapping Pair hypergraph landing on `/structures`
- * with an interactive 3D constellation of live clickable portals linking directly
- * to all registered data-structure hubs (Hypergraphs, Numbers 0–ℂ, Sets & Posets,
- * Lists & Code, Time & Intervals, 3D Data Cubes, 3D ggplot, Trees, Graphs, 4D Polytopes, Geographies).
+ * Interactive 3D constellation of 15 live clickable portals organized across 3 balanced
+ * mathematical domain rings with bespoke miniature 3D emblems, sub-bloom floating labels,
+ * and color-coded typed relation filaments (`functor`, `duality`, `projection`, `embedding`)
+ * that illuminate dynamically on portal hover.
  */
 
 import * as THREE from 'three';
+import {
+  RELATION_KINDS,
+  STRUCTURE_RELATIONS,
+} from '../../math/structureOperations.js';
 
-function makeHubLabelSprite(text, { color = '#e2e8f0', border = '#38bdf8', scale = 0.22, track }) {
+const DOMAIN_RING_ASSIGNMENT = Object.freeze({
+  // Inner Ring 0 — Core Discrete & Relational (5)
+  hypergraph: 0,
+  'orders-sets': 0,
+  'trees-forests': 0,
+  'graphs-networks': 0,
+  'sequences-text': 0,
+  // Middle Ring 1 — Numbers, Time, Data Cubes & Polytopes (5)
+  numbers: 1,
+  temporal: 1,
+  'data-cubes': 1,
+  'grammar-of-graphics': 1,
+  'polytopes-geometry': 1,
+  // Outer Ring 2 — P8.6 Algebra, Topology, Analysis, Computation & Geographies (5)
+  'algebra-groups': 2,
+  'topology-manifolds': 2,
+  'analysis-fields': 2,
+  'automata-compute': 2,
+  geographies: 2,
+});
+
+function makeHubLabelSprite(text, { color = '#dce6f2', border = '#38bdf8', scale = 0.2, track }) {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = 300;
@@ -49,7 +74,7 @@ function makeHubLabelSprite(text, { color = '#e2e8f0', border = '#38bdf8', scale
 }
 
 /**
- * Builds a distinctive miniature 3D iconic sculpture for each data-structure portal!
+ * Builds a distinctive miniature 3D iconic sculpture for each data-structure portal.
  */
 function buildPortalEmblem(structureId, accentColor, track) {
   const g = new THREE.Group();
@@ -71,55 +96,50 @@ function buildPortalEmblem(structureId, accentColor, track) {
   );
 
   if (structureId === 'hypergraph') {
-    const sGeo = track(new THREE.SphereGeometry(0.18, 16, 14));
+    const sGeo = track(new THREE.SphereGeometry(0.17, 16, 14));
     const s1 = new THREE.Mesh(
       sGeo,
       track(new THREE.MeshStandardMaterial({ color: 0xff2a5f, emissive: 0xff2a5f, emissiveIntensity: 0.4, transparent: true, opacity: 0.72 }))
     );
-    s1.position.x = -0.1;
+    s1.position.x = -0.095;
     const s2 = new THREE.Mesh(
       sGeo,
       track(new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.4, transparent: true, opacity: 0.72 }))
     );
-    s2.position.x = 0.1;
+    s2.position.x = 0.095;
     g.add(s1, s2);
   } else if (structureId === 'numbers') {
-    // Number line bar + Riemann sphere
-    const bar = new THREE.Mesh(track(new THREE.BoxGeometry(0.52, 0.035, 0.035)), baseMat);
-    const orb = new THREE.Mesh(track(new THREE.SphereGeometry(0.14, 16, 14)), baseMat);
-    orb.position.y = 0.06;
-    const ring = new THREE.Mesh(track(new THREE.TorusGeometry(0.22, 0.015, 8, 32)), baseMat);
+    const bar = new THREE.Mesh(track(new THREE.BoxGeometry(0.48, 0.032, 0.032)), baseMat);
+    const orb = new THREE.Mesh(track(new THREE.SphereGeometry(0.13, 16, 14)), baseMat);
+    orb.position.y = 0.05;
+    const ring = new THREE.Mesh(track(new THREE.TorusGeometry(0.2, 0.014, 8, 32)), baseMat);
     ring.rotation.x = Math.PI / 2.4;
     g.add(bar, orb, ring);
   } else if (structureId === 'orders-sets') {
-    // 3D Hasse diamond cube
-    const box = track(new THREE.BoxGeometry(0.32, 0.32, 0.32));
+    const box = track(new THREE.BoxGeometry(0.3, 0.3, 0.3));
     const edges = new THREE.LineSegments(track(new THREE.EdgesGeometry(box)), wireMat);
     edges.rotation.set(0.6, 0.7, 0.4);
-    const core = new THREE.Mesh(track(new THREE.OctahedronGeometry(0.14, 0)), baseMat);
+    const core = new THREE.Mesh(track(new THREE.OctahedronGeometry(0.13, 0)), baseMat);
     g.add(edges, core);
   } else if (structureId === 'sequences-text') {
-    // Rising 3D stack / sequence bars
     for (let i = -1; i <= 1; i += 1) {
-      const h = 0.16 + (i + 1) * 0.09;
-      const b = new THREE.Mesh(track(new THREE.BoxGeometry(0.1, h, 0.08)), baseMat);
-      b.position.set(i * 0.15, h * 0.5 - 0.16, 0);
+      const h = 0.15 + (i + 1) * 0.085;
+      const b = new THREE.Mesh(track(new THREE.BoxGeometry(0.095, h, 0.075)), baseMat);
+      b.position.set(i * 0.14, h * 0.5 - 0.15, 0);
       g.add(b);
     }
   } else if (structureId === 'temporal') {
-    // Horological clock ring + hands
-    const bezel = new THREE.Mesh(track(new THREE.TorusGeometry(0.24, 0.025, 10, 32)), baseMat);
-    const h1 = new THREE.Mesh(track(new THREE.BoxGeometry(0.028, 0.16, 0.025)), baseMat);
-    h1.position.set(0, 0.06, 0.02);
-    const h2 = new THREE.Mesh(track(new THREE.BoxGeometry(0.12, 0.024, 0.025)), baseMat);
-    h2.position.set(0.05, 0, 0.03);
+    const bezel = new THREE.Mesh(track(new THREE.TorusGeometry(0.22, 0.024, 10, 32)), baseMat);
+    const h1 = new THREE.Mesh(track(new THREE.BoxGeometry(0.026, 0.15, 0.024)), baseMat);
+    h1.position.set(0, 0.055, 0.02);
+    const h2 = new THREE.Mesh(track(new THREE.BoxGeometry(0.11, 0.022, 0.024)), baseMat);
+    h2.position.set(0.045, 0, 0.03);
     g.add(bezel, h1, h2);
   } else if (structureId === 'data-cubes') {
-    // 2×2×2 mini 3D Data Cube voxels
-    const vGeo = track(new THREE.BoxGeometry(0.12, 0.12, 0.12));
-    for (const x of [-0.1, 0.1]) {
-      for (const y of [-0.1, 0.1]) {
-        for (const z of [-0.1, 0.1]) {
+    const vGeo = track(new THREE.BoxGeometry(0.11, 0.11, 0.11));
+    for (const x of [-0.095, 0.095]) {
+      for (const y of [-0.095, 0.095]) {
+        for (const z of [-0.095, 0.095]) {
           const m = new THREE.Mesh(vGeo, baseMat);
           m.position.set(x, y, z);
           g.add(m);
@@ -127,64 +147,100 @@ function buildPortalEmblem(structureId, accentColor, track) {
       }
     }
   } else if (structureId === 'grammar-of-graphics') {
-    // Mini 3D coordinate axes + scatter dots
-    const pts = [[-0.18, -0.16, 0.18], [0.22, -0.16, 0.18], [-0.18, -0.16, 0.18], [-0.18, 0.22, 0.18], [-0.18, -0.16, 0.18], [-0.18, -0.16, -0.2]];
+    const pts = [[-0.17, -0.15, 0.17], [0.2, -0.15, 0.17], [-0.17, -0.15, 0.17], [-0.17, 0.2, 0.17], [-0.17, -0.15, 0.17], [-0.17, -0.15, -0.19]];
     const axGeo = track(new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(...p))));
     g.add(new THREE.LineSegments(axGeo, wireMat));
-    const dotGeo = track(new THREE.SphereGeometry(0.045, 10, 8));
-    for (const [px, py, pz] of [[-0.06, -0.04, 0.04], [0.06, 0.05, -0.02], [0.14, 0.14, -0.1], [-0.02, 0.12, 0.08]]) {
+    const dotGeo = track(new THREE.SphereGeometry(0.042, 10, 8));
+    for (const [px, py, pz] of [[-0.06, -0.04, 0.04], [0.06, 0.05, -0.02], [0.13, 0.13, -0.09], [-0.02, 0.11, 0.08]]) {
       const d = new THREE.Mesh(dotGeo, baseMat);
       d.position.set(px, py, pz);
       g.add(d);
     }
   } else if (structureId === 'trees-forests') {
-    // Mini branching tree
-    const trunk = new THREE.Mesh(track(new THREE.CylinderGeometry(0.025, 0.04, 0.22, 8)), baseMat);
-    trunk.position.y = -0.1;
-    const crown = new THREE.Mesh(track(new THREE.ConeGeometry(0.22, 0.34, 6)), baseMat);
-    crown.position.y = 0.09;
+    const trunk = new THREE.Mesh(track(new THREE.CylinderGeometry(0.024, 0.038, 0.2, 8)), baseMat);
+    trunk.position.y = -0.09;
+    const crown = new THREE.Mesh(track(new THREE.ConeGeometry(0.2, 0.32, 6)), baseMat);
+    crown.position.y = 0.085;
     g.add(trunk, crown);
   } else if (structureId === 'graphs-networks') {
-    // Octahedron wireframe graph + glowing vertices
-    const oct = track(new THREE.OctahedronGeometry(0.26, 0));
+    const oct = track(new THREE.OctahedronGeometry(0.24, 0));
     g.add(new THREE.LineSegments(track(new THREE.EdgesGeometry(oct)), wireMat));
-    const vGeo = track(new THREE.SphereGeometry(0.052, 10, 8));
-    for (const [vx, vy, vz] of [[0.26, 0, 0], [-0.26, 0, 0], [0, 0.26, 0], [0, -0.26, 0], [0, 0, 0.26], [0, 0, -0.26]]) {
+    const vGeo = track(new THREE.SphereGeometry(0.048, 10, 8));
+    for (const [vx, vy, vz] of [[0.24, 0, 0], [-0.24, 0, 0], [0, 0.24, 0], [0, -0.24, 0], [0, 0, 0.24], [0, 0, -0.24]]) {
       const v = new THREE.Mesh(vGeo, baseMat);
       v.position.set(vx, vy, vz);
       g.add(v);
     }
   } else if (structureId === 'polytopes-geometry') {
-    // Nested 4D Tesseract wireframe (outer + inner cube)
-    const outer = new THREE.LineSegments(track(new THREE.EdgesGeometry(track(new THREE.BoxGeometry(0.4, 0.4, 0.4)))), wireMat);
-    const inner = new THREE.LineSegments(track(new THREE.EdgesGeometry(track(new THREE.BoxGeometry(0.2, 0.2, 0.2)))), wireMat);
+    const outer = new THREE.LineSegments(track(new THREE.EdgesGeometry(track(new THREE.BoxGeometry(0.36, 0.36, 0.36)))), wireMat);
+    const inner = new THREE.LineSegments(track(new THREE.EdgesGeometry(track(new THREE.BoxGeometry(0.18, 0.18, 0.18)))), wireMat);
     inner.rotation.set(0.4, 0.5, 0.2);
     g.add(outer, inner);
   } else if (structureId === 'geographies') {
-    // Wireframe globe + meridian ring
     const sph = new THREE.Mesh(
-      track(new THREE.SphereGeometry(0.23, 14, 12)),
+      track(new THREE.SphereGeometry(0.21, 14, 12)),
       track(new THREE.MeshBasicMaterial({ color: accentColor, wireframe: true, transparent: true, opacity: 0.78 }))
     );
-    const eq = new THREE.Mesh(track(new THREE.TorusGeometry(0.26, 0.012, 8, 32)), baseMat);
+    const eq = new THREE.Mesh(track(new THREE.TorusGeometry(0.24, 0.012, 8, 32)), baseMat);
     eq.rotation.x = Math.PI / 2;
     g.add(sph, eq);
+  } else if (structureId === 'algebra-groups') {
+    // Cayley symmetry frame + dual orthogonal generator cycles
+    const cage = new THREE.LineSegments(track(new THREE.EdgesGeometry(track(new THREE.TetrahedronGeometry(0.27, 0)))), wireMat);
+    const genA = new THREE.Mesh(track(new THREE.TorusGeometry(0.21, 0.016, 8, 28)), baseMat);
+    const genB = new THREE.Mesh(
+      track(new THREE.TorusGeometry(0.21, 0.014, 8, 28)),
+      track(new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.45 }))
+    );
+    genB.rotation.y = Math.PI / 2;
+    g.add(cage, genA, genB);
+  } else if (structureId === 'topology-manifolds') {
+    // Glowing Trefoil (2,3) Torus Knot sculpture
+    const knot = new THREE.Mesh(track(new THREE.TorusKnotGeometry(0.155, 0.038, 48, 8, 2, 3)), baseMat);
+    g.add(knot);
+  } else if (structureId === 'analysis-fields') {
+    // Harmonic wave orbital rings + complex phase core
+    const core = new THREE.Mesh(track(new THREE.SphereGeometry(0.11, 14, 12)), baseMat);
+    const w1 = new THREE.Mesh(track(new THREE.TorusGeometry(0.23, 0.015, 8, 32)), baseMat);
+    w1.rotation.set(0.65, 0.4, 0);
+    const w2 = new THREE.Mesh(
+      track(new THREE.TorusGeometry(0.23, 0.015, 8, 32)),
+      track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.4 }))
+    );
+    w2.rotation.set(-0.65, 0.4, 0.6);
+    g.add(core, w1, w2);
+  } else if (structureId === 'automata-compute') {
+    // Miniature Bloch sphere + golden statevector + meridian ring
+    const bloch = new THREE.Mesh(
+      track(new THREE.SphereGeometry(0.2, 12, 10)),
+      track(new THREE.MeshBasicMaterial({ color: accentColor, wireframe: true, transparent: true, opacity: 0.55 }))
+    );
+    const eq = new THREE.Mesh(track(new THREE.TorusGeometry(0.21, 0.012, 8, 28)), baseMat);
+    eq.rotation.x = Math.PI / 2;
+    const arrow = new THREE.Mesh(
+      track(new THREE.ConeGeometry(0.055, 0.22, 8)),
+      track(new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.7 }))
+    );
+    arrow.position.set(0.05, 0.07, 0);
+    arrow.rotation.z = -0.55;
+    g.add(bloch, eq, arrow);
   } else {
-    g.add(new THREE.Mesh(track(new THREE.IcosahedronGeometry(0.22, 0)), baseMat));
+    g.add(new THREE.Mesh(track(new THREE.IcosahedronGeometry(0.2, 0)), baseMat));
   }
 
   return g;
 }
 
 /**
- * Builds the complete interactive 3D Structures Hub Constellation.
+ * Builds the complete interactive 15-hub 3D Structures Hub Constellation across 3 domain rings.
  */
 export function buildStructuresHubModel(plugins, { registry = null, scale = 1.0 } = {}) {
   const group = new THREE.Group();
-  group.scale.setScalar(scale);
+  group.scale.setScalar(scale * 0.92);
   const disposables = [];
   const portalHitTargets = [];
   const portalEntries = [];
+  const relationFilaments = [];
 
   const track = (r) => {
     if (r && typeof r.dispose === 'function') disposables.push(r);
@@ -194,14 +250,14 @@ export function buildStructuresHubModel(plugins, { registry = null, scale = 1.0 
   // Central crystalline hub nexus
   const coreGroup = new THREE.Group();
   const coreMesh = new THREE.Mesh(
-    track(new THREE.IcosahedronGeometry(0.42, 0)),
+    track(new THREE.IcosahedronGeometry(0.36, 0)),
     track(
-      new THREE.MeshPhysicalMaterial({
+      new THREE.MeshStandardMaterial({
         color: 0x0e1d36,
         emissive: 0x38bdf8,
-        emissiveIntensity: 0.36,
-        roughness: 0.18,
-        metalness: 0.3,
+        emissiveIntensity: 0.38,
+        roughness: 0.24,
+        metalness: 0.28,
         transparent: true,
         opacity: 0.72,
       })
@@ -215,135 +271,171 @@ export function buildStructuresHubModel(plugins, { registry = null, scale = 1.0 
   coreMesh.raycast = () => {};
   coreWire.raycast = () => {};
   coreGroup.add(coreMesh, coreWire);
-
-  const ringA = new THREE.Mesh(
-    track(new THREE.TorusGeometry(1.42, 0.008, 8, 72)),
-    track(new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.25 }))
-  );
-  ringA.rotation.x = Math.PI / 2.25;
-  ringA.raycast = () => {};
-  group.add(ringA);
-
-  const ringB = new THREE.Mesh(
-    track(new THREE.TorusGeometry(2.38, 0.008, 8, 96)),
-    track(new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.2 }))
-  );
-  ringB.rotation.x = Math.PI / 2.55;
-  ringB.raycast = () => {};
-  group.add(ringB);
   group.add(coreGroup);
 
-  // Arrange live structure portals across 2 balanced concentric 3D constellation rings
-  const innerCount = Math.min(5, plugins.length);
-  const outerCount = Math.max(0, plugins.length - innerCount);
+  // 3 Domain Ring Guides (Discrete / Numbers & Data / P8.6 Math & Compute)
+  const ringSpecs = [
+    { rx: 1.24, ry: 0.86, zBias: 0.44, tiltX: Math.PI / 2.2, color: 0x38bdf8, opacity: 0.24, speed: 0.08 },
+    { rx: 2.08, ry: 1.42, zBias: 0.0, tiltX: Math.PI / 2.45, color: 0x34d399, opacity: 0.2, speed: -0.055 },
+    { rx: 2.92, ry: 1.92, zBias: -0.38, tiltX: Math.PI / 2.65, color: 0xf59e0b, opacity: 0.2, speed: 0.04 },
+  ];
+  const guideRings = ringSpecs.map((rs) => {
+    const m = new THREE.Mesh(
+      track(new THREE.TorusGeometry(rs.rx, 0.008, 8, 64)),
+      track(new THREE.MeshBasicMaterial({ color: rs.color, transparent: true, opacity: rs.opacity }))
+    );
+    m.rotation.x = rs.tiltX;
+    m.position.z = rs.zBias * 0.4;
+    m.raycast = () => {};
+    group.add(m);
+    return { mesh: m, speed: rs.speed };
+  });
+
+  // Partition plugins cleanly into the 3 domain rings
+  const ringBuckets = [[], [], []];
+  for (const plugin of plugins) {
+    const rIdx = DOMAIN_RING_ASSIGNMENT[plugin.id] ?? 2;
+    ringBuckets[rIdx].push(plugin);
+  }
+
   const posById = new Map();
+  let globalIdx = 0;
 
-  plugins.forEach((plugin, idx) => {
-    const isInner = idx < innerCount;
-    const localIdx = isInner ? idx : idx - innerCount;
-    const count = isInner ? innerCount : Math.max(1, outerCount);
-    const radius = isInner ? 1.45 : 2.42;
-    const angle = (localIdx / count) * Math.PI * 2 + (isInner ? -Math.PI / 2 : -Math.PI / 2 + Math.PI / count);
-    const px = Math.cos(angle) * radius;
-    const py = Math.sin(angle) * (isInner ? 0.92 : 1.56);
-    const pz = Math.sin(angle * 2) * 0.34 + (isInner ? 0.32 : -0.22);
+  ringBuckets.forEach((bucket, rIdx) => {
+    const spec = ringSpecs[rIdx];
+    const count = Math.max(1, bucket.length);
+    const angleOffset = rIdx === 0 ? -Math.PI / 2 : rIdx === 1 ? -Math.PI / 2 + Math.PI / count : -Math.PI / 2 + Math.PI / (count * 1.5);
 
-    posById.set(plugin.id, new THREE.Vector3(px, py, pz));
+    bucket.forEach((plugin, localIdx) => {
+      const angle = (localIdx / count) * Math.PI * 2 + angleOffset;
+      const px = Math.cos(angle) * spec.rx;
+      const py = Math.sin(angle) * spec.ry;
+      const pz = Math.sin(angle * 2 + rIdx) * 0.28 + spec.zBias;
 
-    const portalNode = new THREE.Group();
-    portalNode.position.set(px, py, pz);
-    group.add(portalNode);
+      posById.set(plugin.id, new THREE.Vector3(px, py, pz));
 
-    const accentColor = new THREE.Color(plugin.accent || '#38bdf8');
+      const portalNode = new THREE.Group();
+      portalNode.position.set(px, py, pz);
+      group.add(portalNode);
 
-    // Outer luminous portal ring frame
-    const frameMat = track(
-      new THREE.MeshBasicMaterial({
-        color: accentColor,
-        transparent: true,
-        opacity: 0.72,
-      })
-    );
-    const frameRing = new THREE.Mesh(track(new THREE.TorusGeometry(0.36, 0.016, 10, 40)), frameMat);
-    frameRing.raycast = () => {};
-    portalNode.add(frameRing);
+      const accentColor = new THREE.Color(plugin.accent || '#38bdf8');
 
-    // Subtle dark portal backing disc
-    const backDisc = new THREE.Mesh(
-      track(new THREE.CircleGeometry(0.35, 32)),
-      track(new THREE.MeshBasicMaterial({ color: 0x050b18, transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false }))
-    );
-    backDisc.position.z = -0.04;
-    backDisc.raycast = () => {};
-    portalNode.add(backDisc);
+      // Outer luminous portal ring frame
+      const frameMat = track(
+        new THREE.MeshBasicMaterial({
+          color: accentColor,
+          transparent: true,
+          opacity: 0.72,
+        })
+      );
+      const frameRing = new THREE.Mesh(track(new THREE.TorusGeometry(0.32, 0.015, 10, 36)), frameMat);
+      frameRing.raycast = () => {};
+      portalNode.add(frameRing);
 
-    // Miniature 3D icon emblem inside portal
-    const emblem = buildPortalEmblem(plugin.id, accentColor, track);
-    portalNode.add(emblem);
+      // Subtle dark portal backing disc
+      const backDisc = new THREE.Mesh(
+        track(new THREE.CircleGeometry(0.31, 28)),
+        track(new THREE.MeshBasicMaterial({ color: 0x050b18, transparent: true, opacity: 0.54, side: THREE.DoubleSide, depthWrite: false }))
+      );
+      backDisc.position.z = -0.04;
+      backDisc.raycast = () => {};
+      portalNode.add(backDisc);
 
-    // Floating crisp 3D portal name
-    const labelSprite = makeHubLabelSprite(plugin.shortName || plugin.name, {
-      color: '#e2e8f0',
-      border: plugin.accent || '#38bdf8',
-      scale: 0.175,
-      track,
-    });
-    if (labelSprite) {
-      labelSprite.position.set(0, -0.5, 0.06);
-      portalNode.add(labelSprite);
-    }
+      // Miniature 3D icon emblem inside portal
+      const emblem = buildPortalEmblem(plugin.id, accentColor, track);
+      emblem.scale.setScalar(0.92);
+      portalNode.add(emblem);
 
-    // Invisible generous hit sphere for smooth hover + clicking
-    const hitSphere = new THREE.Mesh(
-      track(new THREE.SphereGeometry(0.46, 12, 12)),
-      track(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }))
-    );
-    hitSphere.userData = { isHubPortal: true, structureId: plugin.id };
-    portalNode.add(hitSphere);
-    portalHitTargets.push(hitSphere);
+      // Floating crisp sub-bloom 3D portal name
+      const labelSprite = makeHubLabelSprite(plugin.shortName || plugin.name, {
+        color: '#dce6f2',
+        border: plugin.accent || '#38bdf8',
+        scale: 0.155,
+        track,
+      });
+      if (labelSprite) {
+        labelSprite.position.set(0, -0.44, 0.06);
+        portalNode.add(labelSprite);
+      }
 
-    // Radial spoke from central nexus to portal
-    const spoke = new THREE.Line(
-      track(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(px, py, pz)])),
-      track(new THREE.LineBasicMaterial({ color: accentColor, transparent: true, opacity: 0.22 }))
-    );
-    spoke.raycast = () => {};
-    group.add(spoke);
+      // Invisible generous hit sphere for smooth hover + clicking
+      const hitSphere = new THREE.Mesh(
+        track(new THREE.SphereGeometry(0.42, 12, 12)),
+        track(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }))
+      );
+      hitSphere.userData = { isHubPortal: true, structureId: plugin.id };
+      portalNode.add(hitSphere);
+      portalHitTargets.push(hitSphere);
 
-    portalEntries.push({
-      id: plugin.id,
-      node: portalNode,
-      emblem,
-      frameRing,
-      frameMat,
-      basePos: new THREE.Vector3(px, py, pz),
-      hoverBlend: 0,
-      phase: idx * 0.65,
+      // Radial spoke from central nexus to inner-ring hubs (subtle)
+      const spoke = new THREE.Line(
+        track(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(px, py, pz)])),
+        track(new THREE.LineBasicMaterial({ color: accentColor, transparent: true, opacity: rIdx === 0 ? 0.18 : 0.09 }))
+      );
+      spoke.raycast = () => {};
+      group.add(spoke);
+
+      portalEntries.push({
+        id: plugin.id,
+        node: portalNode,
+        emblem,
+        frameRing,
+        frameMat,
+        basePos: new THREE.Vector3(px, py, pz),
+        hoverBlend: 0,
+        phase: globalIdx * 0.55,
+      });
+      globalIdx += 1;
     });
   });
 
-  // Glowing cross-structure converter filaments between directly convertible hubs!
-  if (registry) {
-    const drawnPairs = new Set();
+  // Color-coded Typed Relation Filaments across all 15 hubs (from STRUCTURE_RELATIONS + direct converters)
+  const drawnPairs = new Set();
+  for (const rel of STRUCTURE_RELATIONS) {
+    const a = posById.get(rel.from);
+    const b = posById.get(rel.to);
+    if (!a || !b) continue;
+    const pairKey = rel.from < rel.to ? `${rel.from}::${rel.to}` : `${rel.to}::${rel.from}`;
+    if (drawnPairs.has(pairKey)) continue;
+    drawnPairs.add(pairKey);
+
+    const kindMeta = RELATION_KINDS[rel.kind] || RELATION_KINDS.functor;
+    const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+    mid.z += 0.34;
+    const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+    const lineMat = track(
+      new THREE.LineBasicMaterial({
+        color: kindMeta.hex,
+        transparent: true,
+        opacity: 0.24,
+      })
+    );
+    const arcLine = new THREE.Line(track(new THREE.BufferGeometry().setFromPoints(curve.getPoints(18))), lineMat);
+    arcLine.raycast = () => {};
+    group.add(arcLine);
+    relationFilaments.push({ from: rel.from, to: rel.to, mat: lineMat, baseOpacity: 0.24 });
+  }
+
+  // Also draw any extra direct converter edges registered dynamically on `registry`
+  if (registry?.listConversionTargets) {
     for (const p of plugins) {
-      const targets = registry.listConversionsFrom ? registry.listConversionsFrom(p.id) : [];
+      const targets = registry.listConversionTargets(p.id);
       for (const conv of targets) {
         if (conv.mode !== 'direct') continue;
-        const pairKey = p.id < conv.to ? `${p.id}::${conv.to}` : `${conv.to}::${p.id}`;
+        const pairKey = p.id < conv.targetId ? `${p.id}::${conv.targetId}` : `${conv.targetId}::${p.id}`;
         if (drawnPairs.has(pairKey)) continue;
         const a = posById.get(p.id);
-        const b = posById.get(conv.to);
+        const b = posById.get(conv.targetId);
         if (!a || !b) continue;
         drawnPairs.add(pairKey);
         const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
         mid.z += 0.28;
         const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
-        const arcLine = new THREE.Line(
-          track(new THREE.BufferGeometry().setFromPoints(curve.getPoints(18))),
-          track(new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28 }))
-        );
+        const lineMat = track(new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22 }));
+        const arcLine = new THREE.Line(track(new THREE.BufferGeometry().setFromPoints(curve.getPoints(16))), lineMat);
         arcLine.raycast = () => {};
         group.add(arcLine);
+        relationFilaments.push({ from: p.id, to: conv.targetId, mat: lineMat, baseOpacity: 0.22 });
       }
     }
   }
@@ -355,8 +447,9 @@ export function buildStructuresHubModel(plugins, { registry = null, scale = 1.0 
       if (!reducedMotion) {
         coreGroup.rotation.y = elapsedTime * 0.35;
         coreGroup.rotation.x = Math.sin(elapsedTime * 0.4) * 0.2;
-        ringA.rotation.z = elapsedTime * 0.08;
-        ringB.rotation.z = -elapsedTime * 0.05;
+        for (const gr of guideRings) {
+          gr.mesh.rotation.z = elapsedTime * gr.speed;
+        }
       }
       for (const p of portalEntries) {
         const isHov = hoveredId === p.id;
@@ -367,8 +460,14 @@ export function buildStructuresHubModel(plugins, { registry = null, scale = 1.0 
         if (!reducedMotion) {
           p.emblem.rotation.y = elapsedTime * (0.65 + p.hoverBlend * 1.4) + p.phase;
           p.emblem.rotation.x = Math.sin(elapsedTime * 0.5 + p.phase) * 0.22;
-          p.node.position.y = p.basePos.y + Math.sin(elapsedTime * 1.1 + p.phase) * 0.045;
+          p.node.position.y = p.basePos.y + Math.sin(elapsedTime * 1.1 + p.phase) * 0.04;
         }
+      }
+      // Brighten typed relation filaments attached to the hovered portal!
+      for (const f of relationFilaments) {
+        const linked = hoveredId && (f.from === hoveredId || f.to === hoveredId);
+        const targetOp = linked ? 0.92 : hoveredId ? 0.1 : f.baseOpacity;
+        f.mat.opacity += (targetOp - f.mat.opacity) * Math.min(1, dt * 10);
       }
     },
     dispose() {

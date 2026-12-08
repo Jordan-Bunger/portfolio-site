@@ -58,7 +58,7 @@ def test_active_sessions_per_scene_and_navigation_updates():
     agg.ingest(_record(s1, "Home", "Visitors", clock.current, partition=0, offset=1))
 
     snap = agg.snapshot()
-    assert snap["active_by_scene"] == {"Home": 1, "About": 0, "Contact": 0, "Visitors": 1}
+    assert snap["active_by_scene"] == {"Home": 1, "About": 0, "Contact": 0, "Visitors": 1, "Demo": 0}
     assert snap["total_active_sessions"] == 2
     assert snap["partition_offsets"] == {"0": 2, "1": 5, "2": 0}
     assert snap["events_per_sec"] == round(3 / 60.0, 2)
@@ -87,7 +87,7 @@ def test_rolling_60s_window_expires_stale_sessions_and_events():
     clock.advance(35)
     snap_after = agg.snapshot()
     assert snap_after["total_active_sessions"] == 1
-    assert snap_after["active_by_scene"] == {"Home": 0, "About": 0, "Contact": 1, "Visitors": 0}
+    assert snap_after["active_by_scene"] == {"Home": 0, "About": 0, "Contact": 1, "Visitors": 0, "Demo": 0}
     assert snap_after["events_per_sec"] == round(1 / 60.0, 2)
     # Partition offsets remain monotonically preserved even after window expiration
     assert snap_after["partition_offsets"] == {"0": 11, "1": 0, "2": 4}
@@ -120,3 +120,18 @@ def test_recent_transitions_respects_max_cap():
     snap = agg.snapshot()
     assert len(snap["recent_transitions"]) == 3
     assert [t["offset"] for t in snap["recent_transitions"]] == [2, 3, 4]
+
+
+def test_demo_gameplay_events_track_active_demo_session_and_throughput():
+    start = datetime(2026, 11, 22, 19, 0, 0, tzinfo=timezone.utc)
+    clock = FakeClock(start)
+    agg = RollingWindowAggregator(window_seconds=60, now_fn=clock)
+
+    s1 = uuid4()
+    agg.ingest(_record(s1, None, "Demo", start, partition=2, offset=0, event_type="demo_start"))
+    agg.ingest(_record(s1, "Demo", "Demo", start + timedelta(seconds=4), partition=2, offset=1, event_type="demo_boss_engage"))
+
+    snap = agg.snapshot()
+    assert snap["active_by_scene"]["Demo"] == 1
+    assert snap["total_active_sessions"] == 1
+    assert snap["events_per_sec"] == round(2 / 60.0, 2)

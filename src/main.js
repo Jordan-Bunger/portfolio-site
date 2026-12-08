@@ -261,6 +261,38 @@ siteAtlasScene.onCameraFocus = (pos, look, dur) =>
   sceneManager.spacetime.focusCamera(pos, look, dur);
 bindSnapshotSync(siteAtlasScene);
 
+// Unlisted playable vertical slice launcher (/demo) — dynamically code-split into its own chunk
+let unlistedDemoInstance = null;
+async function launchUnlistedDemo() {
+  if (!unlistedDemoInstance) {
+    const mod = await import('./game/underfluid/index.js');
+    const factory = mod.createUnderfluidDemoScene;
+    if (typeof factory !== 'function') return;
+    unlistedDemoInstance = factory({
+      width: window.innerWidth,
+      height: window.innerHeight,
+      onExitToGames: () => {
+        sceneManager.setGraphicsQuality('balanced');
+        sceneManager.setBloomStrength(0.65);
+        if (window.history?.replaceState) {
+          window.history.replaceState(null, '', '/');
+        }
+        sceneManager.navigateTo(homeScene);
+      },
+      onSetBloomStrength: (strength) => sceneManager.setBloomStrength(strength),
+      onSetGraphicsQuality: (quality) => sceneManager.setGraphicsQuality(quality),
+    });
+    unlistedDemoInstance.parentScene = homeScene;
+    unlistedDemoInstance.isUnlistedScene = true;
+    unlistedDemoInstance.unlistedTitle = 'SILICATE // UNDERFLUID — Playable Vertical Slice';
+  }
+  if (window.history?.replaceState) {
+    window.history.replaceState(null, '', '/demo');
+  }
+  sceneManager.setScene(unlistedDemoInstance, undefined, undefined, { recordHistory: false });
+  sceneManager.onWindowResize();
+}
+
 // Dev-only isolated prototype launcher (100% tree-shaken to 0 bytes in production builds)
 let privateProtoInstance = null;
 async function launchPrivatePrototype() {
@@ -272,6 +304,7 @@ async function launchPrivatePrototype() {
       width: window.innerWidth,
       height: window.innerHeight,
       onExitToGames: () => sceneManager.navigateTo(gamesScene),
+      onSetBloomStrength: (strength) => sceneManager.setBloomStrength(strength),
     });
     privateProtoInstance.parentScene = gamesScene;
     privateProtoInstance.isPrivateDevScene = true;
@@ -296,7 +329,12 @@ navigatorTools.bind({ sceneManager, sceneRegistry, tourAgent });
 // 3. Start clickstream service and enter initial scene (honoring clean pathnames & canonical deep-links!)
 visitorStream.start();
 const initialPath = normalizePathname(window.location.pathname).toLowerCase();
-if (PRIVATE_PROTOTYPE_ENABLED && PRIVATE_PROTOTYPE_ROUTE && initialPath === PRIVATE_PROTOTYPE_ROUTE) {
+if (initialPath === '/demo' || initialPath.startsWith('/demo/')) {
+  // Inject noindex synchronously before async chunk settles so crawlers never index /demo
+  sceneManager._syncUnlistedDocumentMeta(true, 'SILICATE // UNDERFLUID — Playable Vertical Slice');
+  sceneManager.setScene(homeScene, undefined, undefined, { recordHistory: false });
+  launchUnlistedDemo();
+} else if (PRIVATE_PROTOTYPE_ENABLED && PRIVATE_PROTOTYPE_ROUTE && initialPath === PRIVATE_PROTOTYPE_ROUTE) {
   sceneManager.setScene(gamesScene);
   launchPrivatePrototype();
 } else {

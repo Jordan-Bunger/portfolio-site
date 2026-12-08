@@ -32,6 +32,15 @@ import { getFirestoreDb } from './firebaseClient.js';
 export const TOPIC_NAME = 'portfolio-clickstream';
 export const PARTITION_COUNT = 3;
 export const SCENES = ['Home', 'About', 'Contact', 'Visitors'];
+export const DEMO_EVENT_TYPES = Object.freeze([
+  'demo_start',
+  'demo_biome_change',
+  'demo_boss_engage',
+  'demo_boss_defeat',
+  'demo_player_death',
+  'demo_codex_unlock',
+  'demo_ai_spectate',
+]);
 
 const CHILD_SCENES = ['About', 'Contact', 'Visitors'];
 const SESSION_STORAGE_KEY = 'portfolio_visitor_session_id';
@@ -162,6 +171,8 @@ export class VisitorStreamService {
     this._recentLiveEvents = [];
     this._replayQueue = [];
     this._replayTimerId = null;
+    this._demoTelemetryLog = [];
+    this._lastDemoEventMs = 0;
 
     if (!this.isLiveMode) {
       this._seedSyntheticSessions();
@@ -696,6 +707,75 @@ export class VisitorStreamService {
     while (this.recentEventTimestamps.length > 0 && this.recentEventTimestamps[0] < cutoff) {
       this.recentEventTimestamps.shift();
     }
+  }
+
+  /**
+   * Emits a zero-PII gameplay telemetry event from the unlisted /demo vertical slice
+   * into the existing Cloud Run Producer -> Confluent Kafka -> Firestore & BigQuery pipeline.
+   * Throttled client-side to stay well beneath the 30/minute per-IP producer rate limit.
+   */
+  recordDemoEvent(eventType, { fromScene = 'Demo', force = false } = {}) {
+    if (!DEMO_EVENT_TYPES.includes(eventType)) return null;
+    const now = Date.now();
+    if (!force && now - this._lastDemoEventMs < 1600) {
+      return null;
+    }
+    this._lastDemoEventMs = now;
+
+    const normalizedFrom = fromScene === 'Demo' || SCENES.includes(fromScene) ? fromScene : null;
+    const timeLabel = new Date(now).toLocaleTimeString(undefined, {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+
+    const entry = {
+      event_type: eventType,
+      to_scene: 'Demo',
+      partition: this.localPartition,
+      timestamp: now,
+      timeLabel,
+      status: this.isLiveMode ? 'sending…' : 'local mock',
+    };
+    this._demoTelemetryLog.unshift(entry);
+    if (this._demoTelemetryLog.length > 10) {
+      this._demoTelemetryLog.length = 10;
+    }
+
+    if (this.isLiveMode && this.producerApiUrl && typeof fetch === 'function') {
+      const payload = {
+        session_id: this.localSessionId,
+        from_scene: normalizedFrom,
+        to_scene: 'Demo',
+        event_type: eventType,
+        timestamp: new Date(now).toISOString(),
+        is_synthetic: false,
+      };
+      fetch(`${this.producerApiUrl}/events`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        keepalive: true,
+      })
+        .then((res) => {
+          entry.status = res.ok ? `kafka ${res.status}` : `http ${res.status}`;
+        })
+        .catch(() => {
+          entry.status = 'offline fallback';
+        });
+    }
+
+    return entry;
+  }
+
+  getDemoTelemetrySnapshot() {
+    return {
+      mode: this.isLiveMode && Boolean(this.producerApiUrl) ? 'live' : 'mock',
+      topic: this.topic,
+      partition: this.localPartition,
+      sessionId: this.localSessionId,
+      events: this._demoTelemetryLog.map((e) => ({ ...e })),
+    };
   }
 
   /**

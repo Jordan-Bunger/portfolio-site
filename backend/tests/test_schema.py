@@ -119,3 +119,30 @@ def test_extra_pii_fields_are_forbidden():
                 "email": "user@example.com",
             }
         )
+
+
+@pytest.mark.parametrize(
+    "event_type",
+    [
+        "demo_start",
+        "demo_biome_change",
+        "demo_boss_engage",
+        "demo_boss_defeat",
+        "demo_player_death",
+        "demo_codex_unlock",
+        "demo_ai_spectate",
+    ],
+)
+def test_demo_gameplay_telemetry_events_serialize_for_bigquery(event_type: str):
+    sid = uuid4()
+    event = ClickstreamEvent(
+        session_id=sid,
+        from_scene="Demo",
+        to_scene="Demo",
+        event_type=event_type,
+        is_synthetic=False,
+    )
+    row = event.to_bigquery_row(partition=1, offset=42)
+    assert row["to_scene"] == "Demo"
+    assert row["event_type"] == event_type
+    assert row["event_id"] == "1-42"

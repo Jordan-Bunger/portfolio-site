@@ -12,9 +12,19 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
 
-ALLOWED_SCENES: tuple[str, ...] = ("Home", "About", "Contact", "Visitors")
-SceneName = Literal["Home", "About", "Contact", "Visitors"]
-EventType = Literal["scene_enter", "mesh_hover"]
+ALLOWED_SCENES: tuple[str, ...] = ("Home", "About", "Contact", "Visitors", "Demo")
+SceneName = Literal["Home", "About", "Contact", "Visitors", "Demo"]
+EventType = Literal[
+    "scene_enter",
+    "mesh_hover",
+    "demo_start",
+    "demo_biome_change",
+    "demo_boss_engage",
+    "demo_boss_defeat",
+    "demo_player_death",
+    "demo_codex_unlock",
+    "demo_ai_spectate",
+]
 
 
 def _utc_now() -> datetime:

@@ -994,8 +994,9 @@ export class SceneManager {
     }
 
     // Keep browser URL canonically synchronized 1:1 with the active scene & state
-    const isPrivateDev = Boolean(sceneInstance?.isPrivateDevScene);
-    syncBrowserUrl(toSceneName, currentSnap, { preservePath: isPrivateDev });
+    const isUnlisted = Boolean(sceneInstance?.isUnlistedScene || sceneInstance?.isPrivateDevScene);
+    syncBrowserUrl(toSceneName, currentSnap, { preservePath: isUnlisted });
+    this._syncUnlistedDocumentMeta(isUnlisted, sceneInstance?.unlistedTitle);
 
     // Optional clean full-screen gameplay chrome toggle for interactive game scenes
     const hideChrome = Boolean(sceneInstance?.hidePortfolioChrome);
@@ -1011,8 +1012,8 @@ export class SceneManager {
       this.spatialPrompts.labelsLayer.hidden = hideChrome;
     }
 
-    // Emit local user navigation into the clickstream (contract untouched; skip private dev scenes)
-    if (!isPrivateDev) {
+    // Emit local user navigation into the clickstream (unlisted gameplay scenes emit dedicated Demo telemetry)
+    if (!isUnlisted) {
       visitorStream.recordLocalEvent(fromSceneName, toSceneName);
     }
 
@@ -1030,7 +1031,7 @@ export class SceneManager {
       if (isAtlas) this.atlasBtn.setAttribute('aria-current', 'page');
       else this.atlasBtn.removeAttribute('aria-current');
     }
-    if (!isPrivateDev) {
+    if (!isUnlisted) {
       achievements.recordSceneVisit(toSceneName);
       this.refreshSpatialPrompts();
       this.breadcrumbHUD?.setScene(toSceneName, currentSnap);
@@ -1046,6 +1047,54 @@ export class SceneManager {
         speechNarrator.announceScene(toSceneName, announcedTitle, announcedSub);
       }
     }
+  }
+
+  _syncUnlistedDocumentMeta(isUnlisted, customTitle = null) {
+    if (typeof document === 'undefined') return;
+    if (!this._defaultDocumentTitle) {
+      this._defaultDocumentTitle = document.title;
+    }
+    let robotsMeta = document.querySelector('meta[name="robots"][data-unlisted-robots="true"]');
+    if (isUnlisted) {
+      if (!robotsMeta) {
+        robotsMeta = document.createElement('meta');
+        robotsMeta.setAttribute('name', 'robots');
+        robotsMeta.setAttribute('data-unlisted-robots', 'true');
+        document.head.appendChild(robotsMeta);
+      }
+      robotsMeta.setAttribute('content', 'noindex, nofollow');
+      document.title = customTitle || 'SILICATE // UNDERFLUID — Playable Vertical Slice';
+    } else {
+      if (robotsMeta) robotsMeta.remove();
+      if (this._defaultDocumentTitle) {
+        document.title = this._defaultDocumentTitle;
+      }
+    }
+  }
+
+  setBloomStrength(strength) {
+    if (!this.bloomPass) return;
+    const clamped = Math.max(0, Math.min(2.2, Number(strength)));
+    if (Number.isFinite(clamped)) {
+      this.bloomPass.strength = clamped;
+    }
+  }
+
+  setGraphicsQuality(preset = 'balanced') {
+    const mode = preset === 'performance' || preset === 'ultra' ? preset : 'balanced';
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const targetPr =
+      mode === 'performance' ? 1.0 : mode === 'ultra' ? Math.min(dpr, 2.0) : Math.min(dpr, 1.5);
+    this.renderer.setPixelRatio(targetPr);
+    this.composer.setPixelRatio?.(targetPr);
+    this.renderer.toneMapping =
+      mode === 'performance' ? THREE.LinearToneMapping : THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = mode === 'ultra' ? 1.18 : mode === 'balanced' ? 1.1 : 1.0;
+    if (this.bloomPass) {
+      this.bloomPass.radius = mode === 'ultra' ? 0.68 : mode === 'balanced' ? 0.48 : 0.25;
+      this.bloomPass.threshold = mode === 'ultra' ? 0.22 : mode === 'balanced' ? 0.3 : 0.45;
+    }
+    this.onWindowResize();
   }
 
   onWindowResize() {

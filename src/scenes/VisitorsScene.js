@@ -158,6 +158,7 @@ export class VisitorsScene {
     this.archPulseParticles = [];
     this._archHoveredStage = null;
     this._archSelectedStage = null;
+    this._pendingArchOpen = null;
 
     this._sharedAssets = {
       cyanHeadGeo: new THREE.SphereGeometry(0.075, 12, 12),
@@ -461,6 +462,7 @@ export class VisitorsScene {
   restoreHistorySnapshot(snap) {
     if (!snap) return;
     if (typeof snap.archOpen === 'boolean') {
+      this._pendingArchOpen = snap.archOpen;
       this.hud?.setArchitectureOpen(snap.archOpen);
     }
   }
@@ -472,6 +474,24 @@ export class VisitorsScene {
     );
     gsap.killTweensOf(this.constellationGroup.scale);
     gsap.killTweensOf(this.archGroup.scale);
+
+    // Avoid starting premature GSAP tweens before onEnter() when hydrated via deep-link
+    if (!this.isSceneActive) {
+      if (open) {
+        this.archGroup.visible = true;
+        this.archGroup.scale.setScalar(1);
+        this.constellationGroup.visible = false;
+        this.constellationGroup.scale.setScalar(0.01);
+      } else {
+        this._archHoveredStage = null;
+        this._archSelectedStage = null;
+        this.constellationGroup.visible = true;
+        this.constellationGroup.scale.setScalar(1);
+        this.archGroup.visible = false;
+        this.archGroup.scale.setScalar(0.01);
+      }
+      return;
+    }
 
     if (open) {
       achievements.recordVisitors3DArchitecture();
@@ -822,13 +842,34 @@ export class VisitorsScene {
     this.viewportWidth = window.innerWidth;
     this.viewportHeight = window.innerHeight;
     this.camera.position.set(0, 0, this.defaultCameraZ);
-    this.constellationGroup.visible = true;
-    this.constellationGroup.scale.setScalar(1);
-    this.archGroup.visible = false;
-    this.archGroup.scale.setScalar(0.01);
+
+    const shouldOpenArch =
+      this._pendingArchOpen !== null
+        ? this._pendingArchOpen
+        : Boolean(this.hud?.isArchitectureOpen?.());
+    this._pendingArchOpen = null;
 
     this._syncSubscription();
     this.hud.show();
+    if (this.hud?.isArchitectureOpen?.() !== shouldOpenArch) {
+      this.hud?.setArchitectureOpen(shouldOpenArch);
+    }
+
+    gsap.killTweensOf(this.constellationGroup.scale);
+    gsap.killTweensOf(this.archGroup.scale);
+    if (shouldOpenArch) {
+      achievements.recordVisitors3DArchitecture();
+      this.constellationGroup.visible = false;
+      this.constellationGroup.scale.setScalar(0.01);
+      this.archGroup.visible = true;
+      this.archGroup.scale.setScalar(1);
+    } else {
+      this.constellationGroup.visible = true;
+      this.constellationGroup.scale.setScalar(1);
+      this.archGroup.visible = false;
+      this.archGroup.scale.setScalar(0.01);
+    }
+
     this.updateResponsiveFraming(false);
   }
 

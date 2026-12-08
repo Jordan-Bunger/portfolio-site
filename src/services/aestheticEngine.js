@@ -293,6 +293,7 @@ export class AestheticEngine {
     this.spacetime = spacetime;
 
     this.currentId = readSavedAesthetic();
+    this.suspended = false;
     this.listeners = new Set();
     this.registeredScenes = new Set();
 
@@ -332,8 +333,30 @@ export class AestheticEngine {
 
   registerScene(sceneInstance) {
     if (!sceneInstance?.scene) return;
+    if (sceneInstance.isolatePortfolioAesthetic || sceneInstance.hidePortfolioChrome) return;
     this.registeredScenes.add(sceneInstance);
     this.applyToScene(sceneInstance.scene);
+  }
+
+  setSuspended(suspended) {
+    const next = Boolean(suspended);
+    if (next === this.suspended) return;
+    this.suspended = next;
+    if (typeof document !== 'undefined' && document.documentElement) {
+      if (this.suspended) {
+        document.documentElement.dataset.aestheticIsolated = 'true';
+      } else {
+        delete document.documentElement.dataset.aestheticIsolated;
+      }
+    }
+    if (this.suspended) {
+      if (this.canvas) {
+        this.canvas.style.filter = 'none';
+      }
+    } else {
+      this._applyDocumentTheme();
+      this._applyBloomPreset();
+    }
   }
 
   setAesthetic(id) {
@@ -358,13 +381,16 @@ export class AestheticEngine {
 
   _applyDocumentTheme() {
     const preset = this.getCurrent();
-    document.documentElement.dataset.aesthetic = preset.id;
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.dataset.aesthetic = preset.id;
+    }
     if (this.canvas) {
-      this.canvas.style.filter = preset.canvasFilter || 'none';
+      this.canvas.style.filter = this.suspended ? 'none' : (preset.canvasFilter || 'none');
     }
   }
 
   _applyBloomPreset() {
+    if (this.suspended) return;
     const preset = this.getCurrent();
     if (this.bloomPass && preset.bloom) {
       this.bloomPass.strength = preset.bloom.strength;

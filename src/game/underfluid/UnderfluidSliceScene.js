@@ -106,6 +106,7 @@ export class UnderfluidSliceScene {
     this.sceneName = 'Demo';
     this.ownsInput = true;
     this.hidePortfolioChrome = true;
+    this.isolatePortfolioAesthetic = true;
     this.isUnlistedScene = true;
     this.onExitToGames = typeof onExitToGames === 'function' ? onExitToGames : null;
     this.onSetBloomStrength = typeof onSetBloomStrength === 'function' ? onSetBloomStrength : null;
@@ -1984,6 +1985,7 @@ export class UnderfluidSliceScene {
   onEnter() {
     this._isActive = true;
     this.paused = false;
+    this._applyGameOptions();
     this.input.attach(document.querySelector('canvas.webgl'));
     this.player.resetTrails(this.physics.position);
     this._showTitleScreen();

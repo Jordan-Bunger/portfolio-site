@@ -27,6 +27,7 @@ import {
   compileNaturalLanguagePrompt,
 } from '../math/nlNavigator.js';
 import {
+  normalizeCanonicalRouteInput,
   parseWordToMatrix,
   resolveInitialDeepLink,
 } from './deepLinkRouter.js';
@@ -373,15 +374,13 @@ export class NavigatorToolRuntime {
     const sm = this.sceneManager;
 
     if (name === 'navigate') {
-      const q = String(args.canonicalQuery || '');
-      const target = q
-        ? resolveInitialDeepLink(q.startsWith('?') ? q : `?${q}`, reg)
-        : reg.Home;
+      const normalized = normalizeCanonicalRouteInput(args.canonicalQuery);
+      const target = normalized ? resolveInitialDeepLink(normalized, reg) : reg.Home;
       if (target && sm) {
         sm.navigateTo(target);
         return { ok: true, sceneName: target.sceneName, summary: `Navigated to ${target.sceneName}` };
       }
-      return { ok: false, summary: `Could not resolve route '${q}'` };
+      return { ok: false, summary: `Could not resolve route '${String(args.canonicalQuery || '')}'` };
     }
 
     if (name === 'run_boolean_sieve') {

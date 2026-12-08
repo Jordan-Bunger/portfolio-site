@@ -287,6 +287,26 @@ export function buildCanonicalUrl(sceneName, snap = null) {
 }
 
 /**
+ * Normalizes any route input (clean pathname, pathname+query, query string, bare query,
+ * bare scene slug, or full URL) into a form parseCanonicalQueryString() resolves cleanly.
+ */
+export function normalizeCanonicalRouteInput(rawInput = '') {
+  let s = String(rawInput || '').trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) {
+    try {
+      const u = new URL(s);
+      s = `${u.pathname || '/'}${u.search || ''}`;
+    } catch {
+      // Keep raw input if URL parsing fails
+    }
+  }
+  if (s.startsWith('/') || s.startsWith('?')) return s;
+  if (s.includes('=')) return `?${s}`;
+  return `?scene=${encodeURIComponent(s)}`;
+}
+
+/**
  * Parses an incoming clean pathname and/or query string into a canonical route descriptor.
  * Accepts either:
  *   - `parseCanonicalQueryString('/games/puzzles?tier=tier-binary')`
@@ -294,8 +314,15 @@ export function buildCanonicalUrl(sceneName, snap = null) {
  *   - `parseCanonicalQueryString('?tier=tier-binary', '/games/puzzles')`
  */
 export function parseCanonicalQueryString(inputStr, pathnameOverride = '') {
-  let rawPath = pathnameOverride || '';
+  let rawPath = String(pathnameOverride || '').trim();
   let rawSearch = String(inputStr || '').trim();
+
+  // If pathnameOverride itself carries a query string (e.g. '/structures?type=data-cubes'), split it
+  if (rawPath.includes('?')) {
+    const pqIdx = rawPath.indexOf('?');
+    if (!rawSearch) rawSearch = rawPath.slice(pqIdx);
+    rawPath = rawPath.slice(0, pqIdx);
+  }
 
   // Support passing a full relative URL like `/games/puzzles?tier=tier-binary` in a single arg
   if (rawSearch.startsWith('/')) {

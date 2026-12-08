@@ -708,13 +708,13 @@
       // --- REPEATING RELEASE & MAINTENANCE TASKS ---
       {
         id: 'repeating-release-checklist',
-        title: 'Repeating Release Tasks: Preview, Achievements & Scene Dependencies',
+        title: 'Repeating Release Tasks: Preview, Achievements, Atlas Sync & Scene Dependencies',
         phase: 'repeating',
         phaseLabel: 'Repeating · Every Update',
         kind: 'docs',
         cadence: 'Every meaningful update',
-        desc: 'Recurring release checklist: refresh public/preview.png Home screenshot on visual updates, audit & evolve Achievements Codex when scenes/features ship, and verify cross-scene dependencies (SceneManager, HomeCube, NAV_HYPEREDGES, ambientHarmony, 8 aesthetics, and Living Docs).',
-        tags: ['preview.png', 'Achievements', 'Dependency Matrix', 'Release Hygiene'],
+        desc: 'Recurring release checklist: refresh public/preview.png Home screenshot on visual updates, audit & evolve Achievements Codex + 3D Hall targets, keep 3D Site Atlas, Agent metadata, A11y portals & Next Trails in sync (automated via P10.6 test guard), and verify cross-scene dependencies across all 8 aesthetics and Living Docs.',
+        tags: ['preview.png', 'Achievements', 'Atlas Sync Guard', 'Dependency Matrix'],
         links: [
           { label: 'Checklist in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#repeating-release--maintenance-tasks`, external: true },
         ],
@@ -723,13 +723,13 @@
       // --- P4: 3D GAMES HUB & PUZZLE CONSTELLATION ---
       {
         id: 'p4-games-hub',
-        title: 'P4.1–P4.3: 3D Games Hub (/games) & 12-Stage Puzzle Constellation (/games/puzzles)',
+        title: 'P4.1–P4.4: 3D Games Hub (/games), 12-Stage Puzzle Constellation & Silicate / Underfluid Unveiling',
         phase: 'p4',
-        phaseLabel: 'P4 · Built Locally (P4.4 Private)',
+        phaseLabel: 'P4 · Hub Shipped (P4.4 → P11.2)',
         kind: 'scene',
-        cadence: 'P4.1–P4.3 done · P4.4 private track',
-        desc: 'Clean SPA path routing (/games, /games/puzzles), live emerald Games crystal portal inside HomeCube PROJECTS + recursive Droste mirror, 3D GamesScene with continuous self-solving hypergraph preview portal & sealed Prototype 02 slot, and 12-stage 4-tier 3D PuzzleHubScene backed by shared localStorage persistence.',
-        tags: ['/games', '/games/puzzles', '3D Puzzle Constellation', 'GamesScene'],
+        cadence: 'P4.1–P4.3 done · P4.4 unveiling planned',
+        desc: 'Clean SPA path routing (/games, /games/puzzles), live emerald Games portal inside HomeCube PROJECTS + recursive Droste mirror, 3D GamesScene with self-solving hypergraph preview, 12-stage 4-tier 3D PuzzleHubScene, and planned public unveiling of Silicate / Underfluid at /games/silicate-underfluid (with /demo redirect, P9.0.3 isolation & P11.2 Level 0 tutorial).',
+        tags: ['/games', '/games/puzzles', '/games/silicate-underfluid', 'GamesScene'],
         links: [
           { label: 'Enter Games Hub (/games)', href: '/games' },
           { label: 'Puzzle Constellation (/games/puzzles)', href: '/games/puzzles' },
@@ -814,6 +814,61 @@
         ],
       },
 
+      // --- P9.0–P11: NEXT UP & PLANNED PHASES ---
+      {
+        id: 'p9-0-bugfix-hygiene',
+        title: 'P9.0: Immediate Bugfix & Hygiene Patch (3D Arch, Agent Clean Paths, Silicate Isolation)',
+        phase: 'shipped',
+        phaseLabel: 'P9.0 · Shipped Locally',
+        kind: 'roadmap',
+        cadence: 'P9.0.1–P9.0.3 completed locally',
+        desc: 'Fixed Home 3D ARCH / ?scene=visitors&arch=1 blank architecture race in VisitorsScene.onEnter(), unified clean-path routing (/structures, /games) via normalizeCanonicalRouteInput() across navigatorTools.js & SceneManager.js, and fully isolated Silicate / Underfluid from AestheticEngine/Spacetime overrides, global shortcuts (V/M/K/T/?/⌘K), and Next Trails pill (spatialPrompts.layerEl), verified in tests/p90HygieneFixes.test.js.',
+        tags: ['3D Arch Fix', 'Agent Routing', 'Aesthetic Isolation', 'Input Gating'],
+        links: [
+          { label: 'Launch 3D Architecture', href: '../?scene=visitors&arch=1' },
+          { label: 'P9.0 Notes in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p90--immediate-bugfix--hygiene-patch-completed-locally`, external: true },
+        ],
+      },
+      {
+        id: 'p9-data-ai-encyclopedia',
+        title: 'P9: Interactive, Gamified, Audiovisual 3D Data & AI Encyclopedia (/data-ai)',
+        phase: 'next',
+        phaseLabel: 'P9 · Flagship Next Up',
+        kind: 'roadmap',
+        cadence: 'Phased Waves 0–4+',
+        desc: 'Full interactive, gamified, audiovisual 3D encyclopedia for Senior Data & AI Engineering (Basic → Intermediate → Advanced) with dedicated Hub (/data-ai), Topic Group (/data-ai/<group>), and Individual Topic (/data-ai/<group>/<topic>) scenes, a 3D Neural Attention Lattice node in Home PROJECTS, a Related-Topics Hypergraph, interactive step-through commented SQL/Python simulators, 3D audiovisual architecture diagrams, and Waves covering Data Eng/SQL, ML/Deep Learning, and LLMs/RAG/Agents/MLOps.',
+        tags: ['/data-ai', 'Data Engineering', 'SQL & Python Sim', '3D Arch Diagrams', 'ML / LLMs / RAG', 'Related-Topics Graph'],
+        links: [
+          { label: 'P9 Spec in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p9--interactive-gamified-audiovisual-3d-data--ai-encyclopedia-flagship--high-priority--next-up`, external: true },
+        ],
+      },
+      {
+        id: 'p10-sitewide-overhaul',
+        title: 'P10: Home & Contact 3D Overhaul, Full-Site Visitors, 3D Hall of Achievements & Agent v2',
+        phase: 'next',
+        phaseLabel: 'P10 · Planned',
+        kind: 'roadmap',
+        cadence: '1 hr/day deliverables',
+        desc: 'Separate disjoint PROFILE & PROJECTS Home hyperedges; upgrade Home & Contact geometries (Mini GeoJSON Globe, Orbital Signal Beacon/Parabolic Dish, Mini Live Constellation, 3D D20 Arcade Core, Mini Structures Hub, Neural Attention Lattice); expand Visitors + Next Trails crowd weights to full-site clicks; build a 3D Hall of Achievements (/achievements) with click-to-unlock-scene jumps; upgrade Portfolio Agent (100% metadata, active-context awareness, full site tools, tutor/quiz mode, expanded tours); and ship comprehensive A11y portals + automated Site Atlas drift-guard tests.',
+        tags: ['Home Overhaul', 'Signal Beacon', 'Full-Site Visitors', '/achievements', 'Agent v2', 'Atlas Sync Guard'],
+        links: [
+          { label: 'P10 Spec in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p10--site-wide-visual-overhaul-full-site-telemetry-hall-of-achievements--platform-sync`, external: true },
+        ],
+      },
+      {
+        id: 'p11-hubs-games-about',
+        title: 'P11: 25 Structure Type Hubs, Silicate Public Unveiling + Level 0 Tutorial & About Lived/Visited Globe',
+        phase: 'next',
+        phaseLabel: 'P11 · Planned',
+        kind: 'roadmap',
+        cadence: '1 hr/day deliverables',
+        desc: 'Add per-type 3D Hub scenes for every structure (/structures/<type>); unveil Silicate / Underfluid publicly on /games at /games/silicate-underfluid (redirecting /demo) with a dedicated Level 0 one-control-at-a-time tutorial; add P8-powered Math & CS mini-games plus Daily/Timed challenges to /games; and expand AboutScene’s 3D GeoJSON Globe with detailed history and distinct Lived vs. Visited pins & timeline once location details are supplied.',
+        tags: ['/structures/<type>', '/games/silicate-underfluid', 'Level 0 Tutorial', 'Math Mini-Games', 'About Lived/Visited Globe'],
+        links: [
+          { label: 'P11 Spec in ROADMAP.md ↗', href: `${REPO}/ROADMAP.md#p11--structures-per-type-3d-hubs-games-hub-expansion--about-globe-history`, external: true },
+        ],
+      },
+
       // --- CREATIVE BACKLOG ---
       {
         id: 'backlog-globe',
@@ -874,7 +929,7 @@
       { id: 'p2', label: 'P2 · Atlas' },
       { id: 'p3', label: 'P3 · Audio' },
       { id: 'p4', label: 'P4 · Games Hub' },
-      { id: 'next', label: 'P5–P8 · Planned' },
+      { id: 'next', label: 'P9–P11 · Next Up' },
       { id: 'backlog', label: 'Creative Backlog' },
     ];
 
@@ -898,7 +953,7 @@
       const items = [
         { value: `${shipped}`, label: 'Shipped Pillars' },
         { value: `${doneOrActive}`, label: 'P0–P4 Core Tracks' },
-        { value: `${upcomingCore}`, label: 'Upcoming (P5–P8)' },
+        { value: `${upcomingCore}`, label: 'Upcoming (P9–P11)' },
         { value: `${backlog}`, label: 'Creative Backlog' },
       ];
       statsRow.innerHTML = items
@@ -1002,7 +1057,7 @@
         atlas: '3D Site Atlas →',
         eyebrow: 'PAST · PRESENT · FUTURE ATLAS',
         title: 'Interactive Site Atlas & Living Documentation',
-        lead: 'Filter shipped systems, repeating release tasks, prioritized 1 hr/day roadmap phases (P0–P8), and 2–3 hr/day creative engineering explorations—or jump directly into any live 3D scene via its 1:1 canonical URL.',
+        lead: 'Filter shipped systems, repeating release tasks, prioritized 1 hr/day roadmap phases (P0–P11), and 2–3 hr/day creative engineering explorations—or jump directly into any live 3D scene via its 1:1 canonical URL.',
         searchPlaceholder: 'Search scenes, roadmap deliverables, Kafka, BigQuery, Frankl, Lissajous, soundtrack…',
         itemsLabel: 'items',
         empty: 'No matching docs or roadmap items — try clearing filters or searching "Kafka", "Frankl", or "P5".',
@@ -1012,7 +1067,7 @@
         atlas: '3D-Seitenatlas →',
         eyebrow: 'VERGANGENHEIT · GEGENWART · ZUKUNFT',
         title: 'Interaktiver Seitenatlas & Dokumentation',
-        lead: 'Filtern Sie fertige Systeme, Release-Checklisten, 1-Std./Tag-Roadmap-Phasen (P0–P8) und kreative Tiefenprojekte — oder springen Sie per kanonischer URL direkt in jede 3D-Szene.',
+        lead: 'Filtern Sie fertige Systeme, Release-Checklisten, 1-Std./Tag-Roadmap-Phasen (P0–P11) und kreative Tiefenprojekte — oder springen Sie per kanonischer URL direkt in jede 3D-Szene.',
         searchPlaceholder: 'Szenen, Roadmap, Kafka, BigQuery, Frankl, Lissajous durchsuchen…',
         itemsLabel: 'Einträge',
         empty: 'Keine passenden Einträge gefunden — Filter zurücksetzen oder nach „Kafka“, „Frankl“ oder „P5“ suchen.',
@@ -1022,7 +1077,7 @@
         atlas: 'Atlas 3D del Sitio →',
         eyebrow: 'PASADO · PRESENTE · FUTURO',
         title: 'Atlas Interactivo y Documentación Viva',
-        lead: 'Filtra sistemas publicados, tareas de lanzamiento, fases de hoja de ruta (P0–P8) y exploraciones creativas — o salta directamente a cualquier escena 3D mediante su URL canónica.',
+        lead: 'Filtra sistemas publicados, tareas de lanzamiento, fases de hoja de ruta (P0–P11) y exploraciones creativas — o salta directamente a cualquier escena 3D mediante su URL canónica.',
         searchPlaceholder: 'Buscar escenas, entregas, Kafka, BigQuery, Frankl, Lissajous…',
         itemsLabel: 'elementos',
         empty: 'Sin coincidencias — limpia los filtros o busca "Kafka", "Frankl" o "P5".',
@@ -1032,7 +1087,7 @@
         atlas: 'Atlas 3D du Site →',
         eyebrow: 'PASSÉ · PRÉSENT · FUTUR',
         title: 'Atlas Interactif & Documentation Vivante',
-        lead: 'Filtrez les systèmes en ligne, la checklist de publication, les phases de feuille de route (P0–P8) et les explorations créatives — ou accédez directement à chaque scène 3D via son URL canonique.',
+        lead: 'Filtrez les systèmes en ligne, la checklist de publication, les phases de feuille de route (P0–P11) et les explorations créatives — ou accédez directement à chaque scène 3D via son URL canonique.',
         searchPlaceholder: 'Rechercher scènes, feuille de route, Kafka, BigQuery, Frankl…',
         itemsLabel: 'éléments',
         empty: 'Aucun résultat — effacez les filtres ou cherchez « Kafka », « Frankl » ou « P5 ».',
@@ -1042,7 +1097,7 @@
         atlas: 'Atlas 3D do Site →',
         eyebrow: 'PASSADO · PRESENTE · FUTURO',
         title: 'Atlas Interativo e Documentação Viva',
-        lead: 'Filtre sistemas publicados, tarefas recorrentes, fases do roadmap (P0–P8) e explorações criativas — ou salte diretamente para qualquer cena 3D via URL canônica.',
+        lead: 'Filtre sistemas publicados, tarefas recorrentes, fases do roadmap (P0–P11) e explorações criativas — ou salte diretamente para qualquer cena 3D via URL canônica.',
         searchPlaceholder: 'Pesquisar cenas, entregas, Kafka, BigQuery, Frankl, Lissajous…',
         itemsLabel: 'itens',
         empty: 'Nenhum item encontrado — limpe os filtros ou pesquise "Kafka", "Frankl" ou "P5".',
@@ -1052,7 +1107,7 @@
         atlas: '3Dサイトアトラス →',
         eyebrow: '過去 · 現在 · 未来 アトラス',
         title: 'インタラクティブ・サイトアトラス＆ドキュメント',
-        lead: '公開済みシステム、リリースチェックリスト、ロードマップ（P0–P8）、クリエイティブ実験を検索・絞り込み、1:1正準URLから各3Dシーンへ直接移動できます。',
+        lead: '公開済みシステム、リリースチェックリスト、ロードマップ（P0–P11）、クリエイティブ実験を検索・絞り込み、1:1正準URLから各3Dシーンへ直接移動できます。',
         searchPlaceholder: 'シーン、ロードマップ、Kafka、BigQuery、Frankl、Lissajousを検索…',
         itemsLabel: '件',
         empty: '一致する項目がありません。フィルタを解除するか「Kafka」「Frankl」「P5」で検索してください。',
@@ -1062,7 +1117,7 @@
         atlas: '3D 站点图谱 →',
         eyebrow: '过去 · 现在 · 未来 图谱',
         title: '交互式站点图谱与实时文档索引',
-        lead: '按已上线系统、发布检查清单、路线图阶段（P0–P8）与创意实验筛选，并通过 1:1 规范链接直达任意 3D 场景。',
+        lead: '按已上线系统、发布检查清单、路线图阶段（P0–P11）与创意实验筛选，并通过 1:1 规范链接直达任意 3D 场景。',
         searchPlaceholder: '搜索场景、路线图交付物、Kafka、BigQuery、Frankl、Lissajous…',
         itemsLabel: '项',
         empty: '暂无匹配项 — 请清除筛选或搜索 "Kafka"、"Frankl" 或 "P5"。',
@@ -1072,7 +1127,7 @@
         atlas: '3D 사이트 아틀라스 →',
         eyebrow: '과거 · 현재 · 미래 아틀라스',
         title: '인터랙티브 사이트 아틀라스 및 라이브 문서',
-        lead: '배포된 시스템, 릴리스 체크리스트, 로드맵 단계(P0–P8), 크리에이티브 실험을 필터링하고 1:1 정규 URL로 모든 3D 씬으로 바로 이동하세요.',
+        lead: '배포된 시스템, 릴리스 체크리스트, 로드맵 단계(P0–P11), 크리에이티브 실험을 필터링하고 1:1 정규 URL로 모든 3D 씬으로 바로 이동하세요.',
         searchPlaceholder: '씬, 로드맵 항목, Kafka, BigQuery, Frankl, Lissajous 검색…',
         itemsLabel: '개 항목',
         empty: '일치하는 항목이 없습니다 — 필터를 초기화하거나 "Kafka", "Frankl", "P5"를 검색해 보세요.',

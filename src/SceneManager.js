@@ -14,6 +14,7 @@ import { AestheticPicker } from './ui/AestheticPicker.js';
 import { achievements } from './services/achievements.js';
 import { AchievementsHUD } from './ui/AchievementsHUD.js';
 import {
+  normalizeCanonicalRouteInput,
   resolveInitialDeepLink,
   syncBrowserUrl,
 } from './services/deepLinkRouter.js';
@@ -418,7 +419,9 @@ export class SceneManager {
   }
 
   registerScene(sceneInstance) {
-    this.aestheticEngine.registerScene(sceneInstance);
+    if (!sceneInstance?.isolatePortfolioAesthetic && !sceneInstance?.hidePortfolioChrome) {
+      this.aestheticEngine.registerScene(sceneInstance);
+    }
     if (sceneInstance?.sceneName) {
       this.sceneRegistry[sceneInstance.sceneName] = sceneInstance;
     }
@@ -429,16 +432,12 @@ export class SceneManager {
   }
 
   navigateByCanonicalQuery(query = '') {
-    const q = String(query || '').trim();
-    if (!q) {
+    const normalized = normalizeCanonicalRouteInput(query);
+    if (!normalized) {
       this.goHome();
       return;
     }
-    const target = resolveInitialDeepLink(
-      q.startsWith('?') ? q : '',
-      this.sceneRegistry,
-      q.startsWith('/') ? q : '/'
-    );
+    const target = resolveInitialDeepLink(normalized, this.sceneRegistry);
     if (target) {
       this._navigateTo(target);
     }
@@ -446,6 +445,7 @@ export class SceneManager {
 
   _syncReducedMotionBloom() {
     if (!this.bloomPass) return;
+    if (this.activeScene?.isolatePortfolioAesthetic || this.activeScene?.hidePortfolioChrome) return;
     const baseStrength = this.spacetime?.state?.bloomStrength ?? 1.5;
     if (a11yService.isReducedMotion()) {
       this.bloomPass.strength = Math.min(baseStrength, 0.55);
@@ -456,7 +456,8 @@ export class SceneManager {
 
   _handleSpatialPromptSelect(dest) {
     if (!dest?.query) return;
-    const target = resolveInitialDeepLink(dest.query, this.sceneRegistry);
+    const normalized = normalizeCanonicalRouteInput(dest.query);
+    const target = normalized ? resolveInitialDeepLink(normalized, this.sceneRegistry) : null;
     if (target) {
       achievements.recordHypergraphPPRJump();
       this._navigateTo(target);
@@ -962,6 +963,22 @@ export class SceneManager {
       this.renderPass.camera = sceneInstance.camera;
     }
 
+    const isolateAesthetic = Boolean(
+      sceneInstance?.isolatePortfolioAesthetic || sceneInstance?.hidePortfolioChrome
+    );
+    const sceneOwnsInput = Boolean(
+      sceneInstance?.ownsInput || sceneInstance?.hidePortfolioChrome
+    );
+
+    // Suspend portfolio render aesthetic & global shortcuts BEFORE onEnter() so isolated
+    // fullscreen game scenes apply their own art direction, bloom, and controls cleanly.
+    this.aestheticEngine.setSuspended(isolateAesthetic);
+    a11yService.setGlobalShortcutsSuspended(sceneOwnsInput);
+    if (isolateAesthetic && this.bloomPass) {
+      this.bloomPass.threshold = 0.85;
+      this.bloomPass.radius = 0.45;
+    }
+
     if (restoreSnapshot && typeof sceneInstance.restoreHistorySnapshot === 'function') {
       sceneInstance.restoreHistorySnapshot(restoreSnapshot);
     }
@@ -971,7 +988,9 @@ export class SceneManager {
     }
 
     // Bind global Spacetime camera & visual physics to the newly entered scene
-    this.aestheticEngine.registerScene(sceneInstance);
+    if (!isolateAesthetic) {
+      this.aestheticEngine.registerScene(sceneInstance);
+    }
     this.spacetime.attachScene(sceneInstance);
 
     const currentSnap =
@@ -1000,6 +1019,17 @@ export class SceneManager {
 
     // Optional clean full-screen gameplay chrome toggle for interactive game scenes
     const hideChrome = Boolean(sceneInstance?.hidePortfolioChrome);
+    if (hideChrome) {
+      this.spacetimeHUD?.setOpen(false);
+      this.aestheticPicker?.setOpen(false);
+      this.achievementsHUD?.setOpen(false);
+      this.a11yMenu?.setOpen(false);
+      this.harmonicResonator?.setOpen(false);
+      this._syncResonatorButtonState();
+      this.commandHUD?.close?.();
+      this._setLocalePopoverOpen(false);
+      this._setMoreMenuOpen(false);
+    }
     document.body.classList.toggle('is-gameplay-fullscreen', hideChrome);
     const uiLayer = document.getElementById('ui-layer');
     if (uiLayer) uiLayer.hidden = hideChrome;
@@ -1008,8 +1038,8 @@ export class SceneManager {
     if (this.promptsRenderPass) this.promptsRenderPass.enabled = !hideChrome;
     if (this.avatarRenderPass) this.avatarRenderPass.enabled = !hideChrome;
     this.holographicAgent?.setVisible(!hideChrome);
-    if (this.spatialPrompts?.labelsLayer) {
-      this.spatialPrompts.labelsLayer.hidden = hideChrome;
+    if (this.spatialPrompts?.layerEl) {
+      this.spatialPrompts.layerEl.hidden = hideChrome;
     }
 
     // Emit local user navigation into the clickstream (unlisted gameplay scenes emit dedicated Demo telemetry)
@@ -1151,6 +1181,14 @@ export class SceneManager {
 
   onKeyDown(event) {
     if (!this.activeScene) return;
+
+    // Fullscreen gameplay scenes own all keyboard input; only forward Escape to the scene
+    if (this.activeScene.ownsInput || this.activeScene.hidePortfolioChrome) {
+      if (event.key === 'Escape' && typeof this.activeScene.handleEscape === 'function') {
+        this.activeScene.handleEscape();
+      }
+      return;
+    }
 
     // ⌘K / Ctrl+K toggles the Natural-Language & Agentic Command Navigator from anywhere
     if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'k') {
@@ -1307,7 +1345,13 @@ export class SceneManager {
       );
 
       // Style any newly built dynamic meshes (e.g., hypergraph switches, DB uploads) with zero per-frame allocations
-      if (this.aestheticEngine.currentId !== 'midnight' && this.activeScene.scene) {
+      if (
+        !this.aestheticEngine.suspended &&
+        this.aestheticEngine.currentId !== 'midnight' &&
+        this.activeScene.scene &&
+        !this.activeScene.isolatePortfolioAesthetic &&
+        !this.activeScene.hidePortfolioChrome
+      ) {
         this.aestheticEngine.syncDynamicMeshes(this.activeScene.scene);
       }
 

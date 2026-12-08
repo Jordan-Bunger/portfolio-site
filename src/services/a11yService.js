@@ -167,6 +167,7 @@ class A11yService {
     const saved = readSavedPrefs();
     this._motionMode = saved.motionMode;
     this._singleKeyShortcuts = saved.singleKeyShortcuts;
+    this._globalShortcutsSuspended = false;
     this._systemPrefersReduced = false;
     this._listeners = new Set();
     this._liveRegionEl = null;
@@ -250,7 +251,15 @@ class A11yService {
   }
 
   allowSingleKeyShortcuts() {
-    return this._singleKeyShortcuts;
+    return this._singleKeyShortcuts && !this._globalShortcutsSuspended;
+  }
+
+  setGlobalShortcutsSuspended(suspended) {
+    this._globalShortcutsSuspended = Boolean(suspended);
+  }
+
+  areGlobalShortcutsSuspended() {
+    return this._globalShortcutsSuspended;
   }
 
   setSingleKeyShortcuts(enabled, { persist = true } = {}) {
@@ -268,6 +277,7 @@ class A11yService {
   }
 
   canHandleSingleKey(event) {
+    if (this._globalShortcutsSuspended) return false;
     return canTriggerSingleKeyShortcut(event, this._singleKeyShortcuts);
   }
 

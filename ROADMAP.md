@@ -14,23 +14,22 @@ Work is organized into two explicit execution tiers so daily progress stays cons
 
 | Tier | Target Cadence | Purpose |
 | :--- | :--- | :--- |
-| **Core Roadmap (P0 → P8)** | **1 hr/day deliverables** | Small, self-contained slices with clear acceptance checks (launch hygiene, production AI/SQL backend, living 3D docs, adaptive audio, Games Hub, a11y, i18n/holographic agent, 3D synth, and unified data-structures suite). |
-| **Repeating Release Tasks** | **Every meaningful update** | Recurring site-wide hygiene checklist (social preview refresh, Achievements Codex updates, and cross-scene dependency audits). |
+| **Core Roadmap (P0 → P11)** | **1 hr/day deliverables** | Small, self-contained slices with clear acceptance checks (launch hygiene, production AI/SQL backend, living 3D docs, adaptive audio, Games Hub, a11y, i18n/holographic agent, 3D synth, Data Structures suite, Data & AI Encyclopedia, site-wide visual/telemetry/achievements polish, and per-type Structures hubs + Games expansion). |
+| **Repeating Release Tasks** | **Every meaningful update** | Recurring site-wide hygiene checklist (social preview refresh, Achievements Codex updates, automated Atlas/Agent/A11y sync verification, and cross-scene dependency audits). |
 | **Creative Engineering Backlog** | **2–3 hr/day deep dives** | Larger graphics, shader, geospatial, and WebGPU explorations scheduled independently from core sprint work. |
 
 ```mermaid
 flowchart LR
   PAST["PAST · Shipped\nStreaming Pipeline +\n3D Hypergraph Workbench +\nPPR & ⌘K Navigator"]
-  P0P3["P0–P3 · Shipped\nHygiene · Live Cloud Run AI/SQL ·\n3D Site Atlas + 9V·6E Arch · Ambient Audio"]
-  P4["P4 · Games Hub Shipped\n/games + 12-Stage 3D Puzzle Hub\n(P4.4 Private Prototype Active)"]
-  P5["P5 · UX & Reach Shipped\nHypergraph Breadcrumbs +\nWCAG a11y & Reduced Motion"]
-  P6["P6 · Global & Embodied Shipped\n8-Locale i18n · Spoken Tours +\n3D Holographic Live Agent"]
-  P7["P7 · Interactive Audio Shipped\n3D Synth / DJ Deck +\nCopyright-Safe AI Steering"]
-  P8["P8 · Data Structures Suite (Active)\nMulti-Structure 3D AudioViz +\n3D Tables & Grammar of Graphics"]
-  BACKLOG["Creative Backlog\nGeoJSON Globe + Timeline ·\nWebGPURenderer/TSL · PDF/Blender"]
+  P0P8["P0–P8 · Shipped\nHygiene · Live AI/SQL ·\n3D Atlas · Audio/Synth ·\nGames · a11y · i18n ·\n25-Hub Structures Suite"]
+  P90["P9.0 · Shipped Locally\n3D Arch Fix · Agent Nav Fix ·\nSilicate Aesthetic Isolation"]
+  P9["P9 · Next Up (Flagship)\nInteractive 3D Data & AI\nEncyclopedia (Hub/Groups/Topics)"]
+  P10["P10 · Site-Wide Polish\nHome & Contact 3D Overhaul ·\nFull-Site Visitors · 3D Achievements Hall ·\nAgent v2 · A11y & Atlas Guard"]
+  P11["P11 · Hubs, Games & About\n25 Structure Type Hubs ·\nSilicate Public + Level 0 Tutorial ·\nAbout Lived/Visited Globe"]
+  BACKLOG["Creative Backlog\nGeoJSON Globe (Shipped) ·\nWebGPURenderer/TSL · PDF/Blender"]
 
-  PAST --> P0P3 --> P4 --> P5 --> P6 --> P7 --> P8
-  P4 -. "2-3 hr/day track" .-> BACKLOG
+  PAST --> P0P8 --> P90 --> P9 --> P10 --> P11
+  P9 -. "2-3 hr/day track" .-> BACKLOG
 ```
 
 ---
@@ -42,18 +41,21 @@ Run through this checklist on **every meaningful site update** before merging/de
 - [ ] **Refresh Social Preview (`public/preview.png`)**
   - Capture a fresh screenshot of the Home scene whenever visual layout, portals, hyperedge envelopes, lighting, or shaders change so Open Graph / social cards stay current.
 - [ ] **Audit & Update Achievements Codex (`src/services/achievements.js`)**
-  - Whenever new scenes, interactive mechanics, or milestones ship, evaluate whether new achievements should be added or existing unlock thresholds rebalanced (and update `src/ui/AchievementsHUD.js` counts/categories accordingly).
+  - Whenever new scenes, interactive mechanics, or milestones ship, evaluate whether new achievements should be added or existing unlock thresholds rebalanced (and update `src/ui/AchievementsHUD.js` counts/categories and the 3D Hall of Achievements scene targets accordingly).
+- [ ] **Keep 3D Site Atlas, Agent Metadata, A11y Portals & Next Trails Synchronized**
+  - Update [`src/data/siteAtlas.js`](src/data/siteAtlas.js), [`public/docs/index.html`](public/docs/index.html), [`src/ui/A11yMenu.js`](src/ui/A11yMenu.js), [`src/math/navigationHypergraph.js`](src/math/navigationHypergraph.js), and [`backend/agent/profile_context.json`](backend/agent/profile_context.json) on every release (enforced automatically by `tests/siteAtlasSync.test.js` once P10.6 ships).
 - [ ] **Cross-Scene Dependency & Impact Audit**
   - Before closing a feature, check the formalized dependency map below to ensure changes in one scene propagate cleanly to every coupled system:
 
 | Change Trigger | Dependent Systems & Files to Review |
 | :--- | :--- |
-| **New / renamed scene or route** | [`src/SceneManager.js`](src/SceneManager.js), [`src/scenes/HomeCube.js`](src/scenes/HomeCube.js) (`PROJECTS`/`PROFILE` hyperedges if top-level), [`src/services/deepLinkRouter.js`](src/services/deepLinkRouter.js), [`src/math/navigationHypergraph.js`](src/math/navigationHypergraph.js) (PPR & `NAV_HYPEREDGES`), [`src/math/ambientHarmony.js`](src/math/ambientHarmony.js), [`src/ui/GlobalNavDock.js`](src/ui/GlobalNavDock.js), [`src/services/navigatorTools.js`](src/services/navigatorTools.js) (`⌘K`), [`src/services/achievements.js`](src/services/achievements.js), [`src/data/siteAtlas.js`](src/data/siteAtlas.js), `ROADMAP.md`, and [`public/docs/index.html`](public/docs/index.html). |
+| **New / renamed scene or route** | [`src/SceneManager.js`](src/SceneManager.js), [`src/scenes/HomeCube.js`](src/scenes/HomeCube.js) (`PROJECTS`/`PROFILE` hyperedges if top-level), [`src/services/deepLinkRouter.js`](src/services/deepLinkRouter.js), [`src/math/navigationHypergraph.js`](src/math/navigationHypergraph.js) (PPR & `NAV_HYPEREDGES`), [`src/math/ambientHarmony.js`](src/math/ambientHarmony.js), [`src/ui/GlobalNavDock.js`](src/ui/GlobalNavDock.js), [`src/ui/A11yMenu.js`](src/ui/A11yMenu.js), [`src/services/navigatorTools.js`](src/services/navigatorTools.js) (`⌘K`), [`backend/agent/profile_context.json`](backend/agent/profile_context.json), [`src/services/achievements.js`](src/services/achievements.js), [`src/data/siteAtlas.js`](src/data/siteAtlas.js), `ROADMAP.md`, and [`public/docs/index.html`](public/docs/index.html). |
 | **New HUD / 3D visual elements** | [`src/services/aestheticEngine.js`](src/services/aestheticEngine.js) across all 8 aesthetics (especially `atelier-light` & `risograph` contrast), mobile `<=860px` bottom-sheet clearance, and reduced-motion/keyboard accessibility. |
 | **New foreground audio or SFX** | [`src/services/audioEngine.js`](src/services/audioEngine.js) master mute bus and [`src/audio/ambientSoundtrack.js`](src/audio/ambientSoundtrack.js) auto-ducking & harmonic lock hooks. |
-| **Backend / data pipeline updates** | [`src/scenes/VisitorsScene.js`](src/scenes/VisitorsScene.js), P2.4 Full-Site Architecture view, [`backend/agent/profile_context.json`](backend/agent/profile_context.json), and [`README.md`](README.md). |
+| **Backend / data pipeline updates** | [`src/scenes/VisitorsScene.js`](src/scenes/VisitorsScene.js), [`src/services/visitorStream.js`](src/services/visitorStream.js), P2.4 Full-Site Architecture view, [`backend/shared/schema.py`](backend/shared/schema.py), [`backend/agent/profile_context.json`](backend/agent/profile_context.json), and [`README.md`](README.md). |
 | **Visual Home scene changes** | [`public/preview.png`](public/preview.png) and Droste recursive miniature layers in [`src/scenes/HomeCube.js`](src/scenes/HomeCube.js). |
-| **New data structures, operations, or cross-structure relations** | [`src/math/structures/index.js`](src/math/structures/index.js), [`src/scenes/structures/index.js`](src/scenes/structures/index.js), [`src/scenes/structures/structuresHubView.js`](src/scenes/structures/structuresHubView.js) (3D Structures Hub portals & interop filaments), [`src/scenes/HomeCube.js`](src/scenes/HomeCube.js) (apex `STRUCTURES` portal constellation + Droste mirror), [`src/math/nlNavigator.js`](src/math/nlNavigator.js), and [`tests/`](tests/). |
+| **New data structures, operations, or cross-structure relations** | [`src/math/structures/index.js`](src/math/structures/index.js), [`src/scenes/structures/index.js`](src/scenes/structures/index.js), [`src/scenes/structures/structuresHubView.js`](src/scenes/structures/structuresHubView.js) (3D Structures Hub portals & interop filaments), per-type Structure Hub scenes (P11.1), [`src/scenes/HomeCube.js`](src/scenes/HomeCube.js) (apex `STRUCTURES` portal + Droste mirror), [`src/math/nlNavigator.js`](src/math/nlNavigator.js), and [`tests/`](tests/). |
+| **New Data & AI topics or groups (P9)** | Data & AI registry/related-topics hypergraph, [`src/scenes/HomeCube.js`](src/scenes/HomeCube.js) (`Data & AI` node in `PROJECTS`), [`src/services/deepLinkRouter.js`](src/services/deepLinkRouter.js) (`/data-ai/...`), [`src/math/navigationHypergraph.js`](src/math/navigationHypergraph.js), [`src/ui/A11yMenu.js`](src/ui/A11yMenu.js), [`backend/agent/profile_context.json`](backend/agent/profile_context.json), and [`src/services/achievements.js`](src/services/achievements.js). |
 
 ---
 
@@ -162,8 +164,8 @@ Promote playable interactive projects into a dedicated `/games` 3D hub inside th
 - [x] **P4.3 — 3D Hypergraph Puzzle Constellation (`PuzzleHubScene` + `puzzleLadder.js`)** *(completed locally)*
   - Extracted the shared 12-stage progressive ladder and `localStorage` persistence store into pure-JS [`src/data/puzzleLadder.js`](src/data/puzzleLadder.js) shared with [`HypergraphHUD.js`](src/ui/HypergraphHUD.js).
   - Built [`src/scenes/PuzzleHubScene.js`](src/scenes/PuzzleHubScene.js) and [`src/ui/PuzzleHubHUD.js`](src/ui/PuzzleHubHUD.js) grouping all 12 stages across 4 PCA 3D tier envelopes (Foundations, Binary Relations, 3-Edge Structures, Extremal & Venn Mastery) with solved/strict/recommended visual states, 1-click stage launch into [`HypergraphScene.js`](src/scenes/HypergraphScene.js), and direct return links.
-- [ ] **P4.4 — Unannounced Prototype Vertical Slice *(Private Development Track)***
-  - Early vertical slice for Project 02 developed privately on a separate/unlisted track until ready for public unveiling as a free playable browser level on `/games`.
+- [ ] **P4.4 — Silicate / Underfluid Vertical Slice Public Unveiling *(Tracked in P9.0.3 & P11.2)***
+  - Transition **Silicate / Underfluid** from its unlisted `/demo` prototype into a public playable 3D portal on `/games` at canonical route `/games/silicate-underfluid` (with `/demo` redirecting cleanly into it), isolated from portfolio render aesthetics (P9.0.3) and preceded by a dedicated standalone Level 0 one-control-at-a-time tutorial (P11.2).
 
 ### P5 — Spatial Hypergraph Breadcrumbs & Accessibility (a11y)
 Make the 3D hypergraphical portfolio effortless to orient in, keyboard-navigable, and inclusive across assistive technologies and motion preferences.
@@ -226,6 +228,71 @@ Supersede and superset the `Hypergraphs` Home portal with a generalized, paramet
   - Enriched [`structureOperations.js`](src/math/structureOperations.js) with native Wave 2 Dual/Quotient specializations (Matroid Dual $M^*$, Conjugate Partition $\lambda'$, Opposite Category $\mathcal{C}^{\text{op}}$, Hyperbolic `{p,q}↔{q,p}` Dual, Quotient Rings $\mathbb{Z}/n\mathbb{Z}/(d)$), added binary **Tensor / Kronecker Product ($A \otimes B$)**, wired 24 new direct converters & 31 typed relation edges covering all 25 hubs, upgraded [`structuresHubView.js`](src/scenes/structures/structuresHubView.js) to 4 balanced domain rings (`5+6+7+7 = 25`), added an 8-category filter bar to [`StructuresHUD.js`](src/ui/StructuresHUD.js), evolved [`HomeCube.js`](src/scenes/HomeCube.js)'s apex crest to 4 rings / 12 emblems, expanded the Achievements Codex to 44 entries, and verified with [`tests/p86Wave2Structures.test.js`](tests/p86Wave2Structures.test.js).
 - [ ] **P8.6+ — Ongoing Mathematical, Geometric, Combinatorial & Computational Structures, Operations & Cross-Structure Relations** *(Continuous Living Track)*
   - Continually expand `/structures` beyond Wave 2 (e.g., Differential Geometry & Curvature Flows, Lie Algebras & Root Systems, Algebraic Geometry & Gröbner Bases, Distributed Consensus Protocols) while enriching cross-structure operations and keeping the 3D Structures Hub and `HomeCube` crest synchronized.
+
+### P9.0 — Immediate Bugfix & Hygiene Patch *(Completed Locally)*
+Resolve three verified high-impact bugs uncovered during the codebase audit before launching the flagship Data & AI Encyclopedia.
+
+- [x] **P9.0.1 — Fix Home `3D ARCH` & Direct `?scene=visitors&arch=1` Blank Architecture View** *(completed locally)*
+  - Fixed the `onEnter()` race condition in [`src/scenes/VisitorsScene.js`](src/scenes/VisitorsScene.js) (`_pendingArchOpen` state across enter/exit cycles, skipping premature GSAP tweens in `_setArchitectureMode()` before `onEnter()`, and deterministically restoring `archGroup` vs `constellationGroup` visibility/scale) so Home's `3D ARCH` button, direct `?scene=visitors&arch=1` deep links, same-scene re-entry, and `A11yMenu`'s `VisitorsArch` portal render the `9V · 6E` 3D architecture cleanly.
+- [x] **P9.0.2 — Fix Portfolio Agent Clean-Path Navigation (`/structures`, `/games`)** *(completed locally)*
+  - Added shared `normalizeCanonicalRouteInput()` in [`src/services/deepLinkRouter.js`](src/services/deepLinkRouter.js) (plus query-splitting guard on `pathnameOverride`) and wired it through [`src/services/navigatorTools.js`](src/services/navigatorTools.js) and [`src/SceneManager.js`](src/SceneManager.js) (`navigateByCanonicalQuery` & `_handleSpatialPromptSelect`) so clean paths (`/structures`, `/structures?type=...`, `/games`, `/games/puzzles`), query strings, bare slugs, and full URLs resolve without falling back to `Home`.
+- [x] **P9.0.3 — Isolate `Silicate / Underfluid` from Portfolio Aesthetics & Global Shortcuts** *(completed locally)*
+  - Added `isolatePortfolioAesthetic = true` on [`UnderfluidSliceScene`](src/game/underfluid/UnderfluidSliceScene.js) (restoring saved game options in `onEnter()`), `AestheticEngine.setSuspended()` & isolated-scene registration guard in [`src/services/aestheticEngine.js`](src/services/aestheticEngine.js), isolated-scene guard in [`src/services/spacetimeControls.js`](src/services/spacetimeControls.js), global single-key suspension in [`src/services/a11yService.js`](src/services/a11yService.js), and input-ownership gating + `spatialPrompts.layerEl` fix in [`src/SceneManager.js`](src/SceneManager.js); verified with [`tests/p90HygieneFixes.test.js`](tests/p90HygieneFixes.test.js) (130/130 tests passing).
+
+### P9 — Interactive, Gamified, Audiovisual 3D Data & AI Encyclopedia *(Flagship · High Priority / Next Up)*
+Build a comprehensive, interactive, gamified, audiovisual 3D encyclopedia covering the breadth and depth of knowledge expected of a **Senior Data & AI Engineer**—from **Basic → Intermediate → Advanced**—with a dedicated 3D scene for every individual topic, every topic group, and the top-level encyclopedia hub (`/data-ai` → `/data-ai/<group>` → `/data-ai/<group>/<topic>`), represented by its own **3D Neural Attention Lattice** node inside `HomeCube`'s `PROJECTS` hyperedge.
+
+- [ ] **P9.1 — Wave 0: Encyclopedia Hub, Group/Topic Scene Architecture, Related-Topics Hypergraph & Interactive Code/Arch Engine**
+  - Build `DataAIHubScene` (`/data-ai`), parameterized `DataAIGroupScene` (`/data-ai/<group>`), and `DataAITopicScene` (`/data-ai/<group>/<topic>`) with `Basic / Intermediate / Advanced` difficulty tracks, canonical 1:1 deep links, breadcrumbs, and a live `Data & AI` **3D Neural Attention Lattice** portal inside `HomeCube`'s `PROJECTS` hyperedge.
+  - Build a **Related-Topics Hypergraph Navigation Engine** connecting prerequisite, sibling, and applied topics with clickable 3D jump portals on every group/topic scene and live `Next Trails` PPR recommendations.
+  - Build the reusable **Interactive 3D Step-Through Code & Architecture Engine**: commented SQL and/or Python code panels with live parameter sliders, synchronized 3D audiovisual execution traces (wired into `audioEngine` & `ambientSoundtrack` harmonic lock/ducking), interactive 3D audiovisual architecture diagrams where applicable, and gamified `"Predict the Output"` / `"Fix the Pipeline"` micro-challenges with per-topic mastery progress feeding the Achievements Codex.
+- [ ] **P9.2 — Wave 1: Foundations & Core Data Engineering**
+  - Ship interactive 3D audiovisual group & individual topic scenes across **SQL & Query Internals** (joins, window functions, CTEs, execution plans, B-tree/columnar indexing, partitioning & clustering), **Data Modeling & Warehousing** (Star/Snowflake schemas, SCD Types 1–6, Medallion/Lakehouse & Iceberg/Delta formats), **Distributed Compute** (MapReduce, Spark DAGs, narrow vs. wide shuffles, skew & broadcast joins), **Streaming & Event Pipelines** (Kafka topics/partitions, consumer groups, watermarks, late data, exactly-once semantics), and **Orchestration & Data Quality** (DAG scheduling, idempotency, backfills, contracts & lineage).
+- [ ] **P9.3 — Wave 2: Core Machine Learning & Deep Learning**
+  - Ship interactive 3D audiovisual group & individual topic scenes across **Classical ML** (linear/logistic regression, decision trees, gradient boosting, bias–variance tradeoff, regularization, PCA/UMAP/clustering), **Optimization & Evaluation** (gradient descent, momentum/Adam, loss landscapes, ROC/PR curves, calibration, cross-validation & leakage), **Deep Learning Foundations** (backpropagation autodiff graphs, batch/layer norm, residuals, CNNs & sequence models), and **Transformers & Attention** (BPE tokenization, RoPE/positional encodings, scaled dot-product & multi-head self-attention, KV-cache & FlashAttention memory hierarchy).
+- [ ] **P9.4 — Wave 3: Modern AI Systems, LLMs & Production MLOps**
+  - Ship interactive 3D audiovisual group & individual topic scenes across **Retrieval & RAG** (chunking strategies, dense/sparse embeddings, HNSW/IVF vector indexes, hybrid BM25 + cross-encoder reranking), **Agents & Tool Use** (ReAct loops, structured function calling, short/long-term memory, AST/policy guardrails, multi-agent orchestration), **Post-Training & Adaptation** (SFT, LoRA/QLoRA, DPO/RLHF alignment, synthetic data), **LLM Inference & Serving** (INT4/FP8 quantization, continuous batching, PagedAttention, speculative decoding, latency vs. throughput), and **Production AI/MLOps** (offline/online evals, LLM-as-a-judge, feature stores, drift monitoring, shadow/canary rollouts & cost guardrails).
+- [ ] **P9.5+ — Wave 4+: Continuous Data & AI Living Track *(Ongoing)***
+  - Continually expand `/data-ai` with emerging senior Data & AI topics, deeper interactive 3D architecture blueprints, bidirectional cross-links into `/structures` mathematical foundations, and optional opt-in in-browser execution sandboxes (DuckDB-WASM / Pyodide) without bloating initial page load.
+
+### P10 — Site-Wide Visual Overhaul, Full-Site Telemetry, Hall of Achievements & Platform Sync
+Elevate the visual identity of core scenes, unlock true site-wide analytics & PPR intelligence, turn achievements into an explorable 3D gallery, and upgrade the Portfolio Agent, Accessibility Guide, and Site Atlas into a drift-proof platform.
+
+- [ ] **P10.1 — Home Scene Hyperedge Separation & Custom 3D Portal Overhaul**
+  - Reposition and resize `PROFILE` and `PROJECTS` hyperedge envelopes in [`src/scenes/HomeCube.js`](src/scenes/HomeCube.js) so the two combinatorially disjoint hyperedges are cleanly separated in 3D space with zero physical overlap (propagated cleanly into the recursive Droste self-portal).
+  - Replace generic geometric placeholders with bespoke, recognizable 3D portal miniatures across `HomeCube.js` (and Droste layers):
+    - **About:** Smaller live version of the **3D GeoJSON Globe** from `AboutScene`.
+    - **Contact:** **3D Orbital Signal Beacon / Parabolic Dish** emitting subtle radio arcs.
+    - **Visitors:** **Mini Live Constellation** with glowing nodes and animated pulse arcs.
+    - **Games:** **Floating 3D D20 Polyhedral Die / Arcade Core**.
+    - **Structures:** Smaller version of the **3D Structures Hub Graph** constellation.
+    - **Data & AI:** **3D Neural Attention Lattice** inside the `PROJECTS` hyperedge.
+- [ ] **P10.2 — Contact Scene Centerpiece Redesign**
+  - Replace the sculpted Torus Knot in [`src/scenes/ContactScene.js`](src/scenes/ContactScene.js) with an interactive **3D Orbital Signal Beacon / Parabolic Dish** (communication-themed centerpiece paired with directional transmission beams and expanding radio-wave shockwaves triggered on click or ContactHUD Copy/Send actions across all 8 aesthetics).
+- [ ] **P10.3 — Full-Site Clickstream Telemetry (`VisitorsScene`) & Live `Next Trails` Crowd Intelligence**
+  - Expand [`backend/shared/schema.py`](backend/shared/schema.py), [`backend/consumer/aggregator.py`](backend/consumer/aggregator.py), [`backend/sql/analytics_queries.sql`](backend/sql/analytics_queries.sql), [`src/services/visitorStream.js`](src/services/visitorStream.js), [`src/scenes/VisitorsScene.js`](src/scenes/VisitorsScene.js), and [`src/ui/VisitorsHUD.js`](src/ui/VisitorsHUD.js) from 4 legacy scenes to capture and visualize clicks and transitions across **every top-level scene on the site** (arranged in 3D hyperedge clusters with sub-route roll-ups).
+  - Pipe full-site live transitions directly into [`src/math/navigationHypergraph.js`](src/math/navigationHypergraph.js)'s `crowdTransitions` weights and extend `Next Trails` PPR to surface granular related Structure hubs and Data & AI topics.
+- [ ] **P10.4 — 3D Hall of Achievements Scene (`/achievements`)**
+  - Attach canonical target routes (`sceneName` / `canonicalQuery`) to every entry in `ACHIEVEMENT_CATALOG` ([`src/services/achievements.js`](src/services/achievements.js)), reconcile `ALL_SCENES` / `MAIN_PORTAL_SCENES` and stale count copy, and build a dedicated **3D Hall of Achievements** (`AchievementsHallScene`, `/achievements`, reachable from `[K]` HUD, `GlobalNavDock`, `SiteAtlas`, and `A11yMenu`).
+  - Arrange all achievements in 3D space by category (translucent wireframe beacons when locked; luminous faceted trophies when unlocked) so clicking **any** achievement—locked or unlocked—navigates straight to the exact scene where it can be unlocked.
+- [ ] **P10.5 — Portfolio Agent Full Metadata Sync & Next-Gen Capabilities**
+  - Sync [`backend/agent/profile_context.json`](backend/agent/profile_context.json) and [`backend/agent/tools.py`](backend/agent/tools.py) with 100% of live scenes (`Data & AI`, all 25 `Structures` hubs, `Games`, `PuzzleHub`, `Silicate / Underfluid`, `Achievements Hall`, `SiteAtlas`, `HypergraphOps`, `RelationCube`, `Favorites`, `About` GeoJSON Globe, and `9V · 6E` arch) so the agent can accurately describe and navigate to any destination on demand.
+  - Add **Live Active-Context Awareness** (auto-injecting active scene + active Data & AI topic, Structure hub/preset, or About stop so *"explain what I'm looking at"* works anywhere), **Full Site Control Tools** (`set_aesthetic`, `set_spacetime`, `set_locale`, `open_structure` + ops, `open_data_ai_topic`, `jump_about_stop`, `open_achievements`), **Interactive Tutor & Quiz Mode** (live 3D-reactive quizzing for Data & AI and Hypergraphs), and **Expanded Spoken & Persona Tours** covering the full site.
+- [ ] **P10.6 — Comprehensive Accessibility Portals, Spoken Guide & Automated 3D Site Atlas Drift Guard**
+  - Update [`src/ui/A11yMenu.js`](src/ui/A11yMenu.js) (`SEMANTIC_PORTALS`) and [`src/services/speechNarrator.js`](src/services/speechNarrator.js) to provide a comprehensive, up-to-date directory of all top-level scenes, `Data & AI` hubs/groups, `Achievements Hall`, `Silicate / Underfluid`, and navigable Structure hubs, plus upgrade the Spoken Guide tour beyond its 4 initial stops.
+  - Add an automated test/CI drift guard (`tests/siteAtlasSync.test.js`) asserting that [`src/data/siteAtlas.js`](src/data/siteAtlas.js), `A11yMenu.js`, `navigationHypergraph.js`, and `backend/agent/profile_context.json` stay in sync with `SceneManager` on every release.
+
+### P11 — Structures Per-Type 3D Hubs, Games Hub Expansion & About Globe History
+Deepen exploration inside the Structures and Games hubs and expand the `About` GeoJSON Globe into a rich lived-and-visited personal geography.
+
+- [ ] **P11.1 — Per-Type 3D Hub Scenes for Every Structure (`/structures/<type>`)**
+  - Add a dedicated intermediate **3D Type Hub Scene** for each of the 25 structure types under the 8-category `/structures` Hub, laying out all curated presets, unary/binary operations, Soundproof previews, and cross-structure relation jump portals in 3D space before entering the interactive Lab/Workbench.
+- [ ] **P11.2 — Games Hub Public Unveiling (`Silicate / Underfluid`), Standalone Level 0 Tutorial & Arcade Expansion**
+  - Replace the sealed `CLASSIFIED // PROTOTYPE 02` slot in [`src/scenes/GamesScene.js`](src/scenes/GamesScene.js) with a live playable 3D portal for **Silicate / Underfluid** at canonical route **`/games/silicate-underfluid`** (removing `noindex`, keeping `/demo` as a clean permanent redirect alias).
+  - Refactor `TutorialGuide` into a **dedicated standalone Level 0** that plays before the main levels, introducing every movement, combat, camera, and interaction key/button strictly one-at-a-time in sequence.
+  - Expand `/games` with **playable Math & CS mini-games** built atop existing P8 engines (e.g., Automaton/DFA Builder, Game of Life / Cellular Automata Challenges, Nash Equilibrium Duel) plus a **Daily / Timed Challenge Mode** with local streak, score, and best-time telemetry on `GamesHUD`.
+- [ ] **P11.3 — Expanded `About` 3D GeoJSON Globe: Detailed History, Lived vs. Visited Locations & Timeline *(Awaiting User Location Details)***
+  - Extend [`src/data/aboutJourney.js`](src/data/aboutJourney.js), [`src/scenes/AboutScene.js`](src/scenes/AboutScene.js), and [`src/ui/AboutHUD.js`](src/ui/AboutHUD.js) with a richer chronological history and visually distinct **Lived** vs. **Visited** 3D pins, layer filter toggles, and geodesic arcs across the 3D GeoJSON Globe once full lived/visited locations and timeline milestones are supplied.
 
 ---
 

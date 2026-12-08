@@ -450,14 +450,22 @@ export class SpacetimeController {
 
     this.captureDefaultPose();
 
-    // Carry over global spatial visual parameters (wireframe, worldScale, bloom) cleanly
-    if (this.state.wireframeMode) {
-      this._applyWireframeToScene(this.activeScene.scene, true);
+    // Carry over global spatial visual parameters (wireframe, worldScale, bloom) cleanly,
+    // except for isolated fullscreen game scenes that own their own art direction & display settings.
+    const isIsolatedScene = Boolean(
+      sceneInstance?.isolatePortfolioAesthetic ||
+      sceneInstance?.hidePortfolioChrome ||
+      sceneInstance?.ownsInput
+    );
+    if (!isIsolatedScene) {
+      if (this.state.wireframeMode) {
+        this._applyWireframeToScene(this.activeScene.scene, true);
+      }
+      if (Math.abs(this.state.worldScale - 1.0) > 0.005) {
+        this._applyWorldScaleToScene(this.activeScene, this.state.worldScale);
+      }
+      this._applyBloom();
     }
-    if (Math.abs(this.state.worldScale - 1.0) > 0.005) {
-      this._applyWorldScaleToScene(this.activeScene, this.state.worldScale);
-    }
-    this._applyBloom();
     this._notify();
   }
 

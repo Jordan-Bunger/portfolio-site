@@ -150,12 +150,12 @@ def test_sub_route_aggregation_tracks_top_sub_routes():
     agg = RollingWindowAggregator(window_seconds=60, now_fn=clock)
 
     s1 = uuid4()
-    agg.ingest(_record(s1, "Home", "DataAI", start, partition=0, offset=0, sub_route="data-ai:rag"))
+    agg.ingest(_record(s1, "Home", "DataAITopic", start, partition=0, offset=0, sub_route="data-ai:rag"))
     agg.ingest(
         _record(
             s1,
-            "DataAI",
-            "DataAI",
+            "DataAITopic",
+            "DataAITopic",
             start + timedelta(seconds=3),
             partition=0,
             offset=1,
@@ -165,7 +165,7 @@ def test_sub_route_aggregation_tracks_top_sub_routes():
     agg.ingest(
         _record(
             s1,
-            "DataAI",
+            "DataAITopic",
             "Structures",
             start + timedelta(seconds=6),
             partition=0,

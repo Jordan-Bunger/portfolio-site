@@ -17,6 +17,7 @@ export const SEMANTIC_PORTALS = Object.freeze([
   { sceneName: 'Games', labelKey: 'crumb.games', fallback: 'Games Hub', query: '/games', glyph: '◆', accent: '#34d399' },
   { sceneName: 'PuzzleHub', labelKey: 'crumb.puzzleHub', fallback: 'Puzzle Hub', query: '/games/puzzles', glyph: '❖', accent: '#22d3ee' },
   { sceneName: 'Structures', labelKey: 'crumb.structures', fallback: 'Structures', query: '/structures', glyph: '⬡', accent: '#38bdf8' },
+  { sceneName: 'DataAIHub', labelKey: 'crumb.dataAI', fallback: 'Data & AI', query: '/data-ai', glyph: '✦', accent: '#e879f9' },
   { sceneName: 'Hypergraphs', labelKey: 'crumb.hypergraphs', fallback: 'Hypergraphs', query: '?scene=hypergraphs', glyph: '◉', accent: '#ff2a5f' },
   { sceneName: 'SoundProof', labelKey: 'crumb.soundProof', fallback: 'Sound Proof', query: '?scene=soundproof', glyph: '♪', accent: '#00b4ff' },
   { sceneName: 'HypergraphOps', labelKey: 'crumb.ops', fallback: 'Operations', query: '?scene=ops', glyph: '⊕', accent: '#34d399' },

@@ -174,6 +174,30 @@ const SCENE_METADATA = {
     description: 'Click any 3D hypergraph stage to launch directly into Puzzle Mode',
     accent: '#22d3ee',
   },
+  DataAIHub: {
+    eyebrow: '08 // DATA & AI ENCYCLOPEDIA',
+    title: 'DATA & AI',
+    subtitle: 'Interactive 3D Senior Data & AI Engineering Encyclopedia · 14 Groups · 84 Topics',
+    subtitleMono: false,
+    description: 'Click any 3D domain node to explore topics, traces & mastery challenges',
+    accent: '#e879f9',
+  },
+  DataAIGroup: {
+    eyebrow: '08A // TOPIC GROUP',
+    title: 'TOPIC GROUP',
+    subtitle: 'Interactive 3D topic constellation, Basic/Intermediate/Advanced tracks & related portals',
+    subtitleMono: false,
+    description: 'Click a 3D topic crystal to launch its step-through code & architecture lab',
+    accent: '#38bdf8',
+  },
+  DataAITopic: {
+    eyebrow: '08B // INTERACTIVE 3D LAB',
+    title: 'DATA & AI LAB',
+    subtitle: 'Step-through SQL/Python trace, 3D architecture blueprint & mastery challenge',
+    subtitleMono: false,
+    description: 'Step code, tune parameters, toggle Trace/Arch view or launch Sound Proof Loom',
+    accent: '#22d3ee',
+  },
 };
 
 export class SceneManager {

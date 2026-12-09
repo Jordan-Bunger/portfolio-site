@@ -245,6 +245,42 @@ export const NAV_NODES = [
     accent: '#22d3ee',
     tags: ['puzzles', 'puzzle', 'constellation', 'ladder', 'challenge', 'reconstruct', 'game'],
   },
+  {
+    id: 'data-ai',
+    sceneName: 'DataAIHub',
+    title: '3D Data & AI Encyclopedia',
+    shortDesc: 'Senior Data & AI 3D hub across 14 groups, 84 topics, step traces & challenges',
+    query: '/data-ai',
+    accent: '#e879f9',
+    tags: ['data', 'ai', 'encyclopedia', 'sql', 'ml', 'llm', 'rag', 'transformers', 'attention', 'mlops'],
+  },
+  {
+    id: 'data-ai-sql',
+    sceneName: 'DataAITopic',
+    title: 'SQL Joins & Execution Plans (3D)',
+    shortDesc: 'Hash, Sort-Merge & Nested-Loop 3D trace with Grace spill & query plan blueprint',
+    query: '/data-ai/sql-query-internals/joins-execution-plans',
+    accent: '#22d3ee',
+    tags: ['sql', 'joins', 'hash join', 'execution plan', 'query', 'work_mem', 'database'],
+  },
+  {
+    id: 'data-ai-attention',
+    sceneName: 'DataAITopic',
+    title: 'Scaled Dot-Product Attention (3D)',
+    shortDesc: 'Live Q/K/V 3D Neural Attention Lattice, 1/√d_k scaling, causal mask & KV-cache',
+    query: '/data-ai/transformers-attention/scaled-dot-product-attention',
+    accent: '#e879f9',
+    tags: ['attention', 'transformer', 'qkv', 'softmax', 'kv-cache', 'multi-head', 'deep learning'],
+  },
+  {
+    id: 'data-ai-rag',
+    sceneName: 'DataAITopic',
+    title: 'Hybrid Retrieval & RAG Pipeline (3D)',
+    shortDesc: 'Dense HNSW + Sparse BM25 Reciprocal Rank Fusion & Cross-Encoder reranking',
+    query: '/data-ai/retrieval-rag/hybrid-rag-pipeline',
+    accent: '#f472b6',
+    tags: ['rag', 'retrieval', 'hnsw', 'bm25', 'rrf', 'rerank', 'vector', 'embeddings'],
+  },
 ];
 
 export const NAV_HYPEREDGES = [
@@ -291,10 +327,16 @@ export const NAV_HYPEREDGES = [
     members: ['games', 'puzzle-hub', 'hypergraphs', 'soundproof', 'favorites'],
   },
   {
+    id: 'trail-data-ai',
+    name: 'Data & AI Engineering Encyclopedia',
+    weight: 1.15,
+    members: ['data-ai', 'data-ai-sql', 'data-ai-attention', 'data-ai-rag', 'visitors', 'structures', 'soundproof'],
+  },
+  {
     id: 'trail-overview',
     name: 'Portfolio Highlights',
     weight: 1.0,
-    members: ['home', 'atlas', 'about', 'visitors', 'structures', 'hypergraphs', 'games', 'conj-frankl', 'proof-berge', 'contact'],
+    members: ['home', 'atlas', 'about', 'visitors', 'structures', 'data-ai', 'hypergraphs', 'games', 'conj-frankl', 'proof-berge', 'contact'],
   },
 ];
 
@@ -354,6 +396,13 @@ export function resolveCurrentNavNodeId(sceneName, snap = null) {
   if (sceneName === 'SiteAtlas') return 'atlas';
   if (sceneName === 'Games') return 'games';
   if (sceneName === 'PuzzleHub') return 'puzzle-hub';
+  if (sceneName === 'DataAIHub' || sceneName === 'DataAIGroup') return 'data-ai';
+  if (sceneName === 'DataAITopic') {
+    if (snap?.groupId === 'sql-query-internals') return 'data-ai-sql';
+    if (snap?.topicId === 'scaled-dot-product-attention') return 'data-ai-attention';
+    if (snap?.topicId === 'hybrid-rag-pipeline') return 'data-ai-rag';
+    return 'data-ai';
+  }
 
   if (sceneName === 'Hypergraphs') {
     if (snap?.hypergraphId === 'e3-03') return 'hg-non-helly';
@@ -529,6 +578,17 @@ export function rankNextDestinations({
     boost('hypergraphs', 0.58);
     boost('games', 0.42);
     boost('soundproof', 0.38);
+  } else if (currentScene === 'DataAIHub' || currentScene === 'DataAIGroup') {
+    boost('data-ai-sql', 0.62);
+    boost('data-ai-attention', 0.6);
+    boost('data-ai-rag', 0.58);
+    boost('structures', 0.4);
+  } else if (currentScene === 'DataAITopic') {
+    boost('data-ai-sql', 0.5);
+    boost('data-ai-attention', 0.5);
+    boost('data-ai-rag', 0.5);
+    boost('soundproof', 0.46);
+    boost('structures', 0.42);
   }
 
   const ppr = computeHypergraphPPR(restart);
@@ -564,7 +624,7 @@ export function rankNextDestinations({
     if (node.id === curId) continue;
     if (node.sceneName === 'Home') continue; // Dedicated Home button already exists in top-left!
     if (node.sceneName === 'History' && (historyEntries?.length || 0) < 3) continue;
-    if (currentScene === 'Home' && ['about', 'contact', 'visitors', 'structures', 'hypergraphs', 'games'].includes(node.id)) {
+    if (currentScene === 'Home' && ['about', 'contact', 'visitors', 'structures', 'hypergraphs', 'games', 'data-ai'].includes(node.id)) {
       // On Home, the primary portals are already front-and-center in 3D!
       continue;
     }

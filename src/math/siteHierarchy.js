@@ -58,6 +58,24 @@ export const HIERARCHY_NODES = Object.freeze({
     fallbackLabel: 'Structures',
     query: '/structures',
   },
+  dataAI: {
+    id: 'dataAI',
+    labelKey: 'crumb.dataAI',
+    fallbackLabel: 'Data & AI',
+    query: '/data-ai',
+  },
+  dataAIGroup: {
+    id: 'dataAIGroup',
+    labelKey: 'crumb.dataAIGroup',
+    fallbackLabel: 'Topic Group',
+    query: '/data-ai/sql-query-internals',
+  },
+  dataAITopic: {
+    id: 'dataAITopic',
+    labelKey: 'crumb.dataAITopic',
+    fallbackLabel: 'Topic Lab',
+    query: '/data-ai/sql-query-internals/joins-execution-plans',
+  },
   hypergraphs: {
     id: 'hypergraphs',
     labelKey: 'crumb.hypergraphs',
@@ -127,6 +145,9 @@ export const SCENE_HIERARCHY_CHAINS = Object.freeze({
   Visitors: ['home', 'projects', 'visitors'],
   Games: ['home', 'projects', 'games'],
   PuzzleHub: ['home', 'projects', 'games', 'puzzleHub'],
+  DataAIHub: ['home', 'projects', 'dataAI'],
+  DataAIGroup: ['home', 'projects', 'dataAI', 'dataAIGroup'],
+  DataAITopic: ['home', 'projects', 'dataAI', 'dataAIGroup', 'dataAITopic'],
   Structures: ['home', 'projects', 'structures'],
   Hypergraphs: ['home', 'projects', 'structures', 'hypergraphs'],
   SoundProof: ['home', 'projects', 'structures', 'hypergraphs', 'soundProof'],
@@ -148,6 +169,7 @@ export const HYPEREDGE_STYLE_META = Object.freeze({
   'trail-algebra': { glyph: '⊕', accent: '#34d399' },
   'trail-acoustics': { glyph: '♪', accent: '#fb7185' },
   'trail-games': { glyph: '◆', accent: '#34d399' },
+  'trail-data-ai': { glyph: '✦', accent: '#e879f9' },
   'trail-overview': { glyph: '✦', accent: '#38bdf8' },
 });
 
@@ -217,6 +239,10 @@ export function resolveBreadcrumbState(sceneName = 'Home', snapshot = null) {
     subLabel = String(snapshot.proofId);
   } else if (sceneName === 'Conjectures' && snapshot?.conjectureId) {
     subLabel = String(snapshot.conjectureId);
+  } else if (sceneName === 'DataAIGroup' && snapshot?.groupId) {
+    subLabel = String(snapshot.groupId);
+  } else if (sceneName === 'DataAITopic' && snapshot?.topicId) {
+    subLabel = `${snapshot.topicId} (${snapshot.tier || 'basic'})`;
   }
 
   if (subLabel) {

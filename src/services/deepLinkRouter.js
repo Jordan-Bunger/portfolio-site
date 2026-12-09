@@ -55,6 +55,10 @@ const SCENE_SLUG_TO_NAME = {
   games: 'Games',
   puzzles: 'PuzzleHub',
   'puzzle-hub': 'PuzzleHub',
+  'data-ai': 'DataAIHub',
+  dataai: 'DataAIHub',
+  'data-ai-group': 'DataAIGroup',
+  'data-ai-topic': 'DataAITopic',
 };
 
 const SCENE_NAME_TO_SLUG = {
@@ -75,18 +79,23 @@ const SCENE_NAME_TO_SLUG = {
   SiteAtlas: 'atlas',
   Games: 'games',
   PuzzleHub: 'puzzles',
+  DataAIHub: 'data-ai',
+  DataAIGroup: 'data-ai-group',
+  DataAITopic: 'data-ai-topic',
 };
 
 const CLEAN_PATH_TO_SCENE = {
   '/structures': 'Structures',
   '/games': 'Games',
   '/games/puzzles': 'PuzzleHub',
+  '/data-ai': 'DataAIHub',
 };
 
 const SCENE_TO_CLEAN_PATH = {
   Structures: '/structures',
   Games: '/games',
   PuzzleHub: '/games/puzzles',
+  DataAIHub: '/data-ai',
 };
 
 /**
@@ -159,6 +168,39 @@ export function buildCanonicalQueryString(sceneName, snap = null) {
     }
     if (snap?.stageId) {
       p.set('stage', snap.stageId);
+    }
+    const qs = p.toString();
+    return qs ? `?${qs}` : '';
+  }
+
+  if (sceneName === 'DataAIHub') {
+    if (snap?.waveFilter && snap.waveFilter !== 'all') {
+      p.set('wave', String(snap.waveFilter));
+    }
+    const qs = p.toString();
+    return qs ? `?${qs}` : '';
+  }
+
+  if (sceneName === 'DataAIGroup') {
+    if (snap?.tierFilter && snap.tierFilter !== 'all') {
+      p.set('tier', snap.tierFilter);
+    }
+    const qs = p.toString();
+    return qs ? `?${qs}` : '';
+  }
+
+  if (sceneName === 'DataAITopic') {
+    if (snap?.tier && snap.tier !== 'basic') {
+      p.set('tier', snap.tier);
+    }
+    if (snap?.viewMode && snap.viewMode !== 'trace') {
+      p.set('mode', snap.viewMode);
+    }
+    if (Number.isFinite(snap?.stepIndex) && snap.stepIndex > 0) {
+      p.set('step', String(snap.stepIndex + 1));
+    }
+    if (snap?.tab && snap.tab !== 'code') {
+      p.set('tab', snap.tab);
     }
     const qs = p.toString();
     return qs ? `?${qs}` : '';
@@ -281,6 +323,17 @@ export function buildCanonicalQueryString(sceneName, snap = null) {
  */
 export function buildCanonicalUrl(sceneName, snap = null) {
   if (!sceneName || sceneName === 'Home') return '/';
+  if (sceneName === 'DataAIGroup') {
+    const g = snap?.groupId || 'sql-query-internals';
+    const query = buildCanonicalQueryString(sceneName, snap);
+    return `/data-ai/${encodeURIComponent(g)}${query}`;
+  }
+  if (sceneName === 'DataAITopic') {
+    const g = snap?.groupId || 'sql-query-internals';
+    const t = snap?.topicId || 'joins-execution-plans';
+    const query = buildCanonicalQueryString(sceneName, snap);
+    return `/data-ai/${encodeURIComponent(g)}/${encodeURIComponent(t)}${query}`;
+  }
   const cleanPath = SCENE_TO_CLEAN_PATH[sceneName] || '/';
   const query = buildCanonicalQueryString(sceneName, snap);
   return `${cleanPath}${query}`;
@@ -337,7 +390,21 @@ export function parseCanonicalQueryString(inputStr, pathnameOverride = '') {
   }
 
   const normPath = rawPath ? normalizePathname(rawPath).toLowerCase() : '';
-  const pathSceneName = CLEAN_PATH_TO_SCENE[normPath] || null;
+  let pathSceneName = CLEAN_PATH_TO_SCENE[normPath] || null;
+  let pathGroupId = null;
+  let pathTopicId = null;
+
+  if (!pathSceneName && normPath.startsWith('/data-ai/')) {
+    const segs = normPath.slice('/data-ai/'.length).split('/').filter(Boolean);
+    if (segs.length === 1) {
+      pathSceneName = 'DataAIGroup';
+      pathGroupId = decodeURIComponent(segs[0]);
+    } else if (segs.length >= 2) {
+      pathSceneName = 'DataAITopic';
+      pathGroupId = decodeURIComponent(segs[0]);
+      pathTopicId = decodeURIComponent(segs[1]);
+    }
+  }
 
   const p = new URLSearchParams(rawSearch || '');
   const hasParams = [...p.keys()].length > 0;
@@ -398,6 +465,9 @@ export function parseCanonicalQueryString(inputStr, pathnameOverride = '') {
     project: p.get('project') || null,
     arch: p.get('arch') === '1' || p.get('arch') === 'true',
     stop: p.get('stop') || null,
+    wave: p.get('wave') || null,
+    group: pathGroupId || p.get('group') || null,
+    topic: pathTopicId || p.get('topic') || null,
   };
 }
 
@@ -561,6 +631,30 @@ export function resolveInitialDeepLink(searchOrPath, registry, pathnameOverride 
     if (parsed.stop && typeof targetScene.restoreHistorySnapshot === 'function') {
       targetScene.restoreHistorySnapshot({
         stopId: parsed.stop,
+      });
+    }
+  } else if (parsed.sceneName === 'DataAIHub') {
+    if (typeof targetScene.restoreHistorySnapshot === 'function') {
+      targetScene.restoreHistorySnapshot({
+        waveFilter: parsed.wave || 'all',
+      });
+    }
+  } else if (parsed.sceneName === 'DataAIGroup') {
+    if (typeof targetScene.restoreHistorySnapshot === 'function') {
+      targetScene.restoreHistorySnapshot({
+        groupId: parsed.group || 'sql-query-internals',
+        tierFilter: parsed.tier || 'all',
+      });
+    }
+  } else if (parsed.sceneName === 'DataAITopic') {
+    if (typeof targetScene.restoreHistorySnapshot === 'function') {
+      targetScene.restoreHistorySnapshot({
+        groupId: parsed.group || 'sql-query-internals',
+        topicId: parsed.topic || 'joins-execution-plans',
+        tier: parsed.tier || null,
+        viewMode: parsed.mode === 'arch' ? 'arch' : 'trace',
+        stepIndex: Number.isFinite(parsed.step) ? parsed.step : 0,
+        tab: parsed.tab || 'code',
       });
     }
   }

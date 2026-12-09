@@ -20,6 +20,7 @@
 
 import { audioEngine } from '../services/audioEngine.js';
 import { hypergraphAudio } from './hypergraphAudio.js';
+import { dataAIAudio } from './dataAIAudio.js';
 import {
   DUCKING_DEFAULTS,
   clamp01,
@@ -203,6 +204,19 @@ class AmbientSoundtrackEngine {
       if (this.foregroundState.isPlaying) {
         this._recomputeAndSync({ reason: 'fg-retune' });
       }
+    });
+
+    // Subscribe to foreground Data & AI execution trace sonifier (P9.1)
+    this._unsubDataAIState = dataAIAudio.subscribeState((snap) => {
+      const hgPlaying = Boolean(hypergraphAudio.isPlaying);
+      if (hgPlaying) return;
+      this.foregroundState = {
+        ...this.foregroundState,
+        isPlaying: Boolean(snap?.isPlaying),
+        rootFreq: snap?.rootFreq || this.foregroundState.rootFreq,
+        scaleType: snap?.scaleType || this.foregroundState.scaleType,
+      };
+      this._recomputeAndSync({ reason: snap?.isPlaying ? 'data-ai-duck-lock' : 'data-ai-duck-release' });
     });
   }
 

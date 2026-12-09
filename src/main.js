@@ -23,6 +23,9 @@ import { HistoryScene } from './scenes/HistoryScene.js';
 import { SiteAtlasScene } from './scenes/SiteAtlasScene.js';
 import { GamesScene } from './scenes/GamesScene.js';
 import { PuzzleHubScene } from './scenes/PuzzleHubScene.js';
+import { DataAIHubScene } from './scenes/DataAIHubScene.js';
+import { DataAIGroupScene } from './scenes/DataAIGroupScene.js';
+import { DataAITopicScene } from './scenes/DataAITopicScene.js';
 import { visitorStream } from './services/visitorStream.js';
 import { navigationHistory } from './services/navigationHistory.js';
 import {
@@ -77,6 +80,9 @@ const historyScene = new HistoryScene(width, height);
 const siteAtlasScene = new SiteAtlasScene(width, height);
 const gamesScene = new GamesScene(width, height);
 const puzzleHubScene = new PuzzleHubScene(width, height);
+const dataAIHubScene = new DataAIHubScene(width, height);
+const dataAIGroupScene = new DataAIGroupScene(width, height);
+const dataAITopicScene = new DataAITopicScene(width, height);
 
 const homeScene = new HomeCube(
   width,
@@ -86,7 +92,8 @@ const homeScene = new HomeCube(
   visitorsScene,
   hypergraphScene,
   gamesScene,
-  structuresScene
+  structuresScene,
+  dataAIHubScene
 );
 
 // Canonical scene identifiers for routing, HUD metadata, history, and clickstream telemetry
@@ -106,6 +113,9 @@ historyScene.sceneName = 'History';
 siteAtlasScene.sceneName = 'SiteAtlas';
 gamesScene.sceneName = 'Games';
 puzzleHubScene.sceneName = 'PuzzleHub';
+dataAIHubScene.sceneName = 'DataAIHub';
+dataAIGroupScene.sceneName = 'DataAIGroup';
+dataAITopicScene.sceneName = 'DataAITopic';
 homeScene.sceneName = 'Home';
 
 // Parent references
@@ -125,6 +135,9 @@ historyScene.parentScene = homeScene;
 siteAtlasScene.parentScene = homeScene;
 gamesScene.parentScene = homeScene;
 puzzleHubScene.parentScene = gamesScene;
+dataAIHubScene.parentScene = homeScene;
+dataAIGroupScene.parentScene = dataAIHubScene;
+dataAITopicScene.parentScene = dataAIGroupScene;
 
 // Bidirectional links across the Hypergraph Suite, Games Hub & Researcher Workbench
 const navigate = (targetScene) => sceneManager.navigateTo(targetScene);
@@ -169,6 +182,24 @@ puzzleHubScene.onNavigate = navigate;
 puzzleHubScene.onCameraFocus = (pos, look, dur) =>
   sceneManager.spacetime.focusCamera(pos, look, dur);
 bindSnapshotSync(puzzleHubScene);
+
+dataAIHubScene.groupScene = dataAIGroupScene;
+dataAIHubScene.topicScene = dataAITopicScene;
+dataAIHubScene.onNavigate = navigate;
+dataAIHubScene.onNavigateQuery = (q) => sceneManager.navigateByCanonicalQuery(q);
+bindSnapshotSync(dataAIHubScene);
+
+dataAIGroupScene.hubScene = dataAIHubScene;
+dataAIGroupScene.topicScene = dataAITopicScene;
+dataAIGroupScene.onNavigate = navigate;
+bindSnapshotSync(dataAIGroupScene);
+
+dataAITopicScene.hubScene = dataAIHubScene;
+dataAITopicScene.groupScene = dataAIGroupScene;
+dataAITopicScene.soundProofScene = soundProofScene;
+dataAITopicScene.onNavigate = navigate;
+dataAITopicScene.onNavigateQuery = (q) => sceneManager.navigateByCanonicalQuery(q);
+bindSnapshotSync(dataAITopicScene);
 
 relationCubeScene.hypergraphScene = hypergraphScene;
 relationCubeScene.propertyGalleryScene = propertyGalleryScene;
@@ -245,6 +276,9 @@ const allScenes = [
   siteAtlasScene,
   gamesScene,
   puzzleHubScene,
+  dataAIHubScene,
+  dataAIGroupScene,
+  dataAITopicScene,
 ];
 allScenes.forEach((s) => sceneManager.registerScene(s));
 

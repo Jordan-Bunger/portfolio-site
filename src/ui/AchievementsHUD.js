@@ -51,7 +51,7 @@ export class AchievementsHUD {
 
       <div class="ach-progress-wrap">
         <div class="ach-progress-meta">
-          <span data-ach-summary>0 / 38 Unlocked</span>
+          <span data-ach-summary>0 / 47 Unlocked</span>
           <strong data-ach-pct>0%</strong>
         </div>
         <div class="ach-progress-track">

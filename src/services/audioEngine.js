@@ -7,6 +7,7 @@ export const NOTE_FREQUENCIES = {
   HYPERGRAPHS: 493.88, // B4 (completes Cmaj7 across the Home portals)
   STRUCTURES: 493.88,  // B4 (apex portal harmonic pitch for unified Data Structures Suite)
   GAMES: 659.25,       // E5 (extends PROJECTS chord to radiant Cmaj9)
+  DATA_AI: 587.33,     // D5 (harmonic 9th for Data & AI Neural Attention Lattice)
   PUZZLE_HUB: 523.25,  // C5
   BACK: 220.0,         // A3
   FORWARD: 293.66,     // D4

@@ -403,6 +403,44 @@ export const ACHIEVEMENT_CATALOG = [
     target: 1,
   },
 
+  // Data & AI Encyclopedia (P9)
+  {
+    id: 'data-ai-explorer',
+    category: 'Data & AI',
+    tier: 'common',
+    icon: '✦',
+    title: 'Neural Lattice Initiate',
+    desc: 'Enter the 3D Data & AI Encyclopedia and inspect an interactive step-through topic lab.',
+    target: 1,
+  },
+  {
+    id: 'data-ai-master',
+    category: 'Data & AI',
+    tier: 'rare',
+    icon: '◈',
+    title: 'Pipeline Architect',
+    desc: 'Solve a Predict-the-Output or Fix-the-Pipeline micro-challenge inside the Data & AI Encyclopedia.',
+    target: 1,
+  },
+  {
+    id: 'data-ai-loom',
+    category: 'Data & AI',
+    tier: 'rare',
+    icon: '♪',
+    title: 'Algorithmic Polyphony',
+    desc: 'Project a Data & AI execution trace directly into the 3D Sound Proof Acoustic Loom.',
+    target: 1,
+  },
+  {
+    id: 'data-ai-sandbox',
+    category: 'Data & AI',
+    tier: 'rare',
+    icon: '⚡',
+    title: 'In-Browser Alchemist',
+    desc: 'Execute live SQL or Python directly in the browser via the opt-in DuckDB-WASM or Pyodide sandbox.',
+    target: 1,
+  },
+
   // Spacetime & Aesthetics
   {
     id: 'spacetime-pilot',
@@ -786,6 +824,28 @@ class AchievementsService {
 
   recordAiMusicSteered() {
     this._unlock('ai-sound-alchemist');
+  }
+
+  recordDataAIVisit(target = 'hub') {
+    if (target && target !== 'hub') {
+      this._unlock('data-ai-explorer');
+    }
+  }
+
+  recordDataAIChallengeMastered(snap = null) {
+    if (!snap || (snap.totalTierSolves || 0) >= 1) {
+      this._unlock('data-ai-master');
+    }
+  }
+
+  recordDataAILoom() {
+    this._unlock('data-ai-loom');
+  }
+
+  recordDataAISandboxRun(res = null) {
+    if (!res || res.ok) {
+      this._unlock('data-ai-sandbox');
+    }
   }
 
   recordSpacetimeTimeBend() {

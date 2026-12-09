@@ -94,6 +94,11 @@
       "name": "3D Hypergraph Researcher Workbench (13 Live Scenes)",
       "scene": "?scene=hypergraphs",
       "summary": "T0 hypergraph encyclopedia with exact combinatorial invariants (nu, tau, nu*=tau*, Konig gap, Property B, Helly, Conformality, Balancedness, GYO alpha-acyclicity, VC-dimension, |Aut(H)|, Nerve Betti numbers), Conjectures Lab + Counterexample Hunter, Visual Proofs Atlas, Boolean Query Sieve, Acoustic Loom (M <-> M^T), and 1:1 canonical deep links."
+    },
+    {
+      "name": "Interactive 3D Data & AI Encyclopedia (/data-ai)",
+      "scene": "/data-ai",
+      "summary": "3-level 3D Senior Data & AI Engineering Encyclopedia (/data-ai -> /data-ai/<group> -> /data-ai/<group>/<topic>) with 14 domain groups, 84 mapped topics, Basic/Intermediate/Advanced step-through SQL & Python simulators, bespoke 3D execution traces, 3D system architecture blueprints, Predict/Fix challenges, Sound Proof Acoustic Loom bridge, and 100% 8-locale lazy packs."
     }
   ],
   "scenes": [
@@ -106,6 +111,9 @@
     { "name": "VisualProofs", "query": "?scene=proofs", "description": "Animated 3D proofs (Berge-Gilmore, LP Sandwich, GYO Database Acyclicity)" },
     { "name": "PropertyGallery", "query": "?scene=gallery", "description": "Compound Boolean Query Sieve & n=4 slices 3D lattice" },
     { "name": "SoundProof", "query": "?scene=soundproof", "description": "Acoustic Loom 90-degree geometric time-pitch duality" },
-    { "name": "History", "query": "?scene=history", "description": "3D session navigation timeline and golden agent trace hyperedges" }
+    { "name": "History", "query": "?scene=history", "description": "3D session navigation timeline and golden agent trace hyperedges" },
+    { "name": "DataAIHub", "query": "/data-ai", "description": "3D Data & AI Encyclopedia Hub across 14 domain groups and 84 mapped topics" },
+    { "name": "DataAIGroup", "query": "/data-ai/sql-query-internals", "description": "3D Topic Group constellation with Basic/Intermediate/Advanced tracks and related portals" },
+    { "name": "DataAITopic", "query": "/data-ai/sql-query-internals/joins-execution-plans", "description": "Bespoke 3D step-through SQL/Python trace, 3D Architecture Blueprint, Sound Proof Loom bridge & challenges" }
   ]
 }

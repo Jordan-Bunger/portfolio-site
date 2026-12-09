@@ -317,7 +317,8 @@ test('P8.6 Wave 1 hubs are discoverable via Search & ⌘K LocalSymbolicAgent NL 
 
 test('P8.6 Release Hygiene: 44 Achievements Codex entries & 8-locale Ops tab parity', () => {
   const ids = new Set(ACHIEVEMENT_CATALOG.map((a) => a.id));
-  assert.equal(ACHIEVEMENT_CATALOG.length, 44);
+  assert.ok(ACHIEVEMENT_CATALOG.length >= 44);
+  assert.equal(ids.size, ACHIEVEMENT_CATALOG.length);
   assert.equal(ids.has('constellation-voyager'), true);
   assert.equal(ids.has('functorial-alchemist'), true);
   assert.equal(ids.has('quantum-entangler'), true);

@@ -4,6 +4,7 @@ import { audioEngine, NOTE_FREQUENCIES } from '../services/audioEngine.js';
 import { visitorStream } from '../services/visitorStream.js';
 import { subscribeLocale, t } from '../services/i18n.js';
 import { a11yService } from '../services/a11yService.js';
+import { buildNeuralAttentionLatticeMini } from './dataAI/sharedPrimitives.js';
 
 const PORTAL_EDGE_IDLE_OPACITY = 0.78;
 const PORTAL_EDGE_HOVER_OPACITY = 1.0;
@@ -11,6 +12,7 @@ const PORTAL_EDGE_HOVER_OPACITY = 1.0;
 // Affine self-similarity parameters for the infinite Droste fractal portal inside PROJECTS
 const RECURSIVE_PORTAL_POS = new THREE.Vector3(0.92, 0.08, 0.24);
 const GAMES_PORTAL_POS = new THREE.Vector3(1.94, 0.94, -0.06);
+const DATA_AI_PORTAL_POS = new THREE.Vector3(1.56, -0.88, -0.18);
 const RECURSIVE_SCALE = 0.138;
 const RECURSIVE_MAX_DEPTH = 3;
 
@@ -37,7 +39,8 @@ export class HomeCube {
     visitorsScene = null,
     hypergraphScene = null,
     gamesScene = null,
-    structuresScene = null
+    structuresScene = null,
+    dataAIHubScene = null
   ) {
     this.sceneName = 'Home';
 
@@ -48,6 +51,7 @@ export class HomeCube {
     this.hypergraphScene = hypergraphScene;
     this.gamesScene = gamesScene;
     this.structuresScene = structuresScene || hypergraphScene;
+    this.dataAIHubScene = dataAIHubScene;
 
     // 2. Initialize scene & camera on deep midnight backdrop
     this.scene = new THREE.Scene();
@@ -172,6 +176,11 @@ export class HomeCube {
     });
     this.scene.add(this.gamesPortal);
 
+    // 7c. Data & AI Encyclopedia Portal — Upper-Left of PROJECTS Hyperedge (Bespoke 3D Neural Attention Lattice!)
+    this.dataAIPortal = this._buildDataAILatticePortal();
+    this.dataAIPortal.position.copy(DATA_AI_PORTAL_POS);
+    this.scene.add(this.dataAIPortal);
+
     // 8. Recursive Fractal Self-Portal — jordanbunger.info nested inside its own PROJECTS hyperedge!
     this.recursionDepth = 0;
     this.recursiveLoopMode = 'preserve'; // 'preserve' (loop from current viewpoint) | 'reset' (canonical front reset)
@@ -189,6 +198,7 @@ export class HomeCube {
       this.visitorsPortal,
       this.hypergraphsPortal,
       this.gamesPortal,
+      this.dataAIPortal,
       this.recursiveHomePortal,
     ];
     this._isTransitioning = false;
@@ -427,6 +437,12 @@ export class HomeCube {
       0x34d399,
       useLiveTextures ? this.gamesRenderTarget.texture : null
     );
+    const miniDataAI = buildNeuralAttentionLatticeMini({
+      scale: 0.72,
+      interactive: false,
+    });
+    miniDataAI.group.position.copy(DATA_AI_PORTAL_POS);
+    group.add(miniDataAI.group);
 
     // Mini Hypergraphs Twin-Sphere Venn portal
     const miniHg = new THREE.Group();
@@ -589,6 +605,7 @@ export class HomeCube {
       miniIcosa,
       miniVisitors,
       miniGames,
+      miniDataAI,
       miniHg,
       nextRing,
     });
@@ -674,15 +691,16 @@ export class HomeCube {
       });
     };
 
-    // Primary translucent PROJECTS hyperedge wrapping { Structures, Games, Visitors, This Site ∞ }
+    // Primary translucent PROJECTS hyperedge wrapping { Structures, Data & AI, Games, Visitors, This Site ∞ }
     makeHyperedgeCluster({
       id: 'projects',
-      label: 'PROJECTS · { STRUCTURES, GAMES, VISITORS, THIS SITE ∞ }',
+      label: 'PROJECTS · { STRUCTURES, DATA & AI, GAMES, VISITORS, THIS SITE ∞ }',
       compactLabel: 'PROJECTS',
       memberPortals: [
         this.hypergraphsPortal,
         this.visitorsPortal,
         this.gamesPortal,
+        this.dataAIPortal,
         this.recursiveHomePortal,
       ],
       colorHex: 0x22d3ee,
@@ -730,6 +748,43 @@ export class HomeCube {
     const guides = new THREE.LineSegments(geo, mat);
     guides.raycast = () => {};
     this.scene.add(guides);
+  }
+
+  _buildDataAILatticePortal() {
+    const root = new THREE.Group();
+    const lattice = buildNeuralAttentionLatticeMini({ scale: 0.74, interactive: true });
+    root.add(lattice.group);
+    this._dataAILattice = lattice;
+
+    const hitSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.64, 14, 14),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    root.add(hitSphere);
+
+    const ringBase = new THREE.Color(0x38bdf8);
+    const ringHover = new THREE.Color(0xf5d0fe).multiplyScalar(1.4);
+
+    root.userData = {
+      isPortalRoot: true,
+      isInteractable: true,
+      targetScene: this.dataAIHubScene,
+      name: 'Data & AI',
+      slug: 'data-ai',
+      hoverFreq: NOTE_FREQUENCIES.DATA_AI || NOTE_FREQUENCIES.PORTAL,
+      labelOffsetY: -0.92,
+      isHovered: false,
+      targetScale: 1.0,
+      hoverBlend: 0,
+      labelEl: null,
+      updateHoverVisual: (hovered, blend) => {
+        lattice.ringAMat.color.copy(ringBase).lerp(ringHover, blend);
+        lattice.ringAMat.opacity = 0.68 + blend * 0.32;
+        lattice.ringBMat.opacity = 0.58 + blend * 0.38;
+        lattice.lineMat.opacity = 0.52 + blend * 0.44;
+      },
+    };
+    return root;
   }
 
   _buildHypergraphsVennPortal() {
@@ -1046,6 +1101,7 @@ export class HomeCube {
       Structures: 'portal.structures',
       Hypergraphs: 'portal.hypergraphs',
       Games: 'portal.games',
+      'Data & AI': 'portal.dataAI',
     };
     for (const portal of this.interactables) {
       const labelEl = portal.userData?.labelEl;
@@ -1609,6 +1665,9 @@ export class HomeCube {
       this.gamesPortal.rotation.y = rotTime * 0.32;
       this.gamesPortal.rotation.x = rotTime * 0.16;
     }
+    if (this._dataAILattice) {
+      this._dataAILattice.animate(rotTime, 1.0);
+    }
 
     for (const layer of this._fractalAnimLayers) {
       layer.miniCube.rotation.copy(this.cube.rotation);
@@ -1616,6 +1675,9 @@ export class HomeCube {
       layer.miniVisitors.rotation.copy(this.visitorsPortal.rotation);
       if (layer.miniGames && this.gamesPortal) {
         layer.miniGames.rotation.copy(this.gamesPortal.rotation);
+      }
+      if (layer.miniDataAI) {
+        layer.miniDataAI.animate(rotTime, 1.0);
       }
       layer.miniHg.rotation.copy(this.hypergraphsPortal.rotation);
       layer.nextRing.rotation.z = -rotTime * 0.42;

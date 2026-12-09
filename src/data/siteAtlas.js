@@ -552,6 +552,31 @@ export const SITE_ATLAS_NODES = [
     tags: ['p8', 'data-structures', 'cubes', 'grammar-of-graphics', 'polytopes', 'active'],
   },
   {
+    id: 'p9-data-ai-encyclopedia',
+    title: 'P9.1: Interactive 3D Data & AI Encyclopedia (Wave 0 Engine + 3 Flagship Topics)',
+    shortLabel: 'P9 Data & AI',
+    status: 'active',
+    temporalBand: 'present',
+    phase: 'p9',
+    phaseLabel: 'Active Sprint · P9.1 Shipped Locally',
+    whatItDoes:
+      'Launches the 3-level 3D Data & AI Encyclopedia (/data-ai → /data-ai/<group> → /data-ai/<group>/<topic>) with 14 domain groups, 84 mapped topics, deterministic step-through SQL/Python simulators, 3D Trace ↔ Arch Blueprint toggle, Sound Proof Loom bridge, and 100% lazy-loaded 8-locale parity.',
+    howToInteract:
+      'Enter the 3D Neural Attention Lattice portal on Home or open /data-ai to explore the 3 flagship Wave 0 labs (SQL Joins, Scaled Dot-Product Attention, Hybrid RAG), solve Basic/Intermediate/Advanced challenges, and jump to /structures math foundations.',
+    deliverables: [
+      'P9.1 Shipped Locally: DataAIHubScene, DataAIGroupScene, DataAITopicScene, Related-Topics Hypergraph, HomeCube 3D Neural Attention Lattice & per-group lazy Vite code-splitting',
+      '3 Complete Flagship Labs (SQL Joins, Scaled Attention, Hybrid RAG) with bespoke 3D renderers, 3D Architecture Diagrams, dataAIAudio + SoundProof Loom IR bridge & 8-locale packs',
+    ],
+    canonicalQuery: '/data-ai',
+    docUrl: `${REPO_BLOB_BASE}/ROADMAP.md#p9--interactive-gamified-audiovisual-3d-data--ai-encyclopedia-flagship--high-priority--next-up`,
+    docLabel: 'ROADMAP · P9 Plan',
+    sceneName: 'DataAIHub',
+    shape: 'icosahedron',
+    accent: '#e879f9',
+    position: [1.85, 0.42, 0.92],
+    tags: ['p9', 'data-ai', 'sql', 'transformers', 'attention', 'rag', 'mlops', 'encyclopedia', 'active'],
+  },
+  {
     id: 'backlog-geojson-globe',
     title: '3D GeoJSON Globe & Career Timeline',
     shortLabel: 'GeoJSON Globe',
@@ -624,6 +649,7 @@ export const SITE_ATLAS_HYPEREDGES = [
       'ppr-command-nav',
       'p1-cloud-run-cutover',
       'p2-full-architecture',
+      'p9-data-ai-encyclopedia',
     ],
   },
   {
@@ -646,7 +672,7 @@ export const SITE_ATLAS_HYPEREDGES = [
     shortName: 'Audio',
     colorHex: 0xc084fc,
     accent: '#c084fc',
-    members: ['acoustic-loom', 'p3-ambient-soundtrack', 'p7-synth-dj-deck', 'p8-data-structures-suite'],
+    members: ['acoustic-loom', 'p3-ambient-soundtrack', 'p7-synth-dj-deck', 'p8-data-structures-suite', 'p9-data-ai-encyclopedia'],
   },
   {
     id: 'he-creative',

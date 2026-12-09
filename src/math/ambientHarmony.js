@@ -175,6 +175,19 @@ export const HYPEREDGE_HARMONY_PROFILES = Object.freeze({
     driftRate: 0.3,
     accent: '#34d399',
   },
+  'trail-data-ai': {
+    id: 'trail-data-ai',
+    name: 'Data & AI Engineering Encyclopedia',
+    rootMidi: 50, // D3 (146.83 Hz)
+    modeName: 'Lydian',
+    chordSymbol: 'Dmaj9♯11',
+    padIntervals: [0, 7, 11, 14, 18],
+    motifIntervals: [0, 2, 4, 6, 7, 9, 11, 14],
+    warmth: 0.6,
+    density: 0.52,
+    driftRate: 0.28,
+    accent: '#e879f9',
+  },
 });
 
 /**

@@ -357,6 +357,13 @@ export function compileNaturalLanguagePrompt(rawText) {
       confidence: 0.96,
       toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/structures?type=combinatorics-matroids' } }],
     });
+  } else if (/\b(reverse[\s-]?mode\s*backprop|activation\s*checkpoint|gradient\s*checkpoint|vector[\s-]?jacobian|\bvjp\b|backprop\s*autodiff)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Autodiff & Reverse-Mode Backprop (3D)',
+      subtitle: 'Computational DAG, reverse-mode VJP & O(√L) activation checkpointing (/data-ai/deep-learning/backprop-autodiff)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/deep-learning/backprop-autodiff' } }],
+    });
   } else if (/\b(turing\s*machine|busy\s*beaver|bb\(3\)|binary\s*incrementer|palindrome\s*tm|backprop\w*|neural\s*(?:graph|network|mlp)|autodiff|self[\s-]?attention|attention\s*head|transformer\s*head)\b/.test(lower)) {
     plans.push({
       title: 'Open Turing Machines & Neural Computation Graphs',
@@ -496,6 +503,594 @@ export function compileNaturalLanguagePrompt(rawText) {
       subtitle: 'Playable 3D hypergraph puzzles & interactive projects hub (/games)',
       confidence: 0.94,
       toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/games' } }],
+    });
+  } else if (/\b(broadcast\s*(?:hash|join|vs)|f\.broadcast|autoBroadcastJoinThreshold)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Broadcast vs. Sort-Merge Joins (3D)',
+      subtitle: 'Driver broadcast hash fan-out, OOM guard & Sort-Merge shuffle ring (/data-ai/distributed-compute/broadcast-vs-sort-merge)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/distributed-compute/broadcast-vs-sort-merge' } }],
+    });
+  } else if (/\b(hash\s*join|sort[\s-]?merge|nested\s*loop|execution\s*plan|work_mem|sql\s*joins?)\b/.test(lower)) {
+    plans.push({
+      title: 'Open SQL Joins & Execution Plans (3D)',
+      subtitle: 'Interactive 3D Hash/Sort-Merge/Nested-Loop trace & query plan (/data-ai/sql-query-internals/joins-execution-plans)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/sql-query-internals/joins-execution-plans' } }],
+    });
+  } else if (/\b(window\s*functions?|rows\s*vs\s*range|sliding\s*frame|partition\s*by)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Window Functions & Frames (3D)',
+      subtitle: 'Partitioned 3D lanes & ROWS vs RANGE peer-tie frame lab (/data-ai/sql-query-internals/window-functions-frames)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/sql-query-internals/window-functions-frames' } }],
+    });
+  } else if (/\b(recursive\s*ctes?|with\s*recursive|subquery\s*unnest|decorrelat)/i.test(lower)) {
+    plans.push({
+      title: 'Open Recursive CTEs & Unnesting (3D)',
+      subtitle: '3D BFS working-table expansion, cycle guards & semi-join unnesting (/data-ai/sql-query-internals/recursive-ctes-unnesting)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/sql-query-internals/recursive-ctes-unnesting' } }],
+    });
+  } else if (/\b(b[\s+]?tree|lsm[\s-]?tree|sstable|parquet\s*column|columnar\s*index)/i.test(lower)) {
+    plans.push({
+      title: 'Open B-Tree, LSM & Columnar Indexes (3D)',
+      subtitle: 'Morphing 3D storage layouts & read/write/analytical amplification (/data-ai/sql-query-internals/btree-lsm-columnar-indexes)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/sql-query-internals/btree-lsm-columnar-indexes' } }],
+    });
+  } else if (/\b(zone\s*maps?|partition\s*prun|z[\s-]?order|predicate\s*pushdown|micro[\s-]?partition)/i.test(lower)) {
+    plans.push({
+      title: 'Open Partitioning, Clustering & Pushdown (3D)',
+      subtitle: '24-block 3D lakehouse zone-map pruning & Z-Order vault (/data-ai/sql-query-internals/partitioning-clustering-pushdown)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/sql-query-internals/partitioning-clustering-pushdown' } }],
+    });
+  } else if (/\b(cardinality\s*estimat|q[\s-]?error|cost[\s-]?based\s*optimizer|join[\s-]?order\s*dp)/i.test(lower)) {
+    plans.push({
+      title: 'Open Cost Models & Cardinality Estimation (3D)',
+      subtitle: 'Histograms, HyperLogLog NDV, Q-Error & Join-Order DP (/data-ai/sql-query-internals/query-cost-cardinality)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/sql-query-internals/query-cost-cardinality' } }],
+    });
+  } else if (/\b(star\s*vs\.?\s*snowflake|snowflake\s*schema|star\s*schema(?!\s*cube)|surrogate\s*keys?)/i.test(lower)) {
+    plans.push({
+      title: 'Open Star vs. Snowflake Schemas (3D)',
+      subtitle: 'Radial Star vs 3NF Snowflake chains & surrogate key hash probes (/data-ai/data-modeling-warehousing/star-vs-snowflake-schemas)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/data-modeling-warehousing/star-vs-snowflake-schemas' } }],
+    });
+  } else if (/\b(slowly\s*changing\s*dimension|scd\s*[1-6]|type\s*2\s*scd|mini[\s-]?dimension|valid_from)/i.test(lower)) {
+    plans.push({
+      title: 'Open Slowly Changing Dimensions (3D)',
+      subtitle: 'SCD Types 1–6 temporal timeline, PIT joins & Type 4 mini-dimensions (/data-ai/data-modeling-warehousing/slowly-changing-dimensions)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/data-modeling-warehousing/slowly-changing-dimensions' } }],
+    });
+  } else if (/\b(fact\s*granularit|conformed\s*dim|drill[\s-]?across|chasm\s*trap|fan[\s-]?out\s*trap|semi[\s-]?additive)/i.test(lower)) {
+    plans.push({
+      title: 'Open Fact Granularity & Conformed Dims (3D)',
+      subtitle: 'Transaction/Periodic/Accumulating facts, fan-out traps & drill-across (/data-ai/data-modeling-warehousing/fact-granularity-conformed)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/data-modeling-warehousing/fact-granularity-conformed' } }],
+    });
+  } else if (/\b(medallion\s*lakehouse|bronze\s*silver\s*gold|dead[\s-]?letter\s*quarantine|small[\s-]?file\s*compaction)/i.test(lower)) {
+    plans.push({
+      title: 'Open Medallion Lakehouse Architecture (3D)',
+      subtitle: 'Bronze → Silver → Gold tiers, Dead-Letter Quarantine & OPTIMIZE compaction (/data-ai/data-modeling-warehousing/medallion-lakehouse)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/data-modeling-warehousing/medallion-lakehouse' } }],
+    });
+  } else if (/\b(paged\s*attention|pagedattention|block\s*tables?|vllm\s*paging|copy[\s-]?on[\s-]?write\s*prefix)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open PagedAttention & Block Tables (3D)',
+      subtitle: 'Virtual 16-tok KV pages, 3.5% frag waste & CoW prefix sharing (/data-ai/llm-inference-serving/paged-attention)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/llm-inference-serving/paged-attention' } }],
+    });
+  } else if (/\b(iceberg|delta\s*lake|copy[\s-]?on[\s-]?write|merge[\s-]?on[\s-]?read|delete\s*vectors?|table\s*snapshots?|time\s*travel)/i.test(lower)) {
+    plans.push({
+      title: 'Open Iceberg & Delta Table Snapshots (3D)',
+      subtitle: 'Immutable manifest trees, CoW vs MoR delete vectors & OCC time travel (/data-ai/data-modeling-warehousing/iceberg-delta-snapshots)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/data-modeling-warehousing/iceberg-delta-snapshots' } }],
+    });
+  } else if (/\b(eval\s*harness\w*|golden\s*regression|slice\s*metrics?|simpson'?s?\s*paradox\s*eval|ci\s*release\s*gate)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Offline & Online Eval Harnesses (3D)',
+      subtitle: 'Golden regression suites, per-slice floors, deterministic checks & blocking CI gates (/data-ai/production-mlops/eval-harnesses)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/production-mlops/eval-harnesses' } }],
+    });
+  } else if (/\b(llm[\s-]?as[\s-]?a[\s-]?judge|cohen[\s'’]*s?\s*(?:kappa|κ)|position\s*bias|verbosity\s*bias|rubric\s*calibrat)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open LLM-as-a-Judge & Rubric Calibration (3D)',
+      subtitle: 'Anchored rubrics, A/B position swapping, CoT-first & Cohen κ calibration (/data-ai/production-mlops/llm-as-a-judge)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/production-mlops/llm-as-a-judge' } }],
+    });
+  } else if (/\b(feature\s*stores?|asof\s*(?:left\s*)?join|point[\s-]?in[\s-]?time\s*join|train[\s/-]?serve\s*skew)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Feature Stores & Point-in-Time Joins (3D)',
+      subtitle: 'Zero-leakage ASOF PIT joins, online/offline Redis parity & TTL guards (/data-ai/production-mlops/feature-stores-pit-joins)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/production-mlops/feature-stores-pit-joins' } }],
+    });
+  } else if (/\b(drift\s*detect\w*|concept\s*drift|embedding\s*drift|population\s*stability\s*index|\bpsi\b\s*threshold|ks[\s-]?test\s*drift)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Data, Concept & Embedding Drift (3D)',
+      subtitle: 'Tabular PSI, embedding centroid cosine shift & closed-loop retraining (/data-ai/production-mlops/drift-detection)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/production-mlops/drift-detection' } }],
+    });
+  } else if (/\b(shadow\s*(?:mode|canary|rollout)|canary\s*rollout|\bcuped\b|variance\s*reduction\s*a\/b|auto[\s-]?rollback)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Shadow, Canary & A/B Rollouts (3D)',
+      subtitle: 'Dark-traffic shadowing, 5% canary ramps, CUPED variance reduction & 45s rollback (/data-ai/production-mlops/shadow-canary-rollouts)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/production-mlops/shadow-canary-rollouts' } }],
+    });
+  } else if (/\b(token\s*budgets?|denial[\s-]?of[\s-]?wallet|\bdow\b\s*guard|cost\s*caps?|finops\s*guard|per[\s-]?ip\s*rate\s*limit)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Token Budgets, Caching & Cost Caps (3D)',
+      subtitle: 'Per-IP/global DoW caps, context/output token budgets & graceful fallback (/data-ai/production-mlops/token-budgets-cost-guardrails)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/production-mlops/token-budgets-cost-guardrails' } }],
+    });
+  } else if (/\b(data\s*vault|hubs?\s*(?:and|,)?\s*links?\s*(?:and|,)?\s*satellites?|pit\s*table|bridge\s*table)/i.test(lower)) {
+    plans.push({
+      title: 'Open Data Vault & Normalization Tradeoffs (3D)',
+      subtitle: 'Hub–Link–Satellite constellation & PIT/Bridge Star Information Marts (/data-ai/data-modeling-warehousing/data-vault-tradeoffs)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/data-modeling-warehousing/data-vault-tradeoffs' } }],
+    });
+  } else if (/\b(mapreduce|map[\s-]?reduce|combiner|reducebykey|map[\s-]?side\s*pre)/i.test(lower)) {
+    plans.push({
+      title: 'Open MapReduce & Combiner Mechanics (3D)',
+      subtitle: 'Parallel map splits, local combiner funnels & bipartite shuffle web (/data-ai/distributed-compute/mapreduce-combiner-mechanics)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/distributed-compute/mapreduce-combiner-mechanics' } }],
+    });
+  } else if (/\b(spark\s*dag|catalyst\s*optim|whole[\s-]?stage\s*codegen|logical\s*(?:to|->)?\s*physical\s*dag|lineage\s*replay)/i.test(lower)) {
+    plans.push({
+      title: 'Open Spark Logical → Physical DAGs (3D)',
+      subtitle: 'Catalyst pushdown, Whole-Stage CodeGen JIT capsule & lineage replay (/data-ai/distributed-compute/spark-logical-physical-dags)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/distributed-compute/spark-logical-physical-dags' } }],
+    });
+  } else if (/\b(narrow\s*vs\.?\s*wide|wide\s*shuffle|coalesce\s*vs\.?\s*repartition|shuffle\s*partitions?)/i.test(lower)) {
+    plans.push({
+      title: 'Open Narrow vs. Wide Shuffle Stages (3D)',
+      subtitle: '1:1 Narrow pipelines vs all-to-all Wide shuffle lattice & 128 MB sizing (/data-ai/distributed-compute/narrow-vs-wide-shuffles)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/distributed-compute/narrow-vs-wide-shuffles' } }],
+    });
+  } else if (/\b(data\s*skew|key\s*salting|salting\s*strateg|straggler\s*task|aqe\s*skew)/i.test(lower)) {
+    plans.push({
+      title: 'Open Data Skew & Salting Strategies (3D)',
+      subtitle: '8-lane 3D executor skyline, hot-key salting & AQE skew split (/data-ai/distributed-compute/data-skew-salting)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/distributed-compute/data-skew-salting' } }],
+    });
+  } else if (/\b(spill[\s-]?to[\s-]?disk|unified\s*memory|\baqe\b|adaptive\s*query\s*execution|external\s*sorter)/i.test(lower)) {
+    plans.push({
+      title: 'Open Spill-to-Disk, Memory & AQE (3D)',
+      subtitle: 'JVM Unified Memory Tank, NVMe spill platter & AQE runtime planner (/data-ai/distributed-compute/spill-memory-aqe)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/distributed-compute/spill-memory-aqe' } }],
+    });
+  } else if (/\b(kafka\s*(?:topics?|partitions?|offsets?)|acks=all|commit\s*log\s*offsets?)/i.test(lower)) {
+    plans.push({
+      title: 'Open Kafka Topics, Partitions & Offsets (3D)',
+      subtitle: 'Append-only commit logs, key-hash ordering & acks=all ISR replication (/data-ai/streaming-pipelines/kafka-partitions-offsets)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/streaming-pipelines/kafka-partitions-offsets' } }],
+    });
+  } else if (/\b(consumer\s*groups?|cooperative\s*sticky|rebalanc|consumer\s*lag)/i.test(lower)) {
+    plans.push({
+      title: 'Open Consumer Groups & Rebalancing (3D)',
+      subtitle: 'Partition ownership, idle pod ceiling & Cooperative Sticky handoffs (/data-ai/streaming-pipelines/consumer-groups-rebalancing)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/streaming-pipelines/consumer-groups-rebalancing' } }],
+    });
+  } else if (/\b(event[\s-]?time|watermarks?|out[\s-]?of[\s-]?orderness|withidleness)/i.test(lower)) {
+    plans.push({
+      title: 'Open Event Time & Watermarks (3D)',
+      subtitle: 'Advancing 3D watermark glass wall, completeness vs latency & idle guards (/data-ai/streaming-pipelines/event-time-watermarks)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/streaming-pipelines/event-time-watermarks' } }],
+    });
+  } else if (/\b(tumbling\s*window|sliding\s*window|session\s*window|allowed\s*lateness|late\s*data|side\s*output)/i.test(lower)) {
+    plans.push({
+      title: 'Open Windows & Late Data Handling (3D)',
+      subtitle: 'Tumbling/Sliding/Session windows, grace halo & Side-Output routing (/data-ai/streaming-pipelines/windows-late-data)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/streaming-pipelines/windows-late-data' } }],
+    });
+  } else if (/\b(exactly[\s-]?once|idempotent\s*producer|read_committed|2pc\s*transact|\beos\b)/i.test(lower)) {
+    plans.push({
+      title: 'Open Exactly-Once & Idempotent Producers (3D)',
+      subtitle: 'PID+Seq dedupe shield, 2PC transactions, read_committed & UPSERT sinks (/data-ai/streaming-pipelines/exactly-once-idempotence)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/streaming-pipelines/exactly-once-idempotence' } }],
+    });
+  } else if (/\b(change\s*data\s*capture|debezium|transactional\s*outbox|outbox\s*pattern|wal\s*cdc|dual[\s-]?write)/i.test(lower)) {
+    plans.push({
+      title: 'Open Change Data Capture & Outbox (3D)',
+      subtitle: 'ACID Outbox + WAL Debezium tape eliminating dual-write split-brain (/data-ai/streaming-pipelines/cdc-outbox-pattern)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/streaming-pipelines/cdc-outbox-pattern' } }],
+    });
+  } else if (/\b(dag\s*schedul|dynamic\s*task|deferrable\s*sensor|airflow\s*dag|poke\s*sensor)/i.test(lower)) {
+    plans.push({
+      title: 'Open DAG Scheduling & Dynamic Tasks (3D)',
+      subtitle: 'Topological fan-out/fan-in, Deferrable Async sensors & backoff retries (/data-ai/orchestration-quality/dag-scheduling-dynamic-tasks)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/orchestration-quality/dag-scheduling-dynamic-tasks' } }],
+    });
+  } else if (/\b(write[\s-]?audit[\s-]?publish|\bwap\b|atomic\s*swaps?|idempotent\s*pipeline|partition\s*overwrite)/i.test(lower)) {
+    plans.push({
+      title: 'Open Idempotency & Atomic Swaps (3D)',
+      subtitle: 'Write-Audit-Publish (WAP) staging branch, audit gate & 0s atomic swap (/data-ai/orchestration-quality/idempotency-atomic-swaps)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/orchestration-quality/idempotency-atomic-swaps' } }],
+    });
+  } else if (/\b(backfills?|partition\s*reruns?|max_active_runs|logical\s*date)/i.test(lower)) {
+    plans.push({
+      title: 'Open Backfills & Partition Reruns (3D)',
+      subtitle: '3D partition calendar, {{ ds }} determinism & isolated backfill pools (/data-ai/orchestration-quality/backfills-partition-reruns)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/orchestration-quality/backfills-partition-reruns' } }],
+    });
+  } else if (/\b(data\s*contracts?|schema\s*evolution|schema\s*registry|full_transitive|backward\s*compat)/i.test(lower)) {
+    plans.push({
+      title: 'Open Data Contracts & Schema Evolution (3D)',
+      subtitle: 'Avro/Protobuf compatibility lattice & shift-left CI contract gates (/data-ai/orchestration-quality/data-contracts-schemas)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/orchestration-quality/data-contracts-schemas' } }],
+    });
+  } else if (/\b(column[\s-]?level\s*lineage|sql\s*ast\s*lineage|blast[\s-]?radius|expand[\s-]?contract|openlineage)/i.test(lower)) {
+    plans.push({
+      title: 'Open Column-Level Lineage & Impact (3D)',
+      subtitle: '4-layer SQL AST column provenance graph & Expand-Contract rollouts (/data-ai/orchestration-quality/column-lineage-impact)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/orchestration-quality/column-lineage-impact' } }],
+    });
+  } else if (/\b(freshness\s*sla|circuit\s*breakers?|data\s*observability|lkg\s*snapshot|last[\s-]?known[\s-]?good)/i.test(lower)) {
+    plans.push({
+      title: 'Open Freshness SLAs & Circuit Breakers (3D)',
+      subtitle: 'Telemetry gauges, physical circuit breaker & LKG snapshot ML bypass (/data-ai/orchestration-quality/freshness-slas-breakers)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/orchestration-quality/freshness-slas-breakers' } }],
+    });
+  } else if (/\b(linear\s*regression|logistic\s*regression|sigmoid\s*log[\s-]?odds|ols\s*projection|huber\s*loss)/i.test(lower)) {
+    plans.push({
+      title: 'Open Linear & Logistic Regression (3D)',
+      subtitle: 'OLS projection vs Sigmoid log-odds hyperplane, feature scaling & τ tuning (/data-ai/classical-ml/linear-logistic-geometry)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/classical-ml/linear-logistic-geometry' } }],
+    });
+  } else if (/\b(decision\s*trees?|gini\s*impurity|information\s*gain|ccp_alpha|cost[\s-]?complexity\s*prun)/i.test(lower)) {
+    plans.push({
+      title: 'Open Decision Trees & Impurity Splits (3D)',
+      subtitle: 'Axis-aligned spatial cuts, Gini vs Entropy splits & ccp_alpha pruning (/data-ai/classical-ml/decision-trees-splitting)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/classical-ml/decision-trees-splitting' } }],
+    });
+  } else if (/\b(random\s*forests?|bagging|out[\s-]?of[\s-]?bag|oob\s*(?:score|error)|feature\s*subsampl)/i.test(lower)) {
+    plans.push({
+      title: 'Open Bagging & Random Forests (3D)',
+      subtitle: 'Bootstrap canopy, sqrt(p) decorrelation & 36.8% Out-Of-Bag validation (/data-ai/classical-ml/bagging-random-forests)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/classical-ml/bagging-random-forests' } }],
+    });
+  } else if (/\b(gradient\s*boost|gbdt|xgboost|lightgbm|histogram\s*split|newton\s*leaf)/i.test(lower)) {
+    plans.push({
+      title: 'Open Gradient Boosted Trees (GBDT) (3D)',
+      subtitle: 'Sequential residual waves, 256-bin histogram splits & early stopping (/data-ai/classical-ml/gradient-boosted-trees)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/classical-ml/gradient-boosted-trees' } }],
+    });
+  } else if (/\b(bias[\s-]?variance|l1\s*lasso|l2\s*ridge|lasso\s*diamond|ridge\s*shrinkage|regularization)/i.test(lower)) {
+    plans.push({
+      title: 'Open Bias–Variance & L1/L2 Regularization (3D)',
+      subtitle: 'L1 Octahedron sparsity vs L2 Ridge sphere & Bias² + Variance decomposition (/data-ai/classical-ml/bias-variance-regularization)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/classical-ml/bias-variance-regularization' } }],
+    });
+  } else if (/\b(umap|hdbscan|k[\s-]?means|pca\s*(?:umap|cluster|svd)|manifold\s*embed|silhouette\s*score)/i.test(lower)) {
+    plans.push({
+      title: 'Open PCA, UMAP & Clustering (3D)',
+      subtitle: 'Linear PCA SVD vs UMAP manifold unfolding & k-Means vs HDBSCAN noise guard (/data-ai/classical-ml/pca-umap-clustering)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/classical-ml/pca-umap-clustering' } }],
+    });
+  } else if (/\b(gradient\s*descent|lr\s*schedule|cosine\s*anneal|linear\s*warmup|learning\s*rate\s*schedule)/i.test(lower)) {
+    plans.push({
+      title: 'Open Gradient Descent & LR Schedules (3D)',
+      subtitle: '2/L stability bowl, linear warmup & cosine annealing decay (/data-ai/optimization-evaluation/gradient-descent-schedules)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/optimization-evaluation/gradient-descent-schedules' } }],
+    });
+  } else if (/\b(qlora|\bnf4\b|normalfloat|double\s*quantization|paged\s*adamw|70b\s*vram)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open QLoRA, NF4 & Memory-Efficient Tuning (3D)',
+      subtitle: '4-bit Gaussian NF4 quantiles, Double Quant & 70B on 48 GB GPU (/data-ai/post-training-adaptation/qlora-nf4)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/post-training-adaptation/qlora-nf4' } }],
+    });
+  } else if (/\b(adamw|rmsprop|decoupled\s*weight\s*decay|heavy[\s-]?ball\s*momentum|momentum\s*adam)/i.test(lower)) {
+    plans.push({
+      title: 'Open Momentum, RMSProp & AdamW (3D)',
+      subtitle: '100:1 anisotropic ravine race, √v̂ scaling & decoupled weight decay (/data-ai/optimization-evaluation/momentum-rmsprop-adam)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/optimization-evaluation/momentum-rmsprop-adam' } }],
+    });
+  } else if (/\b(loss\s*landscapes?|flat\s*minima|sharp\s*minima|gradient\s*clipping|saddle\s*points?|hessian\s*condition)/i.test(lower)) {
+    plans.push({
+      title: 'Open Loss Landscapes & Conditioning (3D)',
+      subtitle: 'Sharp vs flat minima terrain, Hessian κ & global norm clipping (/data-ai/optimization-evaluation/loss-landscapes-conditioning)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/optimization-evaluation/loss-landscapes-conditioning' } }],
+    });
+  } else if (/\b(roc[\s/-]*pr|pr[\s-]?auc|roc[\s-]?auc|precision[\s-]?recall\s*curve|operating\s*point|cost\s*matrix)/i.test(lower)) {
+    plans.push({
+      title: 'Open ROC / PR Curves & Thresholds (3D)',
+      subtitle: '1% rare-event ROC illusion vs PR-AUC & Bayes cost threshold τ (/data-ai/optimization-evaluation/roc-pr-threshold-tradeoffs)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/optimization-evaluation/roc-pr-threshold-tradeoffs' } }],
+    });
+  } else if (/\b(calibration|brier\s*score|\bece\b|temperature\s*scaling|reliability\s*diagram|isotonic\s*regression|platt\s*scaling)/i.test(lower)) {
+    plans.push({
+      title: 'Open Probability Calibration & ECE (3D)',
+      subtitle: '3D reliability staircase, Temperature Scaling z/T & Brier score (/data-ai/optimization-evaluation/calibration-brier-ece)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/optimization-evaluation/calibration-brier-ece' } }],
+    });
+  } else if (/\b(cross[\s-]?validation|data\s*leakage|timeseriessplit|groupkfold|target\s*leakage|preprocessing\s*leak)/i.test(lower)) {
+    plans.push({
+      title: 'Open Cross-Validation & Data Leakage (3D)',
+      subtitle: 'Causal TimeSeriesSplit folds, fold-scoped pipelines & PIT audit (/data-ai/optimization-evaluation/cross-validation-leakage)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/optimization-evaluation/cross-validation-leakage' } }],
+    });
+  } else if (/\b(swiglu|gelu|kaiming|xavier\s*init|he\s*init|vanishing\s*gradient|dying\s*relu|activation\s*function)/i.test(lower)) {
+    plans.push({
+      title: 'Open Activations, Gradients & Init (3D)',
+      subtitle: 'Sigmoid 0.25^L vanishing vs GELU/SwiGLU & He/Kaiming unit variance (/data-ai/deep-learning/activations-gradients-init)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/deep-learning/activations-gradients-init' } }],
+    });
+  } else if (/\b(batchnorm|layernorm|rmsnorm|pre[\s-]?ln|post[\s-]?ln|batch\s*norm|layer\s*norm)/i.test(lower)) {
+    plans.push({
+      title: 'Open BatchNorm, LayerNorm & RMSNorm (3D)',
+      subtitle: '3D [B×T×D] tensor slicing, micro-batch failure & Pre-LN RMSNorm speed (/data-ai/deep-learning/norm-batch-layer-rms)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/deep-learning/norm-batch-layer-rms' } }],
+    });
+  } else if (/\b(residual\s*connection|skip\s*highway|skip\s*connection|resnet\s*skip|deepnet\s*scal)/i.test(lower)) {
+    plans.push({
+      title: 'Open Residual Connections & Skip Highways (3D)',
+      subtitle: 'Identity gradient superhighway (I + ∂F/∂x) & 1/√(2L) scaling (/data-ai/deep-learning/residual-skip-highways)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/deep-learning/residual-skip-highways' } }],
+    });
+  } else if (/\b(receptive\s*field|depthwise\s*separable|dilated\s*conv|2d\s*conv|translation\s*equivarian)/i.test(lower)) {
+    plans.push({
+      title: 'Open Convolutions & Receptive Fields (3D)',
+      subtitle: 'Dilated receptive-field pyramid & 8× leaner Depthwise Separable convs (/data-ai/deep-learning/convolutions-receptive-fields)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/deep-learning/convolutions-receptive-fields' } }],
+    });
+  } else if (/\b(mamba|state[\s-]?space\s*model|selective\s*ssm|parallel\s*associative\s*scan|\blstm\b|\bbptt\b)/i.test(lower)) {
+    plans.push({
+      title: 'Open RNNs, LSTMs & State-Space Models (3D)',
+      subtitle: 'Serial BPTT vs Mamba O(log T) parallel scan & O(1) recurrent state (/data-ai/deep-learning/recurrent-ssm-sequences)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/deep-learning/recurrent-ssm-sequences' } }],
+    });
+  } else if (/\b(bpe\s*token|byte[\s-]?level\s*bpe|unigram\s*token|tiktoken|subword\s*merge|tokenization|vocab\s*fertility)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open BPE & Unigram Tokenization (3D)',
+      subtitle: 'UTF-8 byte fallback, 128K BPE merge pyramid & single-digit splitting (/data-ai/transformers-attention/bpe-unigram-tokenization)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/transformers-attention/bpe-unigram-tokenization' } }],
+    });
+  } else if (/\b(\brope\b|rotary\s*position|\balibi\b|\byarn\b\s*(?:scaling|ntk|rope)|positional\s*encoding|ntk[\s-]?by[\s-]?parts)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Sinusoidal, RoPE & ALiBi Encodings (3D)',
+      subtitle: 'Complex-plane RoPE phasor clocks, ALiBi decay & 128K YaRN scaling (/data-ai/transformers-attention/positional-rope-alibi)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/transformers-attention/positional-rope-alibi' } }],
+    });
+  } else if (/\b(grouped[\s-]?query|\bgqa\b|\bmqa\b|multi[\s-]?query\s*attention|causal\s*masking)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Causal Masking, MQA & GQA (3D)',
+      subtitle: 'Triangular causal mask & 32:8/4 GQA KV-head sharing on 80 GB H100 (/data-ai/transformers-attention/causal-masking-gqa-mqa)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/transformers-attention/causal-masking-gqa-mqa' } }],
+    });
+  } else if (/\b(prefill\s*vs\.?\s*decode|\bttft\b|\btpot\b|disaggregated\s*prefill|prefix\s*kv\s*cache)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Prefill vs. Decode Regimes (3D)',
+      subtitle: 'Compute-bound TTFT prefill vs HBM-bound TPOT decode roofline (/data-ai/llm-inference-serving/prefill-vs-decode)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/llm-inference-serving/prefill-vs-decode' } }],
+    });
+  } else if (/\b(\bawq\b|\bgptq\b|smoothquant|fp8\s*w8a8|int4\s*quant|marlin\s*kernel|activation\s*outlier)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Quantization (FP8 / INT8 / INT4 / AWQ) (3D)',
+      subtitle: '1% salient channel scaling, group-128 AWQ & single-H100 70B serving (/data-ai/llm-inference-serving/quantization-fp8-int4)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/llm-inference-serving/quantization-fp8-int4' } }],
+    });
+  } else if (/\b(continuous\s*batch|in[\s-]?flight\s*batch|chunked\s*prefill|iteration[\s-]?level\s*schedul|sarathi)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Continuous / In-Flight Batching (3D)',
+      subtitle: 'Iteration-level slot eviction & 512-tok chunked prefill (/data-ai/llm-inference-serving/continuous-batching)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/llm-inference-serving/continuous-batching' } }],
+    });
+  } else if (/\b(speculative\s*decod|draft\s*model|eagle\s*draft|modified\s*rejection\s*sampling|lossless\s*speedup)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Speculative Decoding & Verification (3D)',
+      subtitle: 'Fast draft γ proposals verified in 1 parallel target pass (/data-ai/llm-inference-serving/speculative-decoding)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/llm-inference-serving/speculative-decoding' } }],
+    });
+  } else if (/\b(latency\s*vs\.?\s*throughput|model\s*cascade|semantic\s*(?:prompt\s*)?cache|pareto\s*frontier\s*serving|kv[\s-]?queue\s*autoscale)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Latency vs. Throughput & Routing (3D)',
+      subtitle: 'Semantic cache, 8B→70B cascade & KV-queue SLA autoscaling (/data-ai/llm-inference-serving/latency-throughput-routing)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/llm-inference-serving/latency-throughput-routing' } }],
+    });
+  } else if (/\b(kv[\s-]?cache|memory\s*bandwidth|roofline\s*(?:model|decode)|arithmetic\s*intensity|fp8\s*kv)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open KV-Cache & Memory Bandwidth (3D)',
+      subtitle: '3D H100 Roofline ramp, HBM bandwidth wall & FP8 KV-cache batching (/data-ai/transformers-attention/kv-cache-memory-bottlenecks)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/transformers-attention/kv-cache-memory-bottlenecks' } }],
+    });
+  } else if (/\b(flash\s*attention|flashattention|sram\s*tiling|online\s*(?:safe[\s-]?)?softmax|io[\s-]?aware\s*attention)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open FlashAttention Tiling & SRAM (3D)',
+      subtitle: 'HBM ↔ SM SRAM block tiling, online softmax & 128× less memory (/data-ai/transformers-attention/flash-attention-sram)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/transformers-attention/flash-attention-sram' } }],
+    });
+  } else if (/\b(scaled\s*dot[\s-]?product|multi[\s-]?head\s*attention|transformer\s*attention|qkv)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Scaled Dot-Product Attention (3D)',
+      subtitle: 'Live Q/K/V 3D Neural Attention Lattice & softmax entropy (/data-ai/transformers-attention/scaled-dot-product-attention)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/transformers-attention/scaled-dot-product-attention' } }],
+    });
+  } else if (/\b(chunking\s*strateg|parent[\s-]?document\s*chunk|contextual\s*retrieval|recursive\s*chunk|sliding\s*overlap)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Chunking Strategies & Overlap (3D)',
+      subtitle: 'Parent-Document Small-to-Big chunking, overlap bridges & contextual headers (/data-ai/retrieval-rag/chunking-strategies)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/retrieval-rag/chunking-strategies' } }],
+    });
+  } else if (/\b(bm25|splade|bi[\s-]?encoder|dense\s*vs\.?\s*sparse|learned\s*sparse)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Dense Bi-Encoders vs. BM25/SPLADE (3D)',
+      subtitle: 'L2 Dense hypersphere vs BM25/SPLADE exact SKU & IDF matching (/data-ai/retrieval-rag/dense-vs-sparse-retrieval)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/retrieval-rag/dense-vs-sparse-retrieval' } }],
+    });
+  } else if (/\b(\bhnsw\b|ivf[\s-]?pq|vector\s*index|efsearch|scalar\s*quantiz|\bsq8\b|voronoi\s*index)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open HNSW & IVF-PQ Vector Indexes (3D)',
+      subtitle: 'Multi-layer HNSW skip-list walks, IVF-PQ & 50M SQ8 RAM budgets (/data-ai/retrieval-rag/hnsw-ivf-vector-indexes)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/retrieval-rag/hnsw-ivf-vector-indexes' } }],
+    });
+  } else if (/\b(cross[\s-]?encoder|rerank(?:ing|er)?|lost[\s-]?in[\s-]?the[\s-]?middle|edges[\s-]?first|contextual\s*compression)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Cross-Encoder Reranking & Compression (3D)',
+      subtitle: 'Stage-2 [Q; D] joint attention prism & Edges-First prompt ordering (/data-ai/retrieval-rag/cross-encoder-reranking)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/retrieval-rag/cross-encoder-reranking' } }],
+    });
+  } else if (/\b(groundedness|rag\s*(?:triad|failure)|faithfulness|abstention\s*gate|nli\s*entailment|inline\s*citation)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Groundedness & RAG Failure Modes (3D)',
+      subtitle: 'RAG Triad audit, abstention gates, recency conflicts & NLI claim check (/data-ai/retrieval-rag/groundedness-rag-failures)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/retrieval-rag/groundedness-rag-failures' } }],
+    });
+  } else if (/\b(react\s*loop|thought\s*action\s*observation|agent\s*loop\s*budget|runaway\s*agent)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open ReAct Reasoning & Action Loops (3D)',
+      subtitle: 'Thought → Action → Observation ring, step budgets & trimmed payloads (/data-ai/agents-tool-use/react-loops)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/agents-tool-use/react-loops' } }],
+    });
+  } else if (/\b(structured\s*outputs?|constrained\s*decod|logits?\s*masking|json\s*schema\s*fsm|function\s*calling|xgrammar)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Structured Outputs & Function Calling (3D)',
+      subtitle: 'FSM/CFG logits masking, strict JSON Schema & deterministic tool calling (/data-ai/agents-tool-use/structured-outputs-tools)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/agents-tool-use/structured-outputs-tools' } }],
+    });
+  } else if (/\b(episodic\s*memory|agent\s*memory|working\s*memory\s*compact|forgetting\s*curve|semantic\s*profile\s*memory)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Short-Term & Episodic Memory (3D)',
+      subtitle: 'Compacted working memory, episodic vector decay & semantic KV profiles (/data-ai/agents-tool-use/agent-memory-architectures)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/agents-tool-use/agent-memory-architectures' } }],
+    });
+  } else if (/\b(sqlglot|ast\s*guardrail|prompt\s*injection|least[\s-]?privilege\s*(?:iam|agent)|zero[\s-]?trust\s*agent|policy\s*guardrail)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open AST, Policy & Permission Guardrails (3D)',
+      subtitle: 'sqlglot read-only AST gate, injection isolation & least-privilege IAM (/data-ai/agents-tool-use/ast-policy-guardrails)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/agents-tool-use/ast-policy-guardrails' } }],
+    });
+  } else if (/\b(plan[\s-]?and[\s-]?execute|verifier[\s-]?guided\s*reflection|self[\s-]?correction|sycophancy\s*trap|external\s*oracle)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Planning, Reflection & Self-Correction (3D)',
+      subtitle: 'Plan DAG, external test oracle vs self-critique & bounded retries (/data-ai/agents-tool-use/planning-reflection)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/agents-tool-use/planning-reflection' } }],
+    });
+  } else if (/\b(multi[\s-]?agent|supervisor\s*swarm|agent\s*handoff|scoped\s*state\s*contract|peer\s*ping[\s-]?pong)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Multi-Agent Routing & Handoffs (3D)',
+      subtitle: 'Supervisor + scoped specialists, typed handoffs & failure containment (/data-ai/agents-tool-use/multi-agent-orchestration)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/agents-tool-use/multi-agent-orchestration' } }],
+    });
+  } else if (/\b(supervised\s*fine[\s-]?tuning|\bsft\b|chat\s*template|sequence\s*packing|catastrophic\s*forgetting|prompt\s*loss\s*mask)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Supervised Fine-Tuning (SFT) (3D)',
+      subtitle: 'Assistant-only -100 loss mask, block-diag packing & forgetting control (/data-ai/post-training-adaptation/sft-instruction-formatting)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/post-training-adaptation/sft-instruction-formatting' } }],
+    });
+  } else if (/\b(\blora\b|low[\s-]?rank\s*adapter|alpha\s*scaling|zero[\s-]?latency\s*merg)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open LoRA Low-Rank Adapter Geometry (3D)',
+      subtitle: 'Frozen W₀ + (α/r)BA bottleneck, all-linear targeting & weight merge (/data-ai/post-training-adaptation/lora-geometry)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/post-training-adaptation/lora-geometry' } }],
+    });
+  } else if (/\b(rlhf|reward\s*model|bradley[\s-]?terry|reward\s*hacking|kl\s*tether|ppo\s*clip)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open RLHF & Reward Model Dynamics (3D)',
+      subtitle: 'Bradley–Terry RM, PPO ε-clipping & KL tether vs Goodhart hacking (/data-ai/post-training-adaptation/rlhf-reward-models)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/post-training-adaptation/rlhf-reward-models' } }],
+    });
+  } else if (/\b(\bdpo\b|\bgrpo\b|direct\s*preference|group[\s-]?relative|critic[\s-]?free\s*alignment)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open DPO & GRPO Alignment (3D)',
+      subtitle: 'Critic-free closed-form DPO & GRPO verifiable group advantages (/data-ai/post-training-adaptation/dpo-grpo-alignment)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/post-training-adaptation/dpo-grpo-alignment' } }],
+    });
+  } else if (/\b(synthetic\s*data|distillation|model\s*collapse|rejection\s*sampling|decontamination|13[\s-]?gram)\b/i.test(lower)) {
+    plans.push({
+      title: 'Open Synthetic Data & Distillation (3D)',
+      subtitle: 'Teacher logits, verifier filtering, MinHash dedupe & 13-gram decontam (/data-ai/post-training-adaptation/synthetic-distillation)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/post-training-adaptation/synthetic-distillation' } }],
+    });
+  } else if (/\b(hybrid\s*rag|reciprocal\s*rank\s*fusion|\brrf\b|\brag\b\s*pipeline)\b/.test(lower)) {
+    plans.push({
+      title: 'Open Hybrid Retrieval & RAG Pipeline (3D)',
+      subtitle: 'Dense HNSW + Sparse BM25 RRF fusion & Cross-Encoder reranking (/data-ai/retrieval-rag/hybrid-rag-pipeline)',
+      confidence: 0.97,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai/retrieval-rag/hybrid-rag-pipeline' } }],
+    });
+  } else if (/\b(data\s*(?:&|and)\s*ai|ai\s*encyclopedia|data\s*engineering\s*encyclopedia|^\/?data-ai$)\b/.test(lower)) {
+    plans.push({
+      title: 'Open 3D Data & AI Encyclopedia',
+      subtitle: '14 domain groups · 84 topics · Basic → Intermediate → Advanced (/data-ai)',
+      confidence: 0.96,
+      toolCalls: [{ name: 'navigate', args: { canonicalQuery: '/data-ai' } }],
     });
   }
 

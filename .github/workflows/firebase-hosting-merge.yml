@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: npm ci && npm run build
+      - run: npm ci && npm run test:math && npm run build
         env:
           VITE_USE_LIVE_STREAM: ${{ vars.VITE_USE_LIVE_STREAM }}
           VITE_PRODUCER_API_URL: ${{ vars.VITE_PRODUCER_API_URL }}

@@ -19,6 +19,7 @@ import { combineHypergraphs } from '../math/hypergraphOps.js';
 import { CONJECTURE_BENCHMARKS } from '../math/conjectures.js';
 import { getN4SliceGallery } from '../math/hypergraphSlices4.js';
 import { HUNTER_GOALS, PERSONA_TOURS } from '../math/nlNavigator.js';
+import { SPOKEN_FULL_SITE_TOUR } from '../data/a11yDirectory.js';
 import { resolveInitialDeepLink } from './deepLinkRouter.js';
 import { speechNarrator } from './speechNarrator.js';
 import { a11yService } from './a11yService.js';
@@ -235,7 +236,10 @@ export class TourAndHunterAgent {
 
   startTour(personaId = 'hiring-manager', { spoken = null } = {}) {
     this.stopAll();
-    const tour = PERSONA_TOURS.find((tr) => tr.id === personaId) || PERSONA_TOURS[0];
+    const tour =
+      personaId === 'spoken-full'
+        ? SPOKEN_FULL_SITE_TOUR
+        : PERSONA_TOURS.find((tr) => tr.id === personaId) || PERSONA_TOURS[0];
     this.activeTour = tour;
     this.tourIndex = 0;
     this.tourPaused = false;

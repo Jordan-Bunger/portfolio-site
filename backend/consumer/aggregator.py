@@ -30,6 +30,7 @@ class ConsumedRecord:
             "session_id": str(self.event.session_id),
             "from_scene": self.event.from_scene,
             "to_scene": self.event.to_scene,
+            "sub_route": self.event.sub_route,
             "event_type": self.event.event_type,
             "partition": self.partition,
             "offset": self.offset,
@@ -46,6 +47,7 @@ class ConsumedRecord:
             "session_id": str(self.event.session_id),
             "from_scene": self.event.from_scene,
             "to_scene": self.event.to_scene,
+            "sub_route": self.event.sub_route,
             "event_type": self.event.event_type,
             "partition": self.partition,
             "offset": self.offset,
@@ -155,12 +157,23 @@ class RollingWindowAggregator:
             if scene in active_by_scene:
                 active_by_scene[scene] += 1
 
+        sub_route_counts: dict[str, int] = {}
+        for _, record in self._window_events:
+            sr = record.event.sub_route
+            if sr:
+                sub_route_counts[sr] = sub_route_counts.get(sr, 0) + 1
+        top_sub_routes = [
+            {"sub_route": route, "count": cnt}
+            for route, cnt in sorted(sub_route_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:12]
+        ]
+
         events_per_sec = round(len(self._window_events) / float(self.window_seconds), 2)
 
         return {
             "topic": self.topic,
             "window_seconds": self.window_seconds,
             "active_by_scene": active_by_scene,
+            "top_sub_routes": top_sub_routes,
             "total_active_sessions": len(self._session_state),
             "events_per_sec": events_per_sec,
             "partition_offsets": {str(p): off for p, off in sorted(self.partition_offsets.items())},

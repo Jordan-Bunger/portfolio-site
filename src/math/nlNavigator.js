@@ -17,26 +17,30 @@ import { compileLocalSoundtrackPrompt } from './soundtrackPatch.js';
 export const PERSONA_TOURS = [
   {
     id: 'hiring-manager',
-    label: 'Hiring Manager (2-Min Highlights)',
+    label: 'Hiring Manager (Full Highlights)',
     shortLabel: 'Hiring Tour',
     accent: '#38bdf8',
-    description: 'Fast narrative arc across About, Live Kafka Clickstream, 3D Hypergraphs, and Visual Proofs.',
+    description: 'Fast narrative arc across About GeoJSON Globe, Data & AI Encyclopedia, 9V·6E Architecture, Structures, and Achievements Hall.',
     stops: [
       {
         query: '?scene=about',
-        caption: '1/4 · Career, Data & AI engineering stack, and creative systems philosophy.',
+        caption: '1/5 · Interactive 3D GeoJSON career globe, Data & AI engineering stack, and creative systems.',
       },
       {
-        query: '?scene=visitors',
-        caption: '2/4 · Live Confluent Kafka → Cloud Run → Firestore & BigQuery real-time clickstream.',
+        query: '/data-ai/sql-query-internals/joins-execution-plans',
+        caption: '2/5 · 3D Data & AI Encyclopedia (84 executable DuckDB/Pyodide labs across 14 groups).',
       },
       {
-        query: '?scene=hypergraphs&id=e3-03&witness=tau',
-        caption: '3/4 · 3D Combinatorial Workbench with live exact hitting-set witness τ(H) & Web Audio.',
+        query: '?scene=visitors&arch=1',
+        caption: '3/5 · Live 9V·6E 3D Systems Architecture: Confluent Kafka → Cloud Run → Firestore, BigQuery & Gemini.',
       },
       {
-        query: '?scene=proofs&proof=berge-gilmore&step=1',
-        caption: '4/4 · Animated 3D theorem proofs & 1:1 canonical URL deep-linking.',
+        query: '/structures',
+        caption: '4/5 · Unified 25-Hub 3D Data Structures Constellation with Canonical Soundproofs & Cross-Structure Ops.',
+      },
+      {
+        query: '/achievements',
+        caption: '5/5 · Circular 3D Hall of Achievements with 1-click teleport to every interactive milestone.',
       },
     ],
   },
@@ -45,23 +49,27 @@ export const PERSONA_TOURS = [
     label: 'Data & Systems Engineer',
     shortLabel: 'Systems Tour',
     accent: '#22d3ee',
-    description: 'Streaming architecture, hypergraph database ingestion, GYO join-tree acyclicity & export.',
+    description: 'Full-site clickstream architecture, Data & AI SQL/Streaming labs, GYO join acyclicity & 3D Data Cubes.',
     stops: [
       {
-        query: '?scene=visitors',
-        caption: '1/4 · Partitioned Kafka clickstream telemetry with live Firestore hotpath & BigQuery OLAP.',
+        query: '?scene=visitors&arch=1',
+        caption: '1/5 · Full-Site 9V·6E Kafka → Cloud Run → Firestore & BigQuery architecture + sqlglot AST guardrails.',
+      },
+      {
+        query: '/data-ai/streaming-pipelines',
+        caption: '2/5 · Streaming & Event Pipelines: Kafka partitions, watermarks, windows, exactly-once & CDC Outbox.',
+      },
+      {
+        query: '/structures?type=data-cubes',
+        caption: '3/5 · Physical 3-indexed OLAP Data Cubes with live Pivot, Slice, Dice & Roll-Up.',
       },
       {
         query: '?scene=proofs&proof=gyo-acyclicity&step=1',
-        caption: '2/4 · Animated Graham–Yu–Özsoyoğlu (GYO) reduction proving relational DB join acyclicity.',
-      },
-      {
-        query: '?scene=gallery&slice=n4-non-konig',
-        caption: '3/4 · On-demand 4-edge T₀ hypergraph slicing & generalized 3D relation overlays.',
+        caption: '4/5 · Animated Graham–Yu–Özsoyoğlu (GYO) reduction proving relational DB join acyclicity.',
       },
       {
         query: '?scene=about',
-        caption: '4/4 · End-to-end systems engineering background and production stack.',
+        caption: '5/5 · End-to-end Data & AI systems engineering career and production stack.',
       },
     ],
   },
@@ -70,48 +78,56 @@ export const PERSONA_TOURS = [
     label: 'Mathematician (Extremal & Proofs)',
     shortLabel: 'Math Tour',
     accent: '#fbbf24',
-    description: 'Berge–Gilmore duality, Fano F₇ integrality gap, Ryser tightness & non-reconstructible twin decks.',
+    description: '25-hub Structures Suite, Berge–Gilmore duality, Fano F₇ integrality gap, Ryser tightness & twin decks.',
     stops: [
       {
+        query: '/structures?type=topology',
+        caption: '1/5 · Vietoris–Rips simplicial filtrations, live ε Betti numbers & non-orientable manifolds.',
+      },
+      {
         query: '?scene=proofs&proof=berge-gilmore&step=1',
-        caption: '1/4 · Berge–Gilmore Duality: H is Helly ⇔ H* is Conformal (with 2-section clique chords).',
+        caption: '2/5 · Berge–Gilmore Duality: H is Helly ⇔ H* is Conformal (with 2-section clique chords).',
       },
       {
         query: '?scene=proofs&proof=lp-duality-sandwich&step=3',
-        caption: '2/4 · LP Duality Sandwich on Fano F₇: ν=1 < ν*=τ*=7/3 < τ=3 (3× integrality gap).',
+        caption: '3/5 · LP Duality Sandwich on Fano F₇: ν=1 < ν*=τ*=7/3 < τ=3 (3× integrality gap).',
       },
       {
         query: '?scene=conjectures&conjecture=ryser&preset=bench-pasch',
-        caption: '3/4 · Pasch Configuration: exact Ryser-tight 3-partite 3-uniform extremal equality.',
+        caption: '4/5 · Pasch Configuration: exact Ryser-tight 3-partite 3-uniform extremal equality.',
       },
       {
         query: '?scene=conjectures&conjecture=reconstruction&twin=1',
-        caption: '4/4 · Verified non-reconstructible twin-deck pair: K₄⁽³⁾ vs K₄⁽³⁾ ∪ {V}.',
+        caption: '5/5 · Verified non-reconstructible twin-deck pair: K₄⁽³⁾ vs K₄⁽³⁾ ∪ {V}.',
       },
     ],
   },
   {
     id: 'creative-tech',
-    label: 'Creative Tech (Audio & Shaders)',
+    label: 'Creative Tech (Audio, Games & Shaders)',
     shortLabel: 'Creative Tour',
     accent: '#c084fc',
-    description: 'Acoustic Loom time–pitch duality, Lissajous rhythms, 3D Relation Cube & 8 render aesthetics.',
+    description: 'Acoustic Loom time–pitch duality, 3D Games Hub, 4D Polytopes, Relation Cube & 8 render aesthetics.',
     stops: [
       {
         query: '?scene=soundproof',
-        caption: '1/4 · 3D Acoustic Loom: rotate 90° to geometrically hear matrix transposition M ↔ Mᵀ.',
+        caption: '1/5 · 3D Acoustic Loom: rotate 90° to geometrically hear matrix transposition M ↔ Mᵀ + 3D DJ Deck.',
       },
       {
-        query: '?scene=hypergraphs&id=e3-29&witness=aut',
-        caption: '2/4 · Complete 3-Venn symmetry orbits + try Lissajous harmonic tempo curves!',
+        query: '/games',
+        caption: '2/5 · 3D Games Hub & 12-Stage Hypergraph Reconstruction Puzzle Constellation.',
+      },
+      {
+        query: '/structures?type=polytopes',
+        caption: '3/5 · Rotating 4D–6D Polytopes: Tesseract {4,3,3}, self-dual 24-Cell & Platonic solids.',
       },
       {
         query: '?scene=cube',
-        caption: '3/4 · 3D (D/O/S) Relation Cube hypergraph housing all 8 combinatorial classes.',
+        caption: '4/5 · 3D (D/O/S) Relation Cube hypergraph housing all 8 combinatorial classes.',
       },
       {
-        query: '?gallery=non-helly&overlay=tertiary',
-        caption: '4/4 · 3D Property Grid with animated 3-ary Nerve Complex bundles & Pin-and-Diff.',
+        query: '?scene=contact',
+        caption: '5/5 · Articulated 3D Parabolic Satellite Dish with live cursor gimbal & RF shockwave pulses.',
       },
     ],
   },
@@ -144,12 +160,195 @@ export const HUNTER_GOALS = [
  * Compiles a natural-language user prompt into an ordered list of ranked
  * deterministic tool call plans (`{ title, subtitle, toolCalls, confidence }`).
  */
-export function compileNaturalLanguagePrompt(rawText) {
+export function compileNaturalLanguagePrompt(rawText, activeContext = null) {
   const input = String(rawText || '').trim();
   if (!input) return [];
 
   const lower = input.toLowerCase();
   const plans = [];
+
+  // 0a. Active-Context Explanation ("explain what I'm looking at", "explain this scene", "what is this")
+  if (
+    /\b(explain\s+(?:what|this|the\s+current|my\s+current|here)|what\s+am\s+i\s+looking\s+at|what\s+is\s+this(?:\s+scene)?|describe\s+this|tell\s+me\s+about\s+this|current\s+scene|where\s+am\s+i)\b/.test(
+      lower
+    )
+  ) {
+    plans.push({
+      title: `Explain Active Scene (${activeContext?.sceneName || 'Current View'})`,
+      subtitle: 'Contextual breakdown of what is currently rendered in 3D',
+      confidence: 0.99,
+      toolCalls: [{ name: 'explain_context', args: {} }],
+    });
+  }
+
+  // 0b. Interactive 3D Tutor & Quiz Mode ("quiz me", "tutor mode", "test my knowledge")
+  if (/\b(quiz\s*me|start\s*quiz|tutor|test\s*my\s*knowledge|3d\s*quiz|challenge\s*me)\b/.test(lower)) {
+    const domain = /\b(hypergraphs?|helly|k[oö]nig|fano|combinator\w*)\b/.test(lower)
+      ? 'hypergraphs'
+      : /\b(data|ai|sql|rag|transformer|attention|ml|llm|kafka|streaming)\b/.test(lower)
+      ? 'data-ai'
+      : /\b(system|pipeline|architecture|portfolio)\b/.test(lower)
+      ? 'systems'
+      : 'auto';
+    plans.push({
+      title: 'Start Interactive 3D Tutor Quiz',
+      subtitle: '3-question contextual quiz that highlights live 3D witnesses & execution views',
+      confidence: 0.98,
+      toolCalls: [{ name: 'start_tutor_quiz', args: { domain } }],
+    });
+  }
+
+  // 0c. Site-Wide Aesthetic Switcher (`set_aesthetic`)
+  const aestheticMatchers = [
+    ['risograph', /\b(risograph|e-?ink|newsprint)\b/],
+    ['atelier-light', /\b(atelier|drafting\s*light|light\s*mode|vellum)\b/],
+    ['blueprint', /\b(blueprint|cyanotype)\b/],
+    ['synthwave', /\b(synthwave|outrun|vaporwave)\b/],
+    ['neon-mesh', /\b(neon\s*mesh|wireframe|tron)\b/],
+    ['monochrome-noir', /\b(noir|monochrome|black\s*and\s*white|b&w)\b/],
+    ['bioluminescent', /\b(bioluminescent|abyss|deep\s*sea)\b/],
+    ['midnight', /\b(midnight\s*glass|dark\s*mode|default\s*theme|midnight\s*theme)\b/],
+  ];
+  if (/\b(theme|aesthetic|mode|style|switch|change|look|render|visual)\b/.test(lower) || aestheticMatchers.some(([, re]) => re.test(lower))) {
+    for (const [aestheticId, re] of aestheticMatchers) {
+      if (re.test(lower)) {
+        plans.push({
+          title: `Switch Aesthetic → ${aestheticId}`,
+          subtitle: 'Transforms lighting, shaders, bloom, and HUD palette site-wide',
+          confidence: 0.97,
+          toolCalls: [{ name: 'set_aesthetic', args: { aestheticId } }],
+        });
+        break;
+      }
+    }
+  }
+
+  // 0d. Locale / Language Switcher (`set_locale`)
+  const localeMatchers = [
+    ['ja', /\b(japanese|日本語|nihongo)\b/],
+    ['de', /\b(german|deutsch)\b/],
+    ['es', /\b(spanish|español|espanol)\b/],
+    ['fr', /\b(french|français|francais)\b/],
+    ['pt-BR', /\b(portuguese|português|brazilian)\b/],
+    ['zh-Hans', /\b(chinese|mandarin|中文|简体)\b/],
+    ['ko', /\b(korean|한국어)\b/],
+    ['en', /\b(english)\b/],
+  ];
+  if (/\b(language|locale|translate|speak|switch\s*to)\b/.test(lower)) {
+    for (const [locale, re] of localeMatchers) {
+      if (re.test(lower)) {
+        plans.push({
+          title: `Switch Language → ${locale}`,
+          subtitle: 'Updates global chrome, 3D portal labels & spoken guide locale',
+          confidence: 0.97,
+          toolCalls: [{ name: 'set_locale', args: { locale } }],
+        });
+        break;
+      }
+    }
+  }
+
+  // 0e. Spacetime Physics & Camera Controls (`set_spacetime`)
+  if (/\b(freeze\s*time|pause\s*time|reverse\s*time|slow\s*motion|auto[-\s]?orbit|free\s*fly|reset\s*camera)\b/.test(lower)) {
+    const args = {};
+    if (/\b(freeze|pause)\s*time\b/.test(lower)) args.timeScale = 0;
+    else if (/\breverse\s*time\b/.test(lower)) args.timeScale = -1;
+    else if (/\bslow\s*motion\b/.test(lower)) args.timeScale = 0.25;
+    if (/\bauto[-\s]?orbit\b/.test(lower)) args.mode = 'auto-orbit';
+    else if (/\bfree\s*fly\b/.test(lower)) args.mode = 'fly';
+    if (/\breset\s*camera\b/.test(lower)) args.resetCamera = true;
+    plans.push({
+      title: 'Adjust 3D Spacetime Controls',
+      subtitle: 'Applies time dilation, camera navigation mode, or camera reset',
+      confidence: 0.96,
+      toolCalls: [{ name: 'set_spacetime', args }],
+    });
+  }
+
+  // 0f. Hall of Achievements (`open_achievements`)
+  if (/\b(achievement|achievements|troph(?:y|ies)|hall\s*of\s*achievements|badges|milestones)\b/.test(lower)) {
+    plans.push({
+      title: 'Open 3D Hall of Achievements (/achievements)',
+      subtitle: 'Circular 3D trophy rotunda with 1-click teleport to every unlock scene',
+      confidence: 0.97,
+      toolCalls: [{ name: 'open_achievements', args: {} }],
+    });
+  }
+
+  // 0g. About 3D GeoJSON Globe Stop Jumps (`jump_about_stop`)
+  const stopMatchers = [
+    ['seattle', /\bseattle\b/],
+    ['bay-area', /\b(bay\s*area|san\s*francisco|silicon\s*valley)\b/],
+    ['pittsburgh', /\bpittsburgh\b/],
+    ['berlin', /\bberlin\b/],
+    ['bozeman', /\b(bozeman|montana)\b/],
+    ['bellingham', /\bbellingham\b/],
+  ];
+  for (const [stopId, re] of stopMatchers) {
+    if (re.test(lower)) {
+      plans.push({
+        title: `Fly About Globe → ${stopId}`,
+        subtitle: 'Rotates the 3D GeoJSON career globe directly to this milestone pin',
+        confidence: 0.96,
+        toolCalls: [{ name: 'jump_about_stop', args: { stopId } }],
+      });
+      break;
+    }
+  }
+
+  // 0h. Direct Structure Hub Shortcut (`open_structure`)
+  const structMatchers = [
+    ['polytopes', /\b(tesseract|polytope|24-?cell|4d\s*cube|platonic)\b/],
+    ['hyperbolic-geometry', /\b(hyperbolic|poincar[eé]|minkowski|horocycle)\b/],
+    ['topology', /\b(vietoris|betti|klein\s*bottle|m[oö]bius|manifold)\b/],
+    ['automata', /\b(automata|dfa|nfa|petri\s*net|bloch\s*sphere|qubit)\b/],
+    ['data-cubes', /\b(data\s*cube|olap|voxel|tensor\s*cube)\b/],
+    ['ggplot', /\b(ggplot|grammar\s*of\s*graphics|3d\s*plot)\b/],
+    ['graphs', /\b(dijkstra|kruskal|petersen|small[-\s]?world|graphs?\s*hub)\b/],
+    ['turing-neural', /\b(busy\s*beaver|turing\s*machine)\b/],
+    ['combinatorics-matroids', /\b(matroid|young\s*tableau|steiner\s*bibd)\b/],
+  ];
+  for (const [structureId, re] of structMatchers) {
+    if (re.test(lower)) {
+      plans.push({
+        title: `Open Structure Lab → ${structureId}`,
+        subtitle: 'Opens the bespoke 3D audiovisualization inside /structures',
+        confidence: 0.98,
+        toolCalls: [{ name: 'open_structure', args: { structureId } }],
+      });
+      break;
+    }
+  }
+
+  // 0i. Explicit "open <topic> lab" Data & AI typed tool shortcut (`open_data_ai_topic`)
+  // Only triggers on explicit open/launch commands without overriding the full 84-topic matcher
+  if (/\b(open|launch)\b/.test(lower) && !/\bbroadcast\b/.test(lower)) {
+    const daiMatchers = [
+      ['sql-query-internals', 'joins-execution-plans', /\b(sql\s*join|execution\s*plan)\b/],
+      ['transformers-attention', 'scaled-dot-product-attention', /\b(scaled\s*dot|multi-?head\s*attention|self-?attention)\b/],
+      ['transformers-attention', 'flash-attention-sram', /\b(flash\s*attention|sram\s*tiling)\b/],
+      ['retrieval-rag', 'hybrid-rag-pipeline', /\b(hybrid\s*rag|reciprocal\s*rank)\b/],
+      ['llm-inference-serving', 'paged-attention', /\b(paged\s*attention)\b/],
+      ['streaming-pipelines', 'event-time-watermarks', /\b(watermark|event\s*time)\b/],
+      ['agents-tool-use', 'react-loops', /\b(react\s*loop)\b/],
+    ];
+    for (const [groupId, topicId, re] of daiMatchers) {
+      if (re.test(lower)) {
+        plans.push({
+          title: `Open Data & AI Lab → ${topicId}`,
+          subtitle: `Launches /data-ai/${groupId}/${topicId} interactive 3D simulator`,
+          confidence: 0.99,
+          toolCalls: [
+            {
+              name: 'open_data_ai_topic',
+              args: { groupId, topicId, canonicalQuery: `/data-ai/${groupId}/${topicId}` },
+            },
+          ],
+        });
+        break;
+      }
+    }
+  }
 
   // 1. Direct formal word match (e.g. "110|011" or "open 110|011|101")
   const wordMatch = input.match(/\b([01]{2,}(?:\|[01]{2,})+)\b/);

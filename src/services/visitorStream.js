@@ -31,7 +31,66 @@ import { getFirestoreDb } from './firebaseClient.js';
 
 export const TOPIC_NAME = 'portfolio-clickstream';
 export const PARTITION_COUNT = 3;
-export const SCENES = ['Home', 'About', 'Contact', 'Visitors'];
+export const SCENES = [
+  'Home',
+  'About',
+  'Contact',
+  'Visitors',
+  'Structures',
+  'DataAIHub',
+  'DataAIGroup',
+  'DataAITopic',
+  'Games',
+  'PuzzleHub',
+  'Hypergraphs',
+  'SoundProof',
+  'HypergraphOps',
+  'RelationCube',
+  'PropertyGallery',
+  'Conjectures',
+  'VisualProofs',
+  'Favorites',
+  'SiteAtlas',
+  'History',
+  'AchievementsHall',
+];
+
+export const SCENE_CLUSTERS = Object.freeze([
+  {
+    id: 'profile',
+    label: 'Profile',
+    accent: '#c084fc',
+    scenes: ['Home', 'About', 'Contact'],
+  },
+  {
+    id: 'projects',
+    label: 'Projects',
+    accent: '#22d3ee',
+    scenes: ['Structures', 'DataAIHub', 'DataAIGroup', 'DataAITopic', 'Games', 'PuzzleHub', 'Visitors'],
+  },
+  {
+    id: 'workbench',
+    label: 'Workbench',
+    accent: '#fb7185',
+    scenes: [
+      'Hypergraphs',
+      'SoundProof',
+      'HypergraphOps',
+      'RelationCube',
+      'PropertyGallery',
+      'Conjectures',
+      'VisualProofs',
+      'Favorites',
+    ],
+  },
+  {
+    id: 'platform',
+    label: 'Platform',
+    accent: '#34d399',
+    scenes: ['SiteAtlas', 'History', 'AchievementsHall'],
+  },
+]);
+
 export const DEMO_EVENT_TYPES = Object.freeze([
   'demo_start',
   'demo_biome_change',
@@ -42,7 +101,40 @@ export const DEMO_EVENT_TYPES = Object.freeze([
   'demo_ai_spectate',
 ]);
 
-const CHILD_SCENES = ['About', 'Contact', 'Visitors'];
+const SUB_ROUTE_REGEX = /^[a-zA-Z0-9/_:=?&.,-]{1,160}$/;
+export function sanitizeSubRoute(raw) {
+  if (raw == null) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed || trimmed.length > 160 || trimmed.includes('@') || trimmed.includes('..')) {
+    return null;
+  }
+  return SUB_ROUTE_REGEX.test(trimmed) ? trimmed : null;
+}
+
+const CHILD_SCENES = SCENES.filter((s) => s !== 'Home');
+const SYNTHETIC_SUB_ROUTES = {
+  DataAIGroup: [
+    '/data-ai/sql-query-internals',
+    '/data-ai/transformers-attention',
+    '/data-ai/retrieval-rag',
+    '/data-ai/streaming-pipelines',
+    '/data-ai/agents-tool-use',
+  ],
+  DataAITopic: [
+    '/data-ai/sql-query-internals/joins-execution-plans',
+    '/data-ai/transformers-attention/scaled-dot-product-attention',
+    '/data-ai/retrieval-rag/hybrid-rag-pipeline',
+    '/data-ai/llm-inference-serving/paged-attention',
+  ],
+  Structures: [
+    '/structures?type=graphs',
+    '/structures?type=polytopes',
+    '/structures?type=topology',
+    '/structures?type=data-cubes',
+    '/structures?type=automata',
+  ],
+  About: ['?scene=about&stop=seattle', '?scene=about&stop=pittsburgh', '?scene=about&stop=berlin'],
+};
 const SESSION_STORAGE_KEY = 'portfolio_visitor_session_id';
 const EVENTS_PER_SEC_WINDOW_MS = 10000;
 const LIVE_EVENTS_LIMIT = 25;
@@ -97,12 +189,11 @@ function getOrCreateLocalSessionId() {
 }
 
 function emptySceneCounts() {
-  return {
-    Home: 0,
-    About: 0,
-    Contact: 0,
-    Visitors: 0,
-  };
+  const counts = {};
+  for (const scene of SCENES) {
+    counts[scene] = 0;
+  }
+  return counts;
 }
 
 export class VisitorStreamService {
@@ -145,7 +236,10 @@ export class VisitorStreamService {
     this._seenEventIds = new Set();
     this._liveEventsPerSec = 0;
     this._liveActiveByScene = emptySceneCounts();
+    this._liveTopSubRoutes = [];
     this._liveTotalActiveSessions = 0;
+    this._transitionCounts = new Map();
+    this._subRouteCounts = new Map();
 
     // Optimistic local pulse deduplication & staggered Firestore replay state
     this.optimisticDedupWindowMs =
@@ -180,22 +274,33 @@ export class VisitorStreamService {
   }
 
   _seedSyntheticSessions() {
-    // Seed 8 active synthetic visitors across all 4 spaces to avoid an empty room
+    // Seed 14 active synthetic visitors across all 4 portfolio clusters
     const initialScenes = [
       'Home',
       'About',
       'Contact',
       'Visitors',
-      'Home',
-      'About',
-      'Visitors',
-      'Contact',
+      'Structures',
+      'DataAIHub',
+      'DataAIGroup',
+      'DataAITopic',
+      'Games',
+      'PuzzleHub',
+      'Hypergraphs',
+      'VisualProofs',
+      'SiteAtlas',
+      'AchievementsHall',
     ];
 
     for (const scene of initialScenes) {
       const id = `vis_${String(this._syntheticCounter++).padStart(3, '0')}`;
       this.syntheticSessionIds.push(id);
       this.sessionLocations.set(id, scene);
+      const pool = SYNTHETIC_SUB_ROUTES[scene];
+      if (pool && pool.length > 0) {
+        const sr = pool[this._syntheticCounter % pool.length];
+        this._subRouteCounts.set(sr, (this._subRouteCounts.get(sr) || 0) + 1);
+      }
     }
 
     // Track local user starting in Home
@@ -305,6 +410,16 @@ export class VisitorStreamService {
           }
           this._liveActiveByScene = active;
 
+          if (Array.isArray(data.top_sub_routes)) {
+            this._liveTopSubRoutes = data.top_sub_routes
+              .filter((item) => item && typeof item.sub_route === 'string')
+              .slice(0, 12)
+              .map((item) => ({
+                sub_route: item.sub_route,
+                count: Number(item.count) || 0,
+              }));
+          }
+
           const total = Number(data.total_active_sessions);
           this._liveTotalActiveSessions = Number.isFinite(total)
             ? total
@@ -357,6 +472,7 @@ export class VisitorStreamService {
       session_id: sessionId,
       from_scene: SCENES.includes(data.from_scene) ? data.from_scene : null,
       to_scene: SCENES.includes(data.to_scene) ? data.to_scene : 'Home',
+      sub_route: sanitizeSubRoute(data.sub_route),
       event_type: data.event_type || 'scene_enter',
       partition,
       offset,
@@ -562,11 +678,63 @@ export class VisitorStreamService {
   }
 
   _pickNextScene(currentScene) {
-    // Portfolio topology is hub-and-spoke centered on Home
+    // Richer full-site Markov transitions across Profile, Projects, Workbench & Platform
     if (currentScene === 'Home') {
       return CHILD_SCENES[Math.floor(Math.random() * CHILD_SCENES.length)];
     }
+    const hops = {
+      DataAIHub: ['DataAIGroup', 'Structures', 'Home'],
+      DataAIGroup: ['DataAITopic', 'DataAIHub', 'Structures'],
+      DataAITopic: ['DataAIGroup', 'SoundProof', 'Structures', 'DataAIHub'],
+      Structures: ['Hypergraphs', 'SoundProof', 'DataAIHub', 'Home'],
+      Games: ['PuzzleHub', 'Hypergraphs', 'Home'],
+      PuzzleHub: ['Hypergraphs', 'Games', 'AchievementsHall'],
+      Hypergraphs: ['SoundProof', 'VisualProofs', 'Conjectures', 'HypergraphOps', 'PropertyGallery'],
+      VisualProofs: ['Conjectures', 'Hypergraphs', 'RelationCube'],
+      Conjectures: ['PropertyGallery', 'Hypergraphs', 'VisualProofs'],
+      Visitors: ['SiteAtlas', 'DataAIHub', 'About', 'Home'],
+      About: ['Contact', 'Visitors', 'AchievementsHall', 'Home'],
+      SiteAtlas: ['DataAIHub', 'Structures', 'AchievementsHall', 'Home'],
+      AchievementsHall: ['Games', 'DataAIHub', 'Structures', 'Home'],
+    };
+    const nextPool = hops[currentScene];
+    if (nextPool && Math.random() < 0.72) {
+      return nextPool[Math.floor(Math.random() * nextPool.length)];
+    }
     return 'Home';
+  }
+
+  _recordTransitionStats(fromScene, toScene, subRoute = null) {
+    if (fromScene && toScene && fromScene !== toScene) {
+      let row = this._transitionCounts.get(fromScene);
+      if (!row) {
+        row = new Map();
+        this._transitionCounts.set(fromScene, row);
+      }
+      row.set(toScene, (row.get(toScene) || 0) + 1);
+    }
+    const cleanSub = sanitizeSubRoute(subRoute);
+    if (cleanSub) {
+      this._subRouteCounts.set(cleanSub, (this._subRouteCounts.get(cleanSub) || 0) + 1);
+      if (this._subRouteCounts.size > 48) {
+        const firstKey = this._subRouteCounts.keys().next().value;
+        if (firstKey !== undefined) this._subRouteCounts.delete(firstKey);
+      }
+    }
+  }
+
+  getTransitionMatrix() {
+    return this._transitionCounts;
+  }
+
+  getTopSubRoutes(limitCount = 8) {
+    if (this.isLiveMode && this._liveTopSubRoutes.length > 0) {
+      return this._liveTopSubRoutes.slice(0, limitCount);
+    }
+    return [...this._subRouteCounts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, limitCount)
+      .map(([sub_route, count]) => ({ sub_route, count }));
   }
 
   _maybeRotateSyntheticPool() {
@@ -591,12 +759,16 @@ export class VisitorStreamService {
       this.syntheticSessionIds[Math.floor(Math.random() * this.syntheticSessionIds.length)];
     const fromScene = this.sessionLocations.get(sessionId) || 'Home';
     const toScene = this._pickNextScene(fromScene);
+    const srPool = SYNTHETIC_SUB_ROUTES[toScene];
+    const subRoute =
+      srPool && srPool.length > 0 ? srPool[Math.floor(Math.random() * srPool.length)] : null;
 
     this.sessionLocations.set(sessionId, toScene);
     this._publishEvent({
       sessionId,
       fromScene,
       toScene,
+      subRoute,
       eventType: 'navigation',
       isSelf: false,
     });
@@ -605,12 +777,18 @@ export class VisitorStreamService {
   /**
    * Called by SceneManager on real scene transitions for the current user.
    */
-  recordLocalEvent(fromScene, toScene, eventType = 'scene_enter') {
+  recordLocalEvent(fromScene, toScene, eventType = 'scene_enter', options = {}) {
     const normalizedTo = SCENES.includes(toScene) ? toScene : 'Home';
     const normalizedFrom = SCENES.includes(fromScene) ? fromScene : null;
     const resolvedType = eventType === 'mesh_hover' ? 'mesh_hover' : 'scene_enter';
+    const cleanSubRoute = sanitizeSubRoute(options?.subRoute);
 
-    if (resolvedType === 'scene_enter' && normalizedFrom && normalizedFrom === normalizedTo) {
+    if (
+      resolvedType === 'scene_enter' &&
+      normalizedFrom &&
+      normalizedFrom === normalizedTo &&
+      !cleanSubRoute
+    ) {
       return null;
     }
 
@@ -624,6 +802,9 @@ export class VisitorStreamService {
         timestamp: new Date(now).toISOString(),
         is_synthetic: false,
       };
+      if (cleanSubRoute) {
+        payload.sub_route = cleanSubRoute;
+      }
 
       if (this.producerApiUrl && typeof fetch === 'function') {
         fetch(`${this.producerApiUrl}/events`, {
@@ -631,15 +812,24 @@ export class VisitorStreamService {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
           keepalive: true,
-        }).catch((err) => {
-          console.warn('[visitorStream] Producer POST failed:', err);
-        });
+        })
+          .then((res) => {
+            // Rollout safety: if Producer hasn't been redeployed with P10.3 schema yet (422),
+            // stay completely silent so client UX is unaffected.
+            if (!res.ok && res.status !== 422 && res.status !== 429) {
+              console.warn(`[visitorStream] Producer returned HTTP ${res.status}`);
+            }
+          })
+          .catch((err) => {
+            console.warn('[visitorStream] Producer POST failed:', err);
+          });
       }
 
       const localEvent = {
         session_id: this.localSessionId,
         from_scene: normalizedFrom,
         to_scene: normalizedTo,
+        sub_route: cleanSubRoute,
         event_type: resolvedType,
         partition: this.localPartition,
         offset: this.partitionOffsets[this.localPartition] ?? 0,
@@ -651,6 +841,8 @@ export class VisitorStreamService {
       this._recordOptimisticEvent(localEvent);
       if (this.subscribers.size > 0) {
         this._notifySubscribers(localEvent);
+      } else {
+        this._recordTransitionStats(normalizedFrom, normalizedTo, cleanSubRoute);
       }
 
       return localEvent;
@@ -663,12 +855,16 @@ export class VisitorStreamService {
       sessionId: this.localSessionId,
       fromScene: normalizedFrom,
       toScene: normalizedTo,
+      subRoute: cleanSubRoute,
       eventType: normalizedFrom ? 'navigation' : 'session_enter',
       isSelf: true,
     });
   }
 
   _notifySubscribers(event) {
+    if (event) {
+      this._recordTransitionStats(event.from_scene, event.to_scene, event.sub_route);
+    }
     for (const callback of this.subscribers) {
       try {
         callback(event);
@@ -678,7 +874,7 @@ export class VisitorStreamService {
     }
   }
 
-  _publishEvent({ sessionId, fromScene, toScene, eventType, isSelf }) {
+  _publishEvent({ sessionId, fromScene, toScene, subRoute = null, eventType, isSelf }) {
     const partition = getPartitionForSession(sessionId);
     const offset = this.partitionOffsets[partition];
     this.partitionOffsets[partition] += 1;
@@ -691,6 +887,7 @@ export class VisitorStreamService {
       session_id: sessionId,
       from_scene: fromScene,
       to_scene: toScene,
+      sub_route: sanitizeSubRoute(subRoute),
       event_type: eventType,
       partition,
       offset,
@@ -789,6 +986,7 @@ export class VisitorStreamService {
         offsets: [...this.partitionOffsets],
         eventsPerSec: Number(this._liveEventsPerSec.toFixed(1)),
         activeByScene: { ...this._liveActiveByScene },
+        topSubRoutes: this.getTopSubRoutes(8),
         totalActiveSessions: this._liveTotalActiveSessions,
         localSessionId: this.localSessionId,
         localPartition: this.localPartition,
@@ -813,6 +1011,7 @@ export class VisitorStreamService {
         (this.recentEventTimestamps.length / (EVENTS_PER_SEC_WINDOW_MS / 1000)).toFixed(1)
       ),
       activeByScene,
+      topSubRoutes: this.getTopSubRoutes(8),
       totalActiveSessions: this.sessionLocations.size,
       localSessionId: this.localSessionId,
       localPartition: this.localPartition,

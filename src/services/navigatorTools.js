@@ -42,7 +42,12 @@ import {
   validateSoundtrackPatch,
 } from '../math/soundtrackPatch.js';
 import { achievements } from './achievements.js';
-import { getLocale, i18n } from './i18n.js';
+import { getLocale, i18n, setLocale } from './i18n.js';
+import {
+  createTutorQuiz,
+  explainActiveContext,
+  gradeTutorQuizAnswer,
+} from '../math/agentTutorQuiz.js';
 
 const GEMINI_KEY_SESSION_STORAGE = 'portfolio_gemini_byok_session_v1';
 const GEMINI_MODEL_DEFAULT = 'gemini-flash-latest';
@@ -211,7 +216,48 @@ export class NavigatorToolRuntime {
     this._listening = false;
     this._lastResponseText = '';
     this._lastResponseAt = 0;
+    this.activeQuiz = null;
     this.listeners = new Set();
+  }
+
+  getActiveContext() {
+    if (typeof this.sceneManager?.getActiveAgentContext === 'function') {
+      return this.sceneManager.getActiveAgentContext();
+    }
+    return {
+      sceneName: this.sceneManager?.activeScene?.sceneName || 'Home',
+      locale: getLocale(),
+    };
+  }
+
+  getActiveQuiz() {
+    return this.activeQuiz;
+  }
+
+  startQuiz({ domain = 'auto' } = {}) {
+    const ctx = this.getActiveContext();
+    this.activeQuiz = createTutorQuiz({ domain, activeContext: ctx });
+    this._notify();
+    return this.activeQuiz;
+  }
+
+  answerQuiz(choiceId) {
+    if (!this.activeQuiz) return null;
+    const outcome = gradeTutorQuizAnswer(this.activeQuiz, choiceId);
+    this.activeQuiz = outcome.quiz;
+    if (outcome.highlightAction?.name) {
+      this.executeToolCall(outcome.highlightAction.name, outcome.highlightAction.args || {});
+    }
+    if (outcome.completedNow) {
+      achievements.recordAgentTutorQuizCompleted?.();
+    }
+    this._notify();
+    return outcome;
+  }
+
+  clearQuiz() {
+    this.activeQuiz = null;
+    this._notify();
   }
 
   bind({ sceneManager, sceneRegistry, tourAgent }) {
@@ -516,6 +562,110 @@ export class NavigatorToolRuntime {
       };
     }
 
+    if (name === 'explain_context') {
+      const ctx = this.getActiveContext();
+      const explanation = explainActiveContext(ctx);
+      return {
+        ok: true,
+        sceneName: ctx.sceneName || 'Home',
+        keepOpen: true,
+        summary: explanation,
+      };
+    }
+
+    if (name === 'set_aesthetic') {
+      const id = String(args.aestheticId || '').trim();
+      if (sm?.aestheticEngine?.setAesthetic) {
+        sm.aestheticEngine.setAesthetic(id);
+        return {
+          ok: true,
+          sceneName: sm.activeScene?.sceneName || 'Home',
+          summary: `Switched visual aesthetic to ${id}.`,
+        };
+      }
+      return { ok: false, summary: 'Aesthetic engine unavailable' };
+    }
+
+    if (name === 'set_spacetime') {
+      const st = sm?.spacetime;
+      if (!st) return { ok: false, summary: 'Spacetime controls unavailable' };
+      const changes = [];
+      if (Number.isFinite(Number(args.timeScale))) {
+        st.setTimeScale?.(Number(args.timeScale));
+        changes.push(`timeScale=${Number(args.timeScale)}`);
+      }
+      if (typeof args.mode === 'string' && args.mode) {
+        st.setMode?.(args.mode);
+        changes.push(`mode=${args.mode}`);
+      }
+      if (args.resetCamera) {
+        st.resetCamera?.(true);
+        changes.push('camera reset');
+      }
+      return {
+        ok: true,
+        sceneName: sm.activeScene?.sceneName || 'Home',
+        summary: `Updated Spacetime (${changes.join(', ') || 'synced'}).`,
+      };
+    }
+
+    if (name === 'set_locale') {
+      const next = setLocale(args.locale || 'en');
+      return {
+        ok: true,
+        sceneName: sm?.activeScene?.sceneName || 'Home',
+        summary: `Switched site language to ${next}.`,
+      };
+    }
+
+    if (name === 'open_structure') {
+      const params = new URLSearchParams();
+      if (args.structureId) params.set('type', String(args.structureId));
+      if (args.presetId) params.set('preset', String(args.presetId));
+      if (args.tab) params.set('tab', String(args.tab));
+      const query = params.toString() ? `/structures?${params.toString()}` : '/structures';
+      return this.executeToolCall('navigate', { canonicalQuery: query });
+    }
+
+    if (name === 'open_data_ai_topic') {
+      const g = args.groupId ? encodeURIComponent(String(args.groupId)) : '';
+      const tp = args.topicId ? encodeURIComponent(String(args.topicId)) : '';
+      let path = '/data-ai';
+      if (g && tp) path = `/data-ai/${g}/${tp}`;
+      else if (g) path = `/data-ai/${g}`;
+      const p = new URLSearchParams();
+      if (args.tier) p.set('tier', String(args.tier));
+      if (args.viewMode === 'arch') p.set('mode', 'arch');
+      if (args.tab) p.set('tab', String(args.tab));
+      if (Number.isFinite(Number(args.stepIndex))) p.set('step', String(Number(args.stepIndex) + 1));
+      const canonicalQuery = p.toString() ? `${path}?${p.toString()}` : path;
+      return this.executeToolCall('navigate', { canonicalQuery });
+    }
+
+    if (name === 'jump_about_stop') {
+      const stopId = encodeURIComponent(String(args.stopId || 'seattle'));
+      return this.executeToolCall('navigate', { canonicalQuery: `?scene=about&stop=${stopId}` });
+    }
+
+    if (name === 'open_achievements') {
+      const p = new URLSearchParams();
+      if (args.category) p.set('category', String(args.category));
+      if (args.achievementId) p.set('id', String(args.achievementId));
+      const canonicalQuery = p.toString() ? `/achievements?${p.toString()}` : '/achievements';
+      return this.executeToolCall('navigate', { canonicalQuery });
+    }
+
+    if (name === 'start_tutor_quiz') {
+      const quiz = this.startQuiz({ domain: args.domain || 'auto' });
+      return {
+        ok: true,
+        sceneName: sm?.activeScene?.sceneName || 'Home',
+        keepOpen: true,
+        quiz,
+        summary: `Launched ${quiz.title} (3 live 3D-reactive questions).`,
+      };
+    }
+
     return { ok: false, summary: `Unknown tool: ${name}` };
   }
 
@@ -608,7 +758,8 @@ export class NavigatorToolRuntime {
 
   _runLocalSymbolic(trimmed, { fallback = false, fallbackReason = '' } = {}) {
     const started = nowMs();
-    const plans = compileNaturalLanguagePrompt(trimmed);
+    const activeCtx = this.getActiveContext();
+    const plans = compileNaturalLanguagePrompt(trimmed, activeCtx);
     if (plans.length === 0) {
       return {
         ok: false,
@@ -632,7 +783,10 @@ export class NavigatorToolRuntime {
       fallback,
     });
     const latestTrace = this.agentTraces[this.agentTraces.length - 1];
-    const navigated = results.some((r) => r.ok && r.tool !== 'compute_invariants');
+    const wantsKeepOpen = results.some((r) => r.keepOpen);
+    const navigated =
+      !wantsKeepOpen &&
+      results.some((r) => r.ok && r.tool !== 'compute_invariants' && r.tool !== 'explain_context' && r.tool !== 'start_tutor_quiz');
     const summary = results.map((r) => r.summary).join(' · ') || top.title;
 
     return {
@@ -640,13 +794,13 @@ export class NavigatorToolRuntime {
       provider: 'local',
       fallback,
       fallbackReason,
-      answer: '',
+      answer: results.some((r) => r.tool === 'explain_context') ? summary : '',
       message: summary,
       toolTraces: latestTrace?.toolTraces || [],
       results,
       latencyMs: Math.round(nowMs() - started),
       navigated,
-      keepOpen: !navigated,
+      keepOpen: wantsKeepOpen || !navigated,
     };
   }
 
@@ -666,17 +820,29 @@ export class NavigatorToolRuntime {
       : null;
 
     try {
-      const resp = await fetch(`${apiUrl}/chat`, {
+      const activeCtx = this.getActiveContext();
+      const baseBody = {
+        prompt: promptText,
+        history: this.chatHistory.slice(-MAX_CHAT_HISTORY_MESSAGES),
+        current_scene: this.sceneManager?.activeScene?.sceneName || null,
+        locale: getLocale(),
+      };
+      let resp = await fetch(`${apiUrl}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller?.signal,
-        body: JSON.stringify({
-          prompt: promptText,
-          history: this.chatHistory.slice(-MAX_CHAT_HISTORY_MESSAGES),
-          current_scene: this.sceneManager?.activeScene?.sceneName || null,
-          locale: getLocale(),
-        }),
+        body: JSON.stringify({ ...baseBody, active_context: activeCtx }),
       });
+
+      // Rollout safety: if live Cloud Run Agent hasn't been redeployed with active_context yet (422), retry cleanly without it
+      if (resp.status === 422) {
+        resp = await fetch(`${apiUrl}/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller?.signal,
+          body: JSON.stringify(baseBody),
+        });
+      }
 
       if (timeoutId) clearTimeout(timeoutId);
 

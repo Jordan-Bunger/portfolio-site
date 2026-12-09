@@ -115,6 +115,7 @@ class ChatRequest(BaseModel):
     prompt: str = Field(..., min_length=1, max_length=1000)
     history: list[ChatHistoryItem] = Field(default_factory=list, max_length=12)
     current_scene: Optional[str] = Field(default=None, max_length=64)
+    active_context: Optional[dict[str, Any]] = Field(default=None)
     locale: Optional[str] = Field(default=None, max_length=16)
 
     @field_validator("prompt")
@@ -273,6 +274,7 @@ def create_app(
                 prompt=body.prompt,
                 history=[item.model_dump() for item in body.history],
                 current_scene=body.current_scene,
+                active_context=body.active_context,
                 locale=body.locale,
             )
         except GeminiGatewayError as exc:

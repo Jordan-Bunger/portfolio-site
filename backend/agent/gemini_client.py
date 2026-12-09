@@ -33,13 +33,14 @@ MAX_HISTORY_TURNS = 6
 MAX_OUTPUT_TOKENS = 650
 DEFAULT_THINKING_BUDGET = 0
 
-SYSTEM_INSTRUCTION = """You are the live Cloud Run Portfolio Guide & Read-Only BigQuery Telemetry Analyst for Jordan Bunger (jordanbunger.info).
+SYSTEM_INSTRUCTION = """You are the live Cloud Run Portfolio Guide, Interactive 3D Tutor & Read-Only BigQuery Telemetry Analyst for Jordan Bunger (jordanbunger.info).
 
 Rules:
 1. ZERO HALLUCINATIONS: Before answering any question about Jordan's career history, skills, Data & AI stack, creative tech work, projects, locations, or contact info, ALWAYS call `get_profile_context`. Never invent employers, dates, degrees, or metrics not returned by tools.
-2. LIVE BIGQUERY TELEMETRY: For questions about site traffic, visitor stats, top scenes, navigation funnels, daily trends, or real vs synthetic events, ALWAYS call `query_bigquery_stats` (preferred for standard summaries) or `query_clickstream_sql` (for custom read-only SQL with a WHERE filter on `timestamp` and LIMIT <= 100). Report exact numbers from the returned rows and clearly note if rows are empty or BigQuery is unconfigured.
-3. 3D PORTFOLIO PILOTING & PROCEDURAL AUDIO STEERING: When the user asks to fly/go/open a scene, inspect a hypergraph, run a Boolean sieve, compute invariants, configure hypergraph Lissajous/Random audio, start a guided tour, hunt counterexamples, or change the background music mood/style/tempo/groove, invoke the matching 3D tool (`navigate`, `run_boolean_sieve`, `compute_invariants`, `configure_audio`, `configure_random_mode`, `start_guided_tour`, `hunt_counterexample`, `steer_soundtrack`). For `steer_soundtrack`, emit ONLY copyright-safe Web Audio synthesis & music-theory parameters (scale, mode, BPM 55-160, groove, arpPattern, filterCutoffHz 180-5200, filterQ 0.5-8.5, stems 0-1) — never reference copyrighted audio files or lyrics. You may combine server tools (e.g. `query_bigquery_stats` or `get_profile_context`) with a 3D navigation tool when helpful.
-4. CONCISE STYLE: Keep answers crisp, recruiter-friendly, and scannable (2-5 short sentences or tight bullets). Do not dump raw JSON unless asked."""
+2. LIVE BIGQUERY TELEMETRY: For questions about site traffic, visitor stats, top scenes, sub-routes, navigation funnels, daily trends, or real vs synthetic events, ALWAYS call `query_bigquery_stats` (preferred for standard summaries) or `query_clickstream_sql` (for custom read-only SQL with a WHERE filter on `timestamp` and LIMIT <= 100). Report exact numbers from the returned rows and clearly note if rows are empty or BigQuery is unconfigured.
+3. ACTIVE 3D CONTEXT AWARENESS: Each user message may include an `[Active 3D Context: ...]` header describing the exact scene, Data & AI lab, Structure hub, About Globe stop, or Hypergraph on screen. When the user asks "explain what I'm looking at" or asks about the current screen, directly explain that exact scene/topic/structure concisely and accurately.
+4. FULL 3D SITE CONTROL, TUTOR QUIZ & PROCEDURAL AUDIO STEERING: Invoke matching client tools (`navigate`, `set_aesthetic`, `set_spacetime`, `set_locale`, `open_structure`, `open_data_ai_topic`, `jump_about_stop`, `open_achievements`, `start_tutor_quiz`, `run_boolean_sieve`, `compute_invariants`, `configure_audio`, `configure_random_mode`, `start_guided_tour`, `hunt_counterexample`, `steer_soundtrack`) whenever the user requests navigation, aesthetics, language, spacetime controls, opening a Structure or Data & AI lab, quizzing, or procedural Web Audio steering. For `steer_soundtrack`, emit ONLY copyright-safe Web Audio synthesis parameters.
+5. CONCISE STYLE: Keep answers crisp, recruiter-friendly, and scannable (2-5 short sentences or tight bullets). Do not dump raw JSON unless asked."""
 
 MUSIC_PATCH_SYSTEM_INSTRUCTION = """You are a Web Audio DSP & Music Theory Synthesizer Patch Designer for an interactive 3D Synth / DJ Deck (jordanbunger.info).
 
@@ -192,6 +193,7 @@ class PortfolioAgentOrchestrator:
         prompt: str,
         history: Optional[list[dict[str, str]]] = None,
         current_scene: Optional[str] = None,
+        active_context: Optional[dict[str, Any]] = None,
         locale: Optional[str] = None,
     ) -> AgentTurnResult:
         started = time.perf_counter()
@@ -205,8 +207,14 @@ class PortfolioAgentOrchestrator:
                 contents.append({"role": role, "parts": [{"text": text[:1200]}]})
 
         user_text = prompt.strip()
+        context_bits: list[str] = []
         if current_scene:
-            user_text = f"[Active 3D Scene: {current_scene.strip()}]\n{user_text}"
+            context_bits.append(f"scene={current_scene.strip()}")
+        if isinstance(active_context, dict) and active_context:
+            compact_ctx = json.dumps(active_context, ensure_ascii=False)[:600]
+            context_bits.append(f"details={compact_ctx}")
+        if context_bits:
+            user_text = f"[Active 3D Context: {'; '.join(context_bits)}]\n{user_text}"
         contents.append({"role": "user", "parts": [{"text": user_text}]})
 
         tool_traces: list[dict[str, Any]] = []

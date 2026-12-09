@@ -1,6 +1,6 @@
 # Jordan Bunger — Interactive 3D Portfolio & Live Clickstream Pipeline
 
-An interactive Three.js 3D portfolio featuring live render-target portals, procedural Web Audio harmonics, and a real-time, zero-PII clickstream data pipeline powered by Confluent Cloud Kafka, Google Cloud Run, Firestore, and BigQuery. Engineered to scale to zero at **$0/month idle** while streaming live visitor navigation back into a 3D constellation and persisting partitioned event history for warehouse analytics.
+An interactive Three.js 3D portfolio featuring procedural 3D portal miniatures, an interactive Data & AI Encyclopedia, a 25-hub Data Structures suite, a 3D Hypergraph Researcher Workbench, procedural Web Audio harmonics, and a real-time, zero-PII clickstream data pipeline powered by Confluent Cloud Kafka, Google Cloud Run, Firestore, and BigQuery. Engineered to scale to zero at **$0/month idle** while streaming live visitor navigation across all 22 scenes back into a 3D constellation and persisting partitioned event history for warehouse analytics.
 
 **Live Site:** [https://jordanbunger.info](https://jordanbunger.info) · **Public Roadmap:** [`ROADMAP.md`](ROADMAP.md) · **Interactive Doc Index:** [`/docs/`](https://jordanbunger.info/docs/) ([`public/docs/index.html`](public/docs/index.html))
 
@@ -48,18 +48,19 @@ flowchart LR
 ### Cloud & Cost Architecture
 - **$0/Month Scale-to-Zero Compute:** The FastAPI producer runs as a Cloud Run Service (`--min-instances=0`), and the Kafka consumer runs as a bounded Cloud Run Job (`--max-runtime-seconds 55 --idle-exit-seconds 10`) triggered by Cloud Scheduler—eliminating 24/7 VM idle costs.
 - **Keyless GCP Identity & Secret Management:** Uses GCP Application Default Credentials (ADC) backed by a least-privilege `visitors-pipeline-sa` service account (`roles/datastore.user`, `roles/bigquery.dataEditor`, `roles/secretmanager.secretAccessor`), with Confluent credentials injected at runtime from Secret Manager.
-- **Automated CI/CD:** GitHub Actions automatically builds and deploys the Vite frontend to Firebase Hosting on push to `main` (`.github/workflows/firebase-hosting-merge.yml`) and creates isolated preview channels on pull requests (`.github/workflows/firebase-hosting-pull-request.yml`).
+- **Automated CI/CD:** GitHub Actions automatically runs `npm run test:math` (including the `tests/siteAtlasSync.test.js` cross-system drift guard), builds Vite, and deploys to Firebase Hosting on push to `main` (`.github/workflows/firebase-hosting-merge.yml`) and creates isolated preview channels on pull requests (`.github/workflows/firebase-hosting-pull-request.yml`).
 
 ### Security & Guardrails
 - **Per-IP Rate Limiting:** `slowapi` enforces `30/minute` on `POST /events`, resolving real client IPs from Cloud Run's `X-Forwarded-For` header.
-- **Strict Input & Origin Validation:** Pydantic v2 (`extra="forbid"`) validates every payload against strict UUIDv4, allowed scene enums (`Home`, `About`, `Contact`, `Visitors`), and event types (`scene_enter`, `mesh_hover`) with zero PII collected; CORS is locked to explicit production and localhost origins.
+- **Strict Input & Origin Validation:** Pydantic v2 (`extra="forbid"`) validates every payload against strict UUIDv4, all 22 allowed scene enums (plus optional zero-PII `sub_route` tokens like `data-ai:rag` or `structures:b-tree`), and event types (`scene_enter`, `mesh_hover`, gameplay events) with zero PII collected; CORS is locked to explicit production and localhost origins.
 - **Read-Only Client Firestore Rules:** [`backend/firestore.rules`](backend/firestore.rules) grants public read-only access solely to `visitors_telemetry` and `visitors_events`, denies all client writes, and defaults to deny on all other collections.
 
 ### 3D Interactive Frontend
 - **Single-Router Render Pipeline:** `src/SceneManager.js` acts as the single scene router and `EffectComposer` owner (`RenderPass` → `UnrealBloomPass` → `OutputPass`), decoupling scene modules from backend tooling.
-- **Live Portal Render Targets:** `HomeCube.js` renders live child scenes onto 3D geometric portals (`WebGLRenderTarget`) with raycasted hover previews and smooth GSAP camera transitions.
-- **Interactive Orbital About & Direct Signal Contact Hub:** `AboutScene.js` features clickable lat/lon orbital nodes with keyboard navigation (`←` / `→`), while `ContactScene.js` pairs a sculpted indigo Torus Knot with a Direct Signal HUD for one-click email copy and direct links.
-- **Live 3D Constellation & Web Audio Harmonics:** `VisitorsScene.js` visualizes real-time navigation arcs with optimistic gold self-pulses (30s deduplication against Firestore echoes) and staggered replay (`1.2–1.8s` cadence), paired with procedural Web Audio API notes in `src/services/audioEngine.js` and a persisted mute toggle.
+- **Disjoint `PROFILE` / `PROJECTS` Hyperedges & Procedural 3D Portals:** `HomeCube.js` separates 6 pure procedural 3D portal miniatures into mathematically disjoint Left (`PROFILE`) and Right (`PROJECTS`) translucent hyperedge shells with recursive Droste fractal layers and GSAP camera transitions.
+- **Interactive GeoJSON About Globe & Articulated Contact Satellite Dish:** `AboutScene.js` plots career stops on a live GeoJSON 3D globe with keyboard navigation (`←` / `→`), while `ContactScene.js` features a gimbal-tracking 3D parabolic satellite dish and emitter mast with RF beam and radio-pulse shockwaves alongside a Direct Signal HUD.
+- **21-Scene Live Visitors Constellation, 3D Achievements Rotunda & History DAG:** `VisitorsScene.js` visualizes real-time navigation arcs across 4 spatial scene clusters with optimistic gold self-pulses, granular `sub_route` hot-trails, and a 3D pipeline view; `AchievementsHallScene.js` (`/achievements`) displays all 50 Codex trophies in a circular 3D rotunda; and `HistoryScene.js` renders a non-destructive branching 3D navigation DAG.
+- **Context-Aware Portfolio Agent v2 & Web Audio Harmonics:** The `⌘K` Command Navigator (`CommandNavigatorHUD.js`) and Holographic Avatar support Local Symbolic, BYOK Gemini, and Cloud Run Gemini `/chat` (with read-only BigQuery SQL, 8 site-control tools, and an interactive 3D-reactive `Quiz Me` tutor mode), paired with adaptive Web Audio synthesis and a 3D Synth Deck.
 
 ---
 
@@ -72,16 +73,18 @@ portfolio-site/
 │   ├── preview.png             # Portfolio visual preview
 │   └── docs/index.html         # Lightweight interactive docs & roadmap index (/docs/)
 ├── src/
-│   ├── main.js                 # App bootstrap & 13-scene wiring
+│   ├── main.js                 # App bootstrap & multi-scene wiring
 │   ├── SceneManager.js         # Single router, raycaster & EffectComposer owner
-│   ├── audio/                  # Canonical hypergraph & Lissajous Web Audio synth
-│   ├── data/                   # Structured content for About orbital nodes
-│   ├── math/                   # T0 hypergraphs, invariants, conjectures, proofs, PPR & NL compiler
-│   ├── scenes/                 # Home, About, Contact, Visitors + 3D Hypergraph Workbench scenes
-│   ├── services/               # visitorStream, firebaseClient, audioEngine, navigatorTools, tourAgent
+│   ├── audio/                  # Adaptive soundtrack, 3D synth deck & hypergraph Web Audio
+│   ├── data/                   # About stops, Data & AI Encyclopedia, Site Atlas & A11y directory
+│   ├── math/                   # T0 hypergraphs, structures, PPR, tutor quizzes & NL compiler
+│   ├── scenes/                 # Home, About, Contact, Visitors, Achievements Hall, History DAG, Data & AI, Structures & Workbench
+│   ├── services/               # visitorStream, firebaseClient, achievements, navigationHistory, audioEngine, navigatorTools, tourAgent
 │   ├── styles/                 # Global + 8 aesthetics + per-scene HUD stylesheets
-│   └── ui/                     # Scene HUDs, ⌘K CommandNavigatorHUD, GlobalNavDock & SpatialNavPrompts
+│   └── ui/                     # Scene HUDs, ⌘K CommandNavigatorHUD, GlobalNavDock, A11yMenu & SpatialNavPrompts
+├── tests/                      # Node unit suite (`npm run test:math`) + automated Atlas/Agent/A11y drift guard
 ├── backend/
+│   ├── agent/                  # Cloud Run Gemini `/chat` + read-only BigQuery SQL guardrails & profile context
 │   ├── producer/               # FastAPI + slowapi Kafka producer & Dockerfile
 │   ├── consumer/               # Kafka micro-batch consumer, aggregator, dual sinks & Dockerfile
 │   ├── shared/                 # Shared Pydantic v2 zero-PII ClickstreamEvent schema

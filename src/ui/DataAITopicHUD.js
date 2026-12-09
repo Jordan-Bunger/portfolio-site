@@ -79,6 +79,9 @@ export class DataAITopicHUD {
       else if (e.target.closest('[data-act="next-step"]')) this.onStepDelta?.(1);
       else if (e.target.closest('[data-act="toggle-play"]')) this.onTogglePlay?.();
       else if (e.target.closest('[data-act="open-loom"]')) this.onOpenLoom?.();
+      else if (e.target.closest('[data-act="quiz-me"]')) {
+        window.dispatchEvent(new CustomEvent('portfolio:open-tutor-quiz', { detail: { domain: 'data-ai' } }));
+      }
       else if (e.target.closest('[data-act="toggle-portals"]')) this.onTogglePortals?.();
       else if (e.target.closest('[data-view-mode]')) {
         this.onSetViewMode?.(e.target.closest('[data-view-mode]').dataset.viewMode);
@@ -241,6 +244,7 @@ export class DataAITopicHUD {
         <button type="button" class="data-ai-pill ${viewMode === 'trace' ? 'is-active' : ''}" data-view-mode="trace">${esc(t('dataAI.topic.traceView'))}</button>
         <button type="button" class="data-ai-pill ${viewMode === 'arch' ? 'is-active' : ''}" data-view-mode="arch">${esc(t('dataAI.topic.archView'))}</button>
         <button type="button" class="data-ai-pill data-ai-pill--accent" data-act="open-loom">${esc(t('dataAI.topic.loomBtn'))}</button>
+        <button type="button" class="data-ai-pill data-ai-pill--accent" data-act="quiz-me" title="Launch contextual 3-question 3D Tutor Quiz via ⌘K">🎓 Quiz Me</button>
         <button type="button" class="data-ai-pill ${showPortals ? 'is-active' : ''}" data-act="toggle-portals">${esc(t('dataAI.topic.portalsToggle'))}</button>
       `
           : ''

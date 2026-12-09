@@ -37,6 +37,7 @@ MAX_SQL_LENGTH = 4000
 CURATED_METRICS = (
     "summary",
     "top_scenes",
+    "top_sub_routes",
     "transitions",
     "daily_trend",
     "real_vs_synthetic",
@@ -256,6 +257,19 @@ def build_curated_metric_sql(
         FROM {fq_table}
         WHERE DATE(timestamp) >= DATE_SUB(CURRENT_DATE(), INTERVAL {bounded_days} DAY){synth_clause}
         GROUP BY to_scene
+        ORDER BY total_events DESC
+        LIMIT {bounded_limit}
+        """
+    elif clean_metric == "top_sub_routes":
+        raw_sql = f"""
+        SELECT
+          to_scene,
+          COALESCE(sub_route, to_scene) AS sub_route,
+          COUNT(*) AS total_events,
+          COUNT(DISTINCT session_id) AS unique_sessions
+        FROM {fq_table}
+        WHERE DATE(timestamp) >= DATE_SUB(CURRENT_DATE(), INTERVAL {bounded_days} DAY){synth_clause}
+        GROUP BY to_scene, sub_route
         ORDER BY total_events DESC
         LIMIT {bounded_limit}
         """

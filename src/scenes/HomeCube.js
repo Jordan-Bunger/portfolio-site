@@ -4,17 +4,28 @@ import { audioEngine, NOTE_FREQUENCIES } from '../services/audioEngine.js';
 import { visitorStream } from '../services/visitorStream.js';
 import { subscribeLocale, t } from '../services/i18n.js';
 import { a11yService } from '../services/a11yService.js';
+import {
+  HOME_HYPEREDGE_CLUSTERS,
+  HOME_PORTAL_POSITIONS,
+  RECURSIVE_MAX_DEPTH,
+  RECURSIVE_SCALE,
+} from '../math/homeLayout.js';
 import { buildNeuralAttentionLatticeMini } from './dataAI/sharedPrimitives.js';
+import { buildContactParabolicBeacon } from './components/contactBeaconBuilder.js';
+import {
+  buildD20ArcadeCore,
+  buildMiniGeoJsonGlobe,
+  buildMiniLiveConstellation,
+  buildMiniStructuresConstellation,
+} from './components/homePortalMiniatures.js';
 
-const PORTAL_EDGE_IDLE_OPACITY = 0.78;
-const PORTAL_EDGE_HOVER_OPACITY = 1.0;
-
-// Affine self-similarity parameters for the infinite Droste fractal portal inside PROJECTS
-const RECURSIVE_PORTAL_POS = new THREE.Vector3(0.92, 0.08, 0.24);
-const GAMES_PORTAL_POS = new THREE.Vector3(1.94, 0.94, -0.06);
-const DATA_AI_PORTAL_POS = new THREE.Vector3(1.56, -0.88, -0.18);
-const RECURSIVE_SCALE = 0.138;
-const RECURSIVE_MAX_DEPTH = 3;
+const ABOUT_POS = new THREE.Vector3(...HOME_PORTAL_POSITIONS.about);
+const CONTACT_POS = new THREE.Vector3(...HOME_PORTAL_POSITIONS.contact);
+const STRUCTURES_POS = new THREE.Vector3(...HOME_PORTAL_POSITIONS.structures);
+const GAMES_POS = new THREE.Vector3(...HOME_PORTAL_POSITIONS.games);
+const DATA_AI_POS = new THREE.Vector3(...HOME_PORTAL_POSITIONS.dataAI);
+const VISITORS_POS = new THREE.Vector3(...HOME_PORTAL_POSITIONS.visitors);
+const RECURSIVE_PORTAL_POS = new THREE.Vector3(...HOME_PORTAL_POSITIONS.recursiveSelf);
 
 function createSphereRimGeometry(radius) {
   const segs = 56;
@@ -59,7 +70,7 @@ export class HomeCube {
 
     this.viewportWidth = Math.max(width || window.innerWidth, 1);
     this.viewportHeight = Math.max(height || window.innerHeight, 1);
-    this.baseCameraZ = 6.2;
+    this.baseCameraZ = 6.4;
     this.camera = new THREE.PerspectiveCamera(
       70,
       this.viewportWidth / this.viewportHeight,
@@ -68,126 +79,121 @@ export class HomeCube {
     );
 
     // 3. Scale-invariant studio lighting so nested fractal copies match Depth 0 seamlessly
-    const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.78);
+    const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.84);
     this.scene.add(ambientLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.38);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.42);
     keyLight.position.set(5, 6, 7);
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.62);
+    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.72);
     rimLight.position.set(-4, -2, -3);
     this.scene.add(rimLight);
 
-    // Subtle 3D tetrahedral constellation guide wires linking apex to lower triangle
-    this._buildPyramidGuides();
+    // Disjoint intra-hyperedge constellation guide wires
+    this._buildClusterGuides(this.scene, 0.24);
 
-    // 4. About Scene Portal — Lower-Left of 3D Pyramid (Cube, magenta #ec4899)
-    this.aboutRenderTarget = new THREE.WebGLRenderTarget(512, 512);
-    const cubeGeo = new THREE.BoxGeometry(1.42, 1.42, 1.42);
-    const cubeMat = new THREE.MeshStandardMaterial({
-      map: this.aboutRenderTarget.texture,
-      roughness: 0.44,
-      metalness: 0.12,
-    });
-    this.cube = new THREE.Mesh(cubeGeo, cubeMat);
-    this.cube.position.set(-2.55, -0.78, 0.25);
-    this._setupPolyPortalMeta(this.cube, {
-      geometry: cubeGeo,
+    // 4. PROFILE HYPEREDGE (Left) — Bespoke 3D Miniatures
+    // 4a. About Portal — Mini 3D GeoJSON Globe
+    this._aboutMini = buildMiniGeoJsonGlobe({ scale: 1.0, detail: 'full' });
+    this.cube = this._wrapPortalMiniature(this._aboutMini.group, {
+      position: ABOUT_POS,
+      hitRadius: 0.72,
       targetScene: this.aboutScene,
       name: 'About',
       slug: 'about',
-      accentHex: 0xec4899,
-      hoverEmissiveHex: 0x3b0c27,
       hoverFreq: NOTE_FREQUENCIES.ABOUT,
-      labelOffsetY: -1.42,
+      labelOffsetY: -0.92,
     });
     this.scene.add(this.cube);
 
-    // 5. Contact Scene Portal — Lower-Center Forward Vertex (Icosahedron, indigo #818cf8)
-    this.contactRenderTarget = new THREE.WebGLRenderTarget(512, 512);
-    const icosaGeo = new THREE.IcosahedronGeometry(0.92, 0);
-    const icosaMat = new THREE.MeshStandardMaterial({
-      map: this.contactRenderTarget.texture,
-      roughness: 0.44,
-      metalness: 0.12,
+    // 4b. Contact Portal — Mini 3D Parabolic Satellite Dish / Signal Beacon
+    this._contactMini = buildContactParabolicBeacon({
+      variant: 'mini',
+      scale: 1.02,
+      primaryHex: 0x6366f1,
+      accentHex: 0x38bdf8,
+      emissiveHex: 0x1e1d4b,
     });
-    this.icosa = new THREE.Mesh(icosaGeo, icosaMat);
-    this.icosa.position.set(0, -1.06, 0.62);
-    this._setupPolyPortalMeta(this.icosa, {
-      geometry: icosaGeo,
+    this.icosa = this._wrapPortalMiniature(this._contactMini.group, {
+      position: CONTACT_POS,
+      hitRadius: 0.72,
       targetScene: this.contactScene,
       name: 'Contact',
       slug: 'contact',
-      accentHex: 0x818cf8,
-      hoverEmissiveHex: 0x1e1d4b,
       hoverFreq: NOTE_FREQUENCIES.CONTACT,
-      labelOffsetY: -1.36,
+      labelOffsetY: -0.92,
     });
     this.scene.add(this.icosa);
 
-    // 6. Visitors Scene Portal — Lower-Right of 3D Pyramid (Dodecahedron, cyan #22d3ee)
-    this.visitorsRenderTarget = new THREE.WebGLRenderTarget(512, 512);
-    const visitorsGeo = new THREE.DodecahedronGeometry(0.92, 0);
-    const visitorsMat = new THREE.MeshStandardMaterial({
-      map: this.visitorsRenderTarget.texture,
-      roughness: 0.44,
-      metalness: 0.12,
+    // 5. PROJECTS HYPEREDGE (Right) — Bespoke 3D Miniatures
+    // 5a. Structures Portal — Mini 3D Structures Hub Graph Constellation
+    this._structuresMini = buildMiniStructuresConstellation({ scale: 0.94, detail: 'full' });
+    this.hypergraphsPortal = this._wrapPortalMiniature(this._structuresMini.group, {
+      position: STRUCTURES_POS,
+      hitRadius: 0.82,
+      targetScene: this.structuresScene || this.hypergraphScene,
+      name: 'Structures',
+      slug: 'structures',
+      hoverFreq: NOTE_FREQUENCIES.STRUCTURES || NOTE_FREQUENCIES.HYPERGRAPHS,
+      labelOffsetY: -0.94,
     });
-    this.visitorsPortal = new THREE.Mesh(visitorsGeo, visitorsMat);
-    this.visitorsPortal.position.set(2.55, -0.78, 0.25);
-    this._setupPolyPortalMeta(this.visitorsPortal, {
-      geometry: visitorsGeo,
-      targetScene: this.visitorsScene,
-      name: 'Visitors',
-      slug: 'visitors',
-      accentHex: 0x22d3ee,
-      hoverEmissiveHex: 0x083344,
-      hoverFreq: NOTE_FREQUENCIES.VISITORS,
-      labelOffsetY: -1.42,
-    });
-    this.scene.add(this.visitorsPortal);
-
-    // 7. Hypergraphs Scene Portal — Upper Apex of 3D Pyramid (Translucent 2-Sphere Venn!)
-    this.hypergraphsRenderTarget = new THREE.WebGLRenderTarget(512, 512);
-    this.hypergraphsPortal = this._buildHypergraphsVennPortal();
-    this.hypergraphsPortal.position.set(0, 1.56, -0.32);
     this.scene.add(this.hypergraphsPortal);
 
-    // 7b. Games Hub Scene Portal — Upper-Right of PROJECTS Hyperedge (Octahedron Crystal, emerald #34d399)
-    this.gamesRenderTarget = new THREE.WebGLRenderTarget(512, 512);
-    const gamesGeo = new THREE.OctahedronGeometry(0.84, 0);
-    const gamesMat = new THREE.MeshStandardMaterial({
-      map: this.gamesRenderTarget.texture,
-      roughness: 0.38,
-      metalness: 0.16,
-    });
-    this.gamesPortal = new THREE.Mesh(gamesGeo, gamesMat);
-    this.gamesPortal.position.copy(GAMES_PORTAL_POS);
-    this._setupPolyPortalMeta(this.gamesPortal, {
-      geometry: gamesGeo,
+    // 5b. Games Portal — Floating 3D D20 Polyhedral Die / Arcade Core
+    this._gamesMini = buildD20ArcadeCore({ scale: 0.94, detail: 'full' });
+    this.gamesPortal = this._wrapPortalMiniature(this._gamesMini.group, {
+      position: GAMES_POS,
+      hitRadius: 0.74,
       targetScene: this.gamesScene,
       name: 'Games',
       slug: 'games',
-      accentHex: 0x34d399,
-      hoverEmissiveHex: 0x064e3b,
       hoverFreq: NOTE_FREQUENCIES.GAMES,
-      labelOffsetY: -1.16,
+      labelOffsetY: -0.92,
     });
     this.scene.add(this.gamesPortal);
 
-    // 7c. Data & AI Encyclopedia Portal — Upper-Left of PROJECTS Hyperedge (Bespoke 3D Neural Attention Lattice!)
-    this.dataAIPortal = this._buildDataAILatticePortal();
-    this.dataAIPortal.position.copy(DATA_AI_PORTAL_POS);
+    // 5c. Data & AI Portal — 3D Neural Attention Lattice
+    this._dataAILattice = buildNeuralAttentionLatticeMini({ scale: 0.76, interactive: true });
+    this.dataAIPortal = this._wrapPortalMiniature(this._dataAILattice.group, {
+      position: DATA_AI_POS,
+      hitRadius: 0.7,
+      targetScene: this.dataAIHubScene,
+      name: 'Data & AI',
+      slug: 'data-ai',
+      hoverFreq: NOTE_FREQUENCIES.DATA_AI || NOTE_FREQUENCIES.PORTAL,
+      labelOffsetY: -0.9,
+      updateHoverVisual: (_hovered, blend) => {
+        const ringBase = new THREE.Color(0x38bdf8);
+        const ringHover = new THREE.Color(0xf5d0fe).multiplyScalar(1.4);
+        this._dataAILattice.ringAMat.color.copy(ringBase).lerp(ringHover, blend);
+        this._dataAILattice.ringAMat.opacity = 0.68 + blend * 0.32;
+        this._dataAILattice.ringBMat.opacity = 0.58 + blend * 0.38;
+        this._dataAILattice.lineMat.opacity = 0.52 + blend * 0.44;
+      },
+    });
     this.scene.add(this.dataAIPortal);
 
-    // 8. Recursive Fractal Self-Portal — jordanbunger.info nested inside its own PROJECTS hyperedge!
+    // 5d. Visitors Portal — Mini Live Constellation with glowing nodes & pulse arcs
+    this._visitorsMini = buildMiniLiveConstellation({ scale: 0.98, detail: 'full' });
+    this.visitorsPortal = this._wrapPortalMiniature(this._visitorsMini.group, {
+      position: VISITORS_POS,
+      hitRadius: 0.72,
+      targetScene: this.visitorsScene,
+      name: 'Visitors',
+      slug: 'visitors',
+      hoverFreq: NOTE_FREQUENCIES.VISITORS,
+      labelOffsetY: -0.92,
+    });
+    this.scene.add(this.visitorsPortal);
+
+    // 5e. Recursive Fractal Self-Portal — jordanbunger.info nested inside PROJECTS!
     this.recursionDepth = 0;
-    this.recursiveLoopMode = 'preserve'; // 'preserve' (loop from current viewpoint) | 'reset' (canonical front reset)
+    this.recursiveLoopMode = 'preserve';
     this.onRecursiveDiveComplete = null;
     this.onNavigate = null;
     this._fractalAnimLayers = [];
-    this._diveFade = 0; // 0 = idle, 0..1 during Droste fly-in
+    this._diveFade = 0;
     this.recursiveHomePortal = this._buildRecursiveSelfPortal();
     this.recursiveHomePortal.position.copy(RECURSIVE_PORTAL_POS);
     this.scene.add(this.recursiveHomePortal);
@@ -207,8 +213,7 @@ export class HomeCube {
     this._projVec = new THREE.Vector3();
     this._worldPos = new THREE.Vector3();
 
-    // 3D Hypergraph Cluster Envelopes: translucent PROJECTS hyperedge {Hypergraphs, Visitors, This Site ∞}
-    // + subtle PROFILE hyperedge {About, Contact} — a self-referential 3D Euler hypergraph!
+    // 6. Disjoint 3D Hypergraph Cluster Envelopes (Left PROFILE & Right PROJECTS)
     this.clusterHyperedges = [];
     this._buildHyperedgeClusters();
 
@@ -218,6 +223,93 @@ export class HomeCube {
     });
     this._syncLocalizedPortalLabels();
     this.updateResponsiveFraming();
+  }
+
+  _wrapPortalMiniature(
+    miniGroup,
+    {
+      position,
+      hitRadius = 0.72,
+      targetScene,
+      name,
+      slug,
+      hoverFreq,
+      labelOffsetY = -0.92,
+      updateHoverVisual = null,
+    }
+  ) {
+    const root = new THREE.Group();
+    root.position.copy(position);
+    root.add(miniGroup);
+
+    const hitSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(hitRadius, 14, 14),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    root.add(hitSphere);
+
+    root.userData = {
+      isPortalRoot: true,
+      isInteractable: true,
+      targetScene,
+      name,
+      slug,
+      hoverFreq,
+      labelOffsetY,
+      isHovered: false,
+      targetScale: 1.0,
+      hoverBlend: 0,
+      labelEl: null,
+      updateHoverVisual,
+    };
+    return root;
+  }
+
+  _buildClusterGuides(targetGroup, opacity = 0.24) {
+    // Disjoint intra-cluster guide edges (zero crossing lines between PROFILE and PROJECTS!)
+    const profilePts = [ABOUT_POS, CONTACT_POS];
+    const projectPts = [
+      STRUCTURES_POS,
+      GAMES_POS,
+      GAMES_POS,
+      VISITORS_POS,
+      VISITORS_POS,
+      DATA_AI_POS,
+      DATA_AI_POS,
+      STRUCTURES_POS,
+      RECURSIVE_PORTAL_POS,
+      STRUCTURES_POS,
+      RECURSIVE_PORTAL_POS,
+      GAMES_POS,
+      RECURSIVE_PORTAL_POS,
+      DATA_AI_POS,
+      RECURSIVE_PORTAL_POS,
+      VISITORS_POS,
+    ];
+
+    const profileGuides = new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints(profilePts),
+      new THREE.LineBasicMaterial({
+        color: 0x6d28d9,
+        transparent: true,
+        opacity: opacity * 1.1,
+        depthWrite: false,
+      })
+    );
+    profileGuides.raycast = () => {};
+    targetGroup.add(profileGuides);
+
+    const projectGuides = new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints(projectPts),
+      new THREE.LineBasicMaterial({
+        color: 0x1e3a5f,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+      })
+    );
+    projectGuides.raycast = () => {};
+    targetGroup.add(projectGuides);
   }
 
   /**
@@ -231,12 +323,9 @@ export class HomeCube {
     const outerRingHover = new THREE.Color(0xfde68a).multiplyScalar(1.35);
     const innerRingColor = new THREE.Color(0xa78bfa);
 
-    // Camera-facing billboard container for the portal mouth & void disc so the aperture
-    // reads cleanly from any 360° orbit angle while `nestedRoot` stays strictly world-aligned!
     const apertureBillboard = new THREE.Group();
     root.add(apertureBillboard);
 
-    // Subtle dark portal aperture void behind the nested miniature universe
     const voidMat = new THREE.MeshBasicMaterial({
       color: 0x03060f,
       transparent: true,
@@ -244,44 +333,40 @@ export class HomeCube {
       depthWrite: false,
       side: THREE.DoubleSide,
     });
-    const voidDisc = new THREE.Mesh(new THREE.CircleGeometry(0.51, 48), voidMat);
+    const voidDisc = new THREE.Mesh(new THREE.CircleGeometry(0.56, 48), voidMat);
     voidDisc.position.set(0, 0, -0.24);
     voidDisc.renderOrder = 2;
     voidDisc.raycast = () => {};
     apertureBillboard.add(voidDisc);
 
-    // Outer glowing wormhole aperture ring
     const outerRingMat = new THREE.MeshBasicMaterial({
       color: outerRingColor.clone(),
       transparent: true,
-      opacity: 0.82,
+      opacity: 0.84,
       toneMapped: false,
     });
-    const outerRing = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.014, 12, 64), outerRingMat);
+    const outerRing = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.015, 12, 64), outerRingMat);
     outerRing.renderOrder = 5;
     outerRing.raycast = () => {};
     apertureBillboard.add(outerRing);
 
-    // Inner counter-rotating subtle aperture ring
     const innerRingMat = new THREE.MeshBasicMaterial({
       color: innerRingColor.clone(),
       transparent: true,
       opacity: 0.48,
       toneMapped: false,
     });
-    const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.007, 8, 56), innerRingMat);
+    const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.008, 8, 56), innerRingMat);
     innerRing.renderOrder = 5;
     innerRing.raycast = () => {};
     apertureBillboard.add(innerRing);
 
-    // Recursive 3D self-similar miniature Home hierarchy (Depth 1 → Depth 2 → Depth 3)
     const nestedRoot = this._buildRecursiveHomeLayer(1);
     nestedRoot.scale.setScalar(RECURSIVE_SCALE);
     root.add(nestedRoot);
 
-    // Generous invisible raycast hit sphere for effortless clicking
     const hitSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(0.54, 14, 14),
+      new THREE.SphereGeometry(0.58, 14, 14),
       new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
     );
     root.add(hitSphere);
@@ -305,12 +390,12 @@ export class HomeCube {
       name: 'jordanbunger.info',
       slug: 'self-loop',
       hoverFreq: NOTE_FREQUENCIES.PORTAL * 1.25,
-      labelOffsetY: -0.74,
+      labelOffsetY: -0.78,
       isHovered: false,
       targetScale: 1.0,
       hoverBlend: 0,
       labelEl: null,
-      updateHoverVisual: (hovered, blend) => {
+      updateHoverVisual: (_hovered, blend) => {
         const fadeOut = 1 - this._diveFade;
         outerRingMat.color.copy(outerRingColor).lerp(outerRingHover, blend);
         outerRingMat.opacity = (0.76 + blend * 0.24) * fadeOut;
@@ -324,13 +409,12 @@ export class HomeCube {
 
   /**
    * Constructs a geometrically exact self-similar miniature copy of HomeCube
-   * at recursion `depth` (1..RECURSIVE_MAX_DEPTH). Depth 1 shares the live
-   * portal RenderTarget textures so the Droste fly-in transition is 1:1 seamless!
+   * (with the Left/Right separated hyperedges and bespoke 3D miniatures)
+   * at recursion `depth` (1..RECURSIVE_MAX_DEPTH).
    */
   _buildRecursiveHomeLayer(depth) {
     const group = new THREE.Group();
 
-    // Depth 3: luminous fractal seed singularity inside Depth 2's PROJECTS hyperedge
     if (depth >= RECURSIVE_MAX_DEPTH) {
       const seedRing = new THREE.Mesh(
         new THREE.TorusGeometry(0.62, 0.06, 8, 28),
@@ -356,235 +440,85 @@ export class HomeCube {
       return group;
     }
 
-    const useLiveTextures = depth === 1;
+    const detail = depth === 1 ? 'low' : 'low';
+    this._buildClusterGuides(group, 0.22);
 
-    // 1. Mini pyramid guide wires (exact coordinates!)
-    const apex = new THREE.Vector3(0, 1.56, -0.32);
-    const left = new THREE.Vector3(-2.55, -0.78, 0.25);
-    const center = new THREE.Vector3(0, -1.06, 0.62);
-    const right = new THREE.Vector3(2.55, -0.78, 0.25);
-    const guideGeo = new THREE.BufferGeometry().setFromPoints([
-      apex, left,
-      apex, center,
-      apex, right,
-      left, center,
-      center, right,
-      left, right,
-    ]);
-    const guides = new THREE.LineSegments(
-      guideGeo,
-      new THREE.LineBasicMaterial({
-        color: 0x1e3a5f,
-        transparent: true,
-        opacity: 0.24,
-        depthWrite: false,
-      })
-    );
-    guides.raycast = () => {};
-    group.add(guides);
+    const miniAbout = buildMiniGeoJsonGlobe({ scale: 1.0, detail });
+    miniAbout.group.position.copy(ABOUT_POS);
+    group.add(miniAbout.group);
 
-    // Helper for miniature polyhedral portals
-    const makeMiniPoly = (geo, pos, accentHex, texture) => {
-      const mat = new THREE.MeshStandardMaterial({
-        map: texture || null,
-        color: texture ? 0xffffff : accentHex,
-        emissive: texture ? 0x000000 : accentHex,
-        emissiveIntensity: texture ? 0 : 0.35,
-        roughness: 0.44,
-        metalness: 0.12,
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.copy(pos);
-      mesh.raycast = () => {};
-
-      const edges = new THREE.LineSegments(
-        new THREE.EdgesGeometry(geo),
-        new THREE.LineBasicMaterial({
-          color: accentHex,
-          transparent: true,
-          opacity: PORTAL_EDGE_IDLE_OPACITY,
-          toneMapped: false,
-        })
-      );
-      edges.scale.setScalar(1.006);
-      edges.raycast = () => {};
-      mesh.add(edges);
-      group.add(mesh);
-      return mesh;
-    };
-
-    const miniCube = makeMiniPoly(
-      new THREE.BoxGeometry(1.42, 1.42, 1.42),
-      left,
-      0xec4899,
-      useLiveTextures ? this.aboutRenderTarget.texture : null
-    );
-    const miniIcosa = makeMiniPoly(
-      new THREE.IcosahedronGeometry(0.92, 0),
-      center,
-      0x818cf8,
-      useLiveTextures ? this.contactRenderTarget.texture : null
-    );
-    const miniVisitors = makeMiniPoly(
-      new THREE.DodecahedronGeometry(0.92, 0),
-      right,
-      0x22d3ee,
-      useLiveTextures ? this.visitorsRenderTarget.texture : null
-    );
-    const miniGames = makeMiniPoly(
-      new THREE.OctahedronGeometry(0.84, 0),
-      GAMES_PORTAL_POS,
-      0x34d399,
-      useLiveTextures ? this.gamesRenderTarget.texture : null
-    );
-    const miniDataAI = buildNeuralAttentionLatticeMini({
-      scale: 0.72,
-      interactive: false,
+    const miniContact = buildContactParabolicBeacon({
+      variant: 'mini',
+      scale: 1.02,
+      primaryHex: 0x6366f1,
+      accentHex: 0x38bdf8,
+      emissiveHex: 0x1e1d4b,
     });
-    miniDataAI.group.position.copy(DATA_AI_PORTAL_POS);
+    miniContact.group.position.copy(CONTACT_POS);
+    group.add(miniContact.group);
+
+    const miniStructures = buildMiniStructuresConstellation({ scale: 0.94, detail });
+    miniStructures.group.position.copy(STRUCTURES_POS);
+    group.add(miniStructures.group);
+
+    const miniGames = buildD20ArcadeCore({ scale: 0.94, detail });
+    miniGames.group.position.copy(GAMES_POS);
+    group.add(miniGames.group);
+
+    const miniDataAI = buildNeuralAttentionLatticeMini({ scale: 0.76, interactive: false });
+    miniDataAI.group.position.copy(DATA_AI_POS);
     group.add(miniDataAI.group);
 
-    // Mini Hypergraphs Twin-Sphere Venn portal
-    const miniHg = new THREE.Group();
-    miniHg.position.copy(apex);
-    const sGeo = new THREE.SphereGeometry(0.76, useLiveTextures ? 22 : 12, useLiveTextures ? 16 : 10);
-    const rGeo = createSphereRimGeometry(0.768);
+    const miniVisitors = buildMiniLiveConstellation({ scale: 0.98, detail });
+    miniVisitors.group.position.copy(VISITORS_POS);
+    group.add(miniVisitors.group);
 
-    const lSphere = new THREE.Mesh(
-      sGeo,
-      new THREE.MeshPhysicalMaterial({
-        map: useLiveTextures ? this.hypergraphsRenderTarget.texture : null,
-        color: 0xff6b8f,
-        emissive: 0x3a0718,
-        emissiveIntensity: 0.55,
-        roughness: 0.22,
-        metalness: 0.1,
-        transparent: true,
-        opacity: 0.78,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      })
-    );
-    lSphere.position.set(-0.42, 0, 0);
-    lSphere.raycast = () => {};
-    miniHg.add(lSphere);
-
-    const rSphere = new THREE.Mesh(
-      sGeo,
-      new THREE.MeshPhysicalMaterial({
-        map: useLiveTextures ? this.hypergraphsRenderTarget.texture : null,
-        color: 0x5ccdff,
-        emissive: 0x06253b,
-        emissiveIntensity: 0.55,
-        roughness: 0.22,
-        metalness: 0.1,
-        transparent: true,
-        opacity: 0.78,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      })
-    );
-    rSphere.position.set(0.42, 0, 0);
-    rSphere.raycast = () => {};
-    miniHg.add(rSphere);
-
-    if (useLiveTextures) {
-      const lRim = new THREE.LineSegments(
-        rGeo,
-        new THREE.LineBasicMaterial({ color: 0xff2a5f, transparent: true, opacity: PORTAL_EDGE_IDLE_OPACITY, toneMapped: false })
-      );
-      lRim.position.copy(lSphere.position);
-      lRim.raycast = () => {};
-      miniHg.add(lRim);
-
-      const rRim = new THREE.LineSegments(
-        rGeo,
-        new THREE.LineBasicMaterial({ color: 0x00b4ff, transparent: true, opacity: PORTAL_EDGE_IDLE_OPACITY, toneMapped: false })
-      );
-      rRim.position.copy(rSphere.position);
-      rRim.raycast = () => {};
-      miniHg.add(rRim);
-
-      // Miniature 3-ring constellation halo mirroring Depth 0's P8.6 Structures apex portal
-      const miniHalo = new THREE.Mesh(
-        new THREE.TorusGeometry(1.16, 0.014, 8, 42),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.56, toneMapped: false })
-      );
-      miniHalo.rotation.set(Math.PI * 0.36, 0.24, 0);
-      miniHalo.raycast = () => {};
-      miniHg.add(miniHalo);
-
-      const miniHalo2 = new THREE.Mesh(
-        new THREE.TorusGeometry(1.3, 0.01, 8, 42),
-        new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.38, toneMapped: false })
-      );
-      miniHalo2.rotation.set(Math.PI * 0.42, -0.5, 0.2);
-      miniHalo2.raycast = () => {};
-      miniHg.add(miniHalo2);
-
-      const miniHalo3 = new THREE.Mesh(
-        new THREE.TorusGeometry(1.44, 0.008, 8, 42),
-        new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.34, toneMapped: false })
-      );
-      miniHalo3.rotation.set(Math.PI * 0.28, 0.62, -0.35);
-      miniHalo3.raycast = () => {};
-      miniHg.add(miniHalo3);
-
-      const miniHalo4 = new THREE.Mesh(
-        new THREE.TorusGeometry(1.56, 0.007, 8, 42),
-        new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.28, toneMapped: false })
-      );
-      miniHalo4.rotation.set(Math.PI * 0.52, -0.38, 0.42);
-      miniHalo4.raycast = () => {};
-      miniHg.add(miniHalo4);
-    }
-    group.add(miniHg);
-
-    // Mini translucent PROJECTS & PROFILE hyperedge envelopes
-    const makeMiniCluster = (pA, pB, colorHex, emissiveHex, baseOpacity, radii) => {
-      const c = pA.clone().add(pB).multiplyScalar(0.5);
-      const ax = pB.clone().sub(pA).normalize();
-      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), ax);
+    // Disjoint miniature PROFILE & PROJECTS hyperedge shells
+    const makeMiniCluster = (spec) => {
       const cg = new THREE.Group();
-      cg.position.copy(c);
-      cg.quaternion.copy(q);
+      cg.position.set(...spec.center);
 
       const sh = new THREE.Mesh(
-        new THREE.SphereGeometry(1, useLiveTextures ? 24 : 14, useLiveTextures ? 18 : 10),
+        new THREE.SphereGeometry(1, depth === 1 ? 22 : 12, depth === 1 ? 16 : 10),
         new THREE.MeshPhysicalMaterial({
-          color: colorHex,
-          emissive: emissiveHex,
+          color: spec.colorHex,
+          emissive: spec.emissiveHex,
           emissiveIntensity: 0.22,
           roughness: 0.2,
           transparent: true,
-          opacity: baseOpacity,
+          opacity: spec.baseOpacity,
           depthWrite: false,
           side: THREE.DoubleSide,
         })
       );
-      sh.scale.set(radii[0], radii[1], radii[2]);
+      sh.scale.set(...spec.radii);
       sh.raycast = () => {};
       cg.add(sh);
 
       const rm = new THREE.LineSegments(
         createSphereRimGeometry(1.008),
-        new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.34, depthWrite: false })
+        new THREE.LineBasicMaterial({
+          color: spec.colorHex,
+          transparent: true,
+          opacity: 0.34,
+          depthWrite: false,
+        })
       );
-      rm.scale.set(radii[0], radii[1], radii[2]);
+      rm.scale.set(...spec.radii);
       rm.raycast = () => {};
       cg.add(rm);
       group.add(cg);
     };
 
-    makeMiniCluster(apex, right, 0x22d3ee, 0x064e63, 0.11, [3.26, 1.88, 1.62]);
-    makeMiniCluster(left, center, 0xc084fc, 0x3b0764, 0.065, [2.52, 1.46, 1.38]);
+    makeMiniCluster(HOME_HYPEREDGE_CLUSTERS.projects);
+    makeMiniCluster(HOME_HYPEREDGE_CLUSTERS.profile);
 
-    // Mini inner portal ring + next fractal recursion layer sitting inside this layer's PROJECTS hyperedge!
+    // Recursive inner aperture + Depth + 1 layer
     const nextHolder = new THREE.Group();
     nextHolder.position.copy(RECURSIVE_PORTAL_POS);
 
     const nextRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.52, 0.018, 10, 42),
+      new THREE.TorusGeometry(0.57, 0.02, 10, 40),
       new THREE.MeshBasicMaterial({
         color: 0x38bdf8,
         transparent: true,
@@ -601,12 +535,12 @@ export class HomeCube {
     group.add(nextHolder);
 
     this._fractalAnimLayers.push({
-      miniCube,
-      miniIcosa,
-      miniVisitors,
+      miniAbout,
+      miniContact,
+      miniStructures,
       miniGames,
       miniDataAI,
-      miniHg,
+      miniVisitors,
       nextRing,
     });
 
@@ -614,425 +548,74 @@ export class HomeCube {
   }
 
   _buildHyperedgeClusters() {
-    const sphereGeo = new THREE.SphereGeometry(1, 32, 24);
+    const sphereGeo = new THREE.SphereGeometry(1, 36, 26);
     const rimGeo = createSphereRimGeometry(1.008);
 
-    const makeHyperedgeCluster = ({
-      id,
-      label,
-      compactLabel = label,
-      memberPortals,
-      colorHex,
-      emissiveHex,
-      baseOpacity,
-      radii,
-      badgeWorldOffset,
-    }) => {
-      const pA = memberPortals[0].position;
-      const pB = memberPortals[1].position;
-      const center = pA.clone().add(pB).multiplyScalar(0.5);
-      const axis = pB.clone().sub(pA).normalize();
-
-      // Orient local +X axis strictly along the chord joining the two member portals
-      const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), axis);
-
+    const makeHyperedgeCluster = (spec, memberPortals) => {
+      const center = new THREE.Vector3(...spec.center);
       const group = new THREE.Group();
       group.position.copy(center);
-      group.quaternion.copy(quat);
 
       const shellMat = new THREE.MeshPhysicalMaterial({
-        color: colorHex,
-        emissive: emissiveHex,
+        color: spec.colorHex,
+        emissive: spec.emissiveHex,
         emissiveIntensity: 0.22,
         roughness: 0.2,
         metalness: 0.05,
         clearcoat: 0.55,
         transparent: true,
-        opacity: baseOpacity,
+        opacity: spec.baseOpacity,
         depthWrite: false,
         side: THREE.DoubleSide,
       });
       const shell = new THREE.Mesh(sphereGeo, shellMat);
-      shell.scale.set(radii[0], radii[1], radii[2]);
+      shell.scale.set(...spec.radii);
       shell.renderOrder = 1;
       shell.raycast = () => {};
       group.add(shell);
 
       const rimMat = new THREE.LineBasicMaterial({
-        color: colorHex,
+        color: spec.colorHex,
         transparent: true,
         opacity: 0.36,
         depthWrite: false,
       });
       const rim = new THREE.LineSegments(rimGeo, rimMat);
-      rim.scale.set(radii[0], radii[1], radii[2]);
+      rim.scale.set(...spec.radii);
       rim.raycast = () => {};
       group.add(rim);
 
       this.scene.add(group);
 
-      const badgeAnchor = center.clone().add(badgeWorldOffset);
+      const badgeAnchor = center.clone().add(new THREE.Vector3(...spec.badgeWorldOffset));
 
       this.clusterHyperedges.push({
-        id,
-        label,
-        compactLabel,
+        id: spec.id,
+        label: spec.label,
+        compactLabel: spec.compactLabel,
         memberPortals,
         group,
         shell,
         rim,
         shellMat,
         rimMat,
-        baseRadii: radii,
-        baseOpacity,
+        baseRadii: spec.radii,
+        baseOpacity: spec.baseOpacity,
         badgeAnchor,
         badgeEl: null,
         energy: 0,
       });
     };
 
-    // Primary translucent PROJECTS hyperedge wrapping { Structures, Data & AI, Games, Visitors, This Site ∞ }
-    makeHyperedgeCluster({
-      id: 'projects',
-      label: 'PROJECTS · { STRUCTURES, DATA & AI, GAMES, VISITORS, THIS SITE ∞ }',
-      compactLabel: 'PROJECTS',
-      memberPortals: [
-        this.hypergraphsPortal,
-        this.visitorsPortal,
-        this.gamesPortal,
-        this.dataAIPortal,
-        this.recursiveHomePortal,
-      ],
-      colorHex: 0x22d3ee,
-      emissiveHex: 0x064e63,
-      baseOpacity: 0.11,
-      radii: [3.26, 1.88, 1.62],
-      badgeWorldOffset: new THREE.Vector3(1.58, 1.66, 0),
-    });
+    makeHyperedgeCluster(HOME_HYPEREDGE_CLUSTERS.projects, [
+      this.hypergraphsPortal,
+      this.gamesPortal,
+      this.dataAIPortal,
+      this.visitorsPortal,
+      this.recursiveHomePortal,
+    ]);
 
-    // Subtle companion PROFILE hyperedge wrapping { About, Contact }
-    makeHyperedgeCluster({
-      id: 'profile',
-      label: 'PROFILE · { ABOUT, CONTACT }',
-      compactLabel: 'PROFILE',
-      memberPortals: [this.cube, this.icosa],
-      colorHex: 0xc084fc,
-      emissiveHex: 0x3b0764,
-      baseOpacity: 0.065,
-      radii: [2.52, 1.46, 1.38],
-      badgeWorldOffset: new THREE.Vector3(-1.35, 1.38, 0.15),
-    });
-  }
-
-  _buildPyramidGuides() {
-    const apex = new THREE.Vector3(0, 1.56, -0.32);
-    const left = new THREE.Vector3(-2.55, -0.78, 0.25);
-    const center = new THREE.Vector3(0, -1.06, 0.62);
-    const right = new THREE.Vector3(2.55, -0.78, 0.25);
-
-    const pts = [
-      apex, left,
-      apex, center,
-      apex, right,
-      left, center,
-      center, right,
-      left, right,
-    ];
-    const geo = new THREE.BufferGeometry().setFromPoints(pts);
-    const mat = new THREE.LineBasicMaterial({
-      color: 0x1e3a5f,
-      transparent: true,
-      opacity: 0.22,
-      depthWrite: false,
-    });
-    const guides = new THREE.LineSegments(geo, mat);
-    guides.raycast = () => {};
-    this.scene.add(guides);
-  }
-
-  _buildDataAILatticePortal() {
-    const root = new THREE.Group();
-    const lattice = buildNeuralAttentionLatticeMini({ scale: 0.74, interactive: true });
-    root.add(lattice.group);
-    this._dataAILattice = lattice;
-
-    const hitSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(0.64, 14, 14),
-      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
-    );
-    root.add(hitSphere);
-
-    const ringBase = new THREE.Color(0x38bdf8);
-    const ringHover = new THREE.Color(0xf5d0fe).multiplyScalar(1.4);
-
-    root.userData = {
-      isPortalRoot: true,
-      isInteractable: true,
-      targetScene: this.dataAIHubScene,
-      name: 'Data & AI',
-      slug: 'data-ai',
-      hoverFreq: NOTE_FREQUENCIES.DATA_AI || NOTE_FREQUENCIES.PORTAL,
-      labelOffsetY: -0.92,
-      isHovered: false,
-      targetScale: 1.0,
-      hoverBlend: 0,
-      labelEl: null,
-      updateHoverVisual: (hovered, blend) => {
-        lattice.ringAMat.color.copy(ringBase).lerp(ringHover, blend);
-        lattice.ringAMat.opacity = 0.68 + blend * 0.32;
-        lattice.ringBMat.opacity = 0.58 + blend * 0.38;
-        lattice.lineMat.opacity = 0.52 + blend * 0.44;
-      },
-    };
-    return root;
-  }
-
-  _buildHypergraphsVennPortal() {
-    const group = new THREE.Group();
-    const sphereGeo = new THREE.SphereGeometry(0.76, 30, 22);
-    const rimGeo = createSphereRimGeometry(0.768);
-
-    const redBase = new THREE.Color(0xff2a5f);
-    const redHover = redBase.clone().multiplyScalar(1.65);
-    const blueBase = new THREE.Color(0x00b4ff);
-    const blueHover = blueBase.clone().multiplyScalar(1.65);
-
-    // Fruit-punch red translucent sphere (left) textured with live HypergraphScene preview
-    const leftMat = new THREE.MeshPhysicalMaterial({
-      map: this.hypergraphsRenderTarget.texture,
-      color: 0xff6b8f,
-      emissive: new THREE.Color(0x3a0718),
-      emissiveIntensity: 0.55,
-      roughness: 0.22,
-      metalness: 0.1,
-      clearcoat: 0.65,
-      transparent: true,
-      opacity: 0.78,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const leftSphere = new THREE.Mesh(sphereGeo, leftMat);
-    leftSphere.position.set(-0.42, 0, 0);
-    leftSphere.renderOrder = 3;
-    group.add(leftSphere);
-
-    const leftRimMat = new THREE.LineBasicMaterial({
-      color: redBase.clone(),
-      transparent: true,
-      opacity: PORTAL_EDGE_IDLE_OPACITY,
-      toneMapped: false,
-    });
-    const leftRim = new THREE.LineSegments(rimGeo, leftRimMat);
-    leftRim.position.copy(leftSphere.position);
-    leftRim.raycast = () => {};
-    group.add(leftRim);
-
-    // Freeze-pop blue translucent sphere (right) textured with live HypergraphScene preview
-    const rightMat = new THREE.MeshPhysicalMaterial({
-      map: this.hypergraphsRenderTarget.texture,
-      color: 0x5ccdff,
-      emissive: new THREE.Color(0x06253b),
-      emissiveIntensity: 0.55,
-      roughness: 0.22,
-      metalness: 0.1,
-      clearcoat: 0.65,
-      transparent: true,
-      opacity: 0.78,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const rightSphere = new THREE.Mesh(sphereGeo, rightMat);
-    rightSphere.position.set(0.42, 0, 0);
-    rightSphere.renderOrder = 4;
-    group.add(rightSphere);
-
-    const rightRimMat = new THREE.LineBasicMaterial({
-      color: blueBase.clone(),
-      transparent: true,
-      opacity: PORTAL_EDGE_IDLE_OPACITY,
-      toneMapped: false,
-    });
-    const rightRim = new THREE.LineSegments(rimGeo, rightRimMat);
-    rightRim.position.copy(rightSphere.position);
-    rightRim.raycast = () => {};
-    group.add(rightRim);
-
-    // Subtle central metallic grey intersection vertex + lens halo
-    const centerDot = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 14, 14),
-      new THREE.MeshStandardMaterial({
-        color: 0xd1d5db,
-        emissive: 0x38bdf8,
-        emissiveIntensity: 0.6,
-        metalness: 0.6,
-        roughness: 0.28,
-      })
-    );
-    centerDot.raycast = () => {};
-    group.add(centerDot);
-
-    // P8.6 Wave 2 Multi-Structure Constellation Halo: 4-ring crest carrying 12 emblems across all 25 hubs
-    const haloBase = new THREE.Color(0x38bdf8);
-    const haloHover = new THREE.Color(0x7dd3fc).multiplyScalar(1.55);
-    const haloGroup = new THREE.Group();
-    haloGroup.rotation.set(Math.PI * 0.36, 0.24, 0);
-
-    const haloRingMat = new THREE.MeshBasicMaterial({
-      color: haloBase.clone(),
-      transparent: true,
-      opacity: 0.62,
-      toneMapped: false,
-    });
-    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(1.14, 0.013, 10, 64), haloRingMat);
-    haloRing.raycast = () => {};
-    haloGroup.add(haloRing);
-
-    const haloRing2Mat = new THREE.MeshBasicMaterial({
-      color: 0xc084fc,
-      transparent: true,
-      opacity: 0.38,
-      toneMapped: false,
-    });
-    const haloRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.28, 0.009, 8, 64), haloRing2Mat);
-    haloRing2.rotation.set(Math.PI * 0.42, -0.5, 0.2);
-    haloRing2.raycast = () => {};
-    haloGroup.add(haloRing2);
-
-    const haloRing3Mat = new THREE.MeshBasicMaterial({
-      color: 0xf59e0b,
-      transparent: true,
-      opacity: 0.34,
-      toneMapped: false,
-    });
-    const haloRing3 = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.008, 8, 64), haloRing3Mat);
-    haloRing3.rotation.set(Math.PI * 0.28, 0.62, -0.35);
-    haloRing3.raycast = () => {};
-    haloGroup.add(haloRing3);
-
-    const haloRing4Mat = new THREE.MeshBasicMaterial({
-      color: 0x10b981,
-      transparent: true,
-      opacity: 0.3,
-      toneMapped: false,
-    });
-    const haloRing4 = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.007, 8, 64), haloRing4Mat);
-    haloRing4.rotation.set(Math.PI * 0.52, -0.38, 0.42);
-    haloRing4.raycast = () => {};
-    haloGroup.add(haloRing4);
-
-    const satConfigs = [
-      { angle: 0, r: 1.14, z: 0, geo: new THREE.BoxGeometry(0.125, 0.125, 0.125), color: 0x34d399 },             // Data Cubes & Octrees
-      { angle: Math.PI / 6, r: 1.55, z: 0.14, geo: new THREE.TorusKnotGeometry(0.064, 0.018, 24, 6, 2, 3), color: 0xec4899 }, // Topology & Hyperbolic
-      { angle: Math.PI / 3, r: 1.28, z: -0.1, geo: new THREE.SphereGeometry(0.076, 10, 8), color: 0x0ea5e9 },    // Geographies & Stochastic
-      { angle: Math.PI / 2, r: 1.42, z: 0.12, geo: new THREE.OctahedronGeometry(0.09, 0), color: 0xf59e0b },     // Groups, Rings & Categories
-      { angle: (2 * Math.PI) / 3, r: 1.14, z: 0, geo: new THREE.DodecahedronGeometry(0.08, 0), color: 0xf43f5e }, // Polytopes, Matroids & LP
-      { angle: (5 * Math.PI) / 6, r: 1.55, z: -0.14, geo: new THREE.ConeGeometry(0.075, 0.14, 6), color: 0xa855f7 }, // Trees, Turing & Neural
-      { angle: Math.PI, r: 1.28, z: 0.08, geo: new THREE.TetrahedronGeometry(0.095, 0), color: 0x38bdf8 },       // Numbers, Orders & Logic
-      { angle: (7 * Math.PI) / 6, r: 1.42, z: -0.12, geo: new THREE.TorusGeometry(0.068, 0.018, 8, 20), color: 0x06b6d4 }, // Analysis & Spectra
-      { angle: (4 * Math.PI) / 3, r: 1.14, z: 0, geo: new THREE.IcosahedronGeometry(0.078, 0), color: 0xc084fc }, // Automata & Qubits
-      { angle: (3 * Math.PI) / 2, r: 1.55, z: 0.12, geo: new THREE.TorusKnotGeometry(0.058, 0.016, 20, 6, 2, 5), color: 0x6366f1 }, // Curves & Lattices
-      { angle: (5 * Math.PI) / 3, r: 1.28, z: -0.08, geo: new THREE.TorusGeometry(0.068, 0.018, 8, 20), color: 0xfbbf24 }, // Time & Games
-      { angle: (11 * Math.PI) / 6, r: 1.42, z: 0.1, geo: new THREE.OctahedronGeometry(0.08, 0), color: 0x10b981 }, // Markov, CA & Fractals
-    ];
-    for (const sat of satConfigs) {
-      const sMesh = new THREE.Mesh(
-        sat.geo,
-        new THREE.MeshBasicMaterial({
-          color: sat.color,
-          transparent: true,
-          opacity: 0.92,
-          toneMapped: false,
-        })
-      );
-      sMesh.position.set(Math.cos(sat.angle) * sat.r, Math.sin(sat.angle) * sat.r, sat.z);
-      sMesh.raycast = () => {};
-      haloGroup.add(sMesh);
-    }
-    group.add(haloGroup);
-    this._structuresHalo = haloGroup;
-
-    group.userData = {
-      isPortalRoot: true,
-      isInteractable: true,
-      targetScene: this.structuresScene || this.hypergraphScene,
-      name: 'Structures',
-      slug: 'structures',
-      hoverFreq: NOTE_FREQUENCIES.STRUCTURES || NOTE_FREQUENCIES.HYPERGRAPHS,
-      labelOffsetY: -1.24,
-      isHovered: false,
-      targetScale: 1.0,
-      hoverBlend: 0,
-      labelEl: null,
-      updateHoverVisual: (hovered, blend) => {
-        leftMat.emissiveIntensity = 0.55 + blend * 0.95;
-        rightMat.emissiveIntensity = 0.55 + blend * 0.95;
-        leftMat.opacity = 0.78 + blend * 0.14;
-        rightMat.opacity = 0.78 + blend * 0.14;
-        leftRimMat.color.copy(redBase).lerp(redHover, blend);
-        rightRimMat.color.copy(blueBase).lerp(blueHover, blend);
-        leftRimMat.opacity =
-          PORTAL_EDGE_IDLE_OPACITY +
-          (PORTAL_EDGE_HOVER_OPACITY - PORTAL_EDGE_IDLE_OPACITY) * blend;
-        rightRimMat.opacity = leftRimMat.opacity;
-        haloRingMat.color.copy(haloBase).lerp(haloHover, blend);
-        haloRingMat.opacity = 0.52 + blend * 0.44;
-      },
-    };
-
-    return group;
-  }
-
-  _setupPolyPortalMeta(
-    mesh,
-    {
-      geometry,
-      targetScene,
-      name,
-      slug,
-      accentHex,
-      hoverEmissiveHex,
-      hoverFreq,
-      labelOffsetY = -1.45,
-    }
-  ) {
-    const baseEdgeColor = new THREE.Color(accentHex);
-    const hoverEdgeColor = baseEdgeColor.clone().multiplyScalar(1.65);
-
-    const edgeMaterial = new THREE.LineBasicMaterial({
-      color: baseEdgeColor.clone(),
-      transparent: true,
-      opacity: PORTAL_EDGE_IDLE_OPACITY,
-      toneMapped: false,
-    });
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), edgeMaterial);
-    edges.scale.setScalar(1.005);
-    edges.raycast = () => {};
-    mesh.add(edges);
-
-    mesh.userData = {
-      isPortalRoot: true,
-      isInteractable: true,
-      targetScene,
-      name,
-      slug,
-      hoverFreq,
-      hoverEmissiveHex,
-      labelOffsetY,
-      isHovered: false,
-      targetScale: 1.0,
-      hoverBlend: 0,
-      edgeMaterial,
-      baseEdgeColor,
-      hoverEdgeColor,
-      labelEl: null,
-      updateHoverVisual: (hovered, blend) => {
-        mesh.material.emissive.setHex(hovered ? hoverEmissiveHex : 0x000000);
-        edgeMaterial.color.copy(baseEdgeColor).lerp(hoverEdgeColor, blend);
-        edgeMaterial.opacity =
-          PORTAL_EDGE_IDLE_OPACITY +
-          (PORTAL_EDGE_HOVER_OPACITY - PORTAL_EDGE_IDLE_OPACITY) * blend;
-      },
-    };
+    makeHyperedgeCluster(HOME_HYPEREDGE_CLUSTERS.profile, [this.cube, this.icosa]);
   }
 
   _resolvePortalRoot(object) {
@@ -1169,7 +752,7 @@ export class HomeCube {
       portal.getWorldPosition(this._worldPos);
       this._projVec.set(
         this._worldPos.x,
-        this._worldPos.y + (portal.userData.labelOffsetY ?? -1.42),
+        this._worldPos.y + (portal.userData.labelOffsetY ?? -0.92),
         this._worldPos.z
       );
       this._projVec.project(this.camera);
@@ -1212,22 +795,21 @@ export class HomeCube {
     const aspect = Math.max(width / height, 0.35);
     const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
 
-    // Pyramid spans x=-3.65..+3.65, y=-2.45..+2.55 + breathing room for top header & bottom GlobalNavDock
-    const requiredHalfWidth = 4.45;
-    const requiredHalfHeight = 3.55;
+    // Left/Right disjoint clusters span x=-4.03..+4.06, y=-2.02..+2.42 + clearance for header & dock
+    const requiredHalfWidth = 4.65;
+    const requiredHalfHeight = 3.25;
     const zForWidth = requiredHalfWidth / (aspect * tanHalfFov);
     const zForHeight = requiredHalfHeight / tanHalfFov;
 
     this.baseCameraZ = THREE.MathUtils.clamp(
-      Math.max(5.8, zForWidth, zForHeight),
-      5.8,
-      15.2
+      Math.max(6.0, zForWidth, zForHeight),
+      6.0,
+      15.8
     );
 
     if (!this._isTransitioning) {
-      // Slight upward look-center keeps pyramid comfortably clear of the bottom persistent 3D Nav Dock
-      this.camera.position.set(0, -0.05, this.baseCameraZ);
-      this.camera.lookAt(0, -0.05, 0);
+      this.camera.position.set(0, 0.02, this.baseCameraZ);
+      this.camera.lookAt(0, 0.02, 0);
       this.camera.updateMatrixWorld();
       this._updatePortalLabels();
     }
@@ -1252,7 +834,7 @@ export class HomeCube {
     if (this._recursiveAperture) {
       this._recursiveAperture.outerRing.scale.setScalar(1.0);
       this._recursiveAperture.innerRing.scale.setScalar(1.0);
-      this._recursiveAperture.outerRingMat.opacity = 0.82;
+      this._recursiveAperture.outerRingMat.opacity = 0.84;
       this._recursiveAperture.innerRingMat.opacity = 0.48;
       this._recursiveAperture.voidMat.opacity = 0.46;
     }
@@ -1279,7 +861,6 @@ export class HomeCube {
     this._syncClusterBadges();
     this.labelsLayer.hidden = false;
     this.updateResponsiveFraming();
-    this.visitorsScene?.setPreviewMode?.(true);
   }
 
   onExit() {
@@ -1287,7 +868,6 @@ export class HomeCube {
     this._isTransitioning = false;
     gsap.killTweensOf(this.camera.position);
     this._resetRecursiveAperture();
-    this.visitorsScene?.setPreviewMode?.(false);
     document.body.style.cursor = 'default';
     this.labelsLayer.hidden = true;
 
@@ -1324,7 +904,12 @@ export class HomeCube {
     if (!labelEl) return;
     const isPreserve = this.recursiveLoopMode === 'preserve';
     const isCompact = (this.viewportWidth || window.innerWidth) <= 640;
-    const depthSuffix = this.recursionDepth > 0 ? (isCompact ? ` · D${this.recursionDepth}` : ` &middot; DEPTH ${this.recursionDepth}`) : '';
+    const depthSuffix =
+      this.recursionDepth > 0
+        ? isCompact
+          ? ` · D${this.recursionDepth}`
+          : ` &middot; DEPTH ${this.recursionDepth}`
+        : '';
     const siteName = isCompact ? t('portal.thisSite') : 'JORDANBUNGER.INFO';
     const modeLabel = isCompact
       ? isPreserve
@@ -1359,14 +944,6 @@ export class HomeCube {
     });
   }
 
-  /**
-   * Executes an infinite, mathematically self-similar Droste fly-in through the
-   * `jordanbunger.info` portal hole inside the PROJECTS hyperedge:
-   * - 'preserve' mode: flies along the exact affine fixed-point ray from ANY current
-   *   camera pose (C_start, Q_start) to (P_rec + s*C_start, Q_start) and loops right
-   *   back to (C_start, Q_start) — letting the user orbit/fly to redefine the loop start!
-   * - 'reset' mode: flies into Depth 1's canonical front view and resets to Home front.
-   */
   triggerRecursiveDive() {
     if (this._isTransitioning || !this.recursiveHomePortal) return;
 
@@ -1391,15 +968,13 @@ export class HomeCube {
     const startCam = this.camera.position.clone();
     const startQuat = this.camera.quaternion.clone();
 
-    const canonicalCam = new THREE.Vector3(0, -0.05, this.baseCameraZ);
-    const canonicalLook = new THREE.Vector3(0, -0.05, 0);
+    const canonicalCam = new THREE.Vector3(0, 0.02, this.baseCameraZ);
+    const canonicalLook = new THREE.Vector3(0, 0.02, 0);
 
-    // Compute exact self-similar Depth 1 landing pose
     const endCam = preserveViewpoint
       ? RECURSIVE_PORTAL_POS.clone().addScaledVector(startCam, RECURSIVE_SCALE)
       : RECURSIVE_PORTAL_POS.clone().addScaledVector(canonicalCam, RECURSIVE_SCALE);
 
-    // For 'reset' mode, compute the target quaternion facing Depth 1's canonical center
     const endQuat = startQuat.clone();
     if (!preserveViewpoint) {
       const endLook = RECURSIVE_PORTAL_POS.clone().addScaledVector(canonicalLook, RECURSIVE_SCALE);
@@ -1412,7 +987,6 @@ export class HomeCube {
     const startPortalScale = this.recursiveHomePortal.scale.x;
     const state = { t: 0 };
 
-    // Reduced-motion mode completes the Droste strange-loop step cleanly without rapid zoom dive
     if (a11yService.isReducedMotion()) {
       this.recursionDepth += 1;
       this._syncRecursiveLabel();
@@ -1443,10 +1017,9 @@ export class HomeCube {
       duration: 1.15,
       ease: 'power2.inOut',
       onUpdate: () => {
-        const t = state.t;
-        // Exact exponential Droste trajectory: u(t) = (1 - s^t) / (1 - s)
+        const tVal = state.t;
         const s = RECURSIVE_SCALE;
-        const u = (1 - Math.pow(s, t)) / (1 - s);
+        const u = (1 - Math.pow(s, tVal)) / (1 - s);
 
         this.camera.position.lerpVectors(startCam, endCam, u);
         if (preserveViewpoint) {
@@ -1455,16 +1028,16 @@ export class HomeCube {
           this.camera.quaternion.slerpQuaternions(startQuat, endQuat, Math.min(1, u * 1.12));
         }
 
-        const pScale = THREE.MathUtils.lerp(startPortalScale, 1.0, Math.min(1, t * 2.2));
+        const pScale = THREE.MathUtils.lerp(startPortalScale, 1.0, Math.min(1, tVal * 2.2));
         this.recursiveHomePortal.scale.setScalar(pScale);
 
-        const fade = THREE.MathUtils.smoothstep(t, 0.36, 0.88);
+        const fade = THREE.MathUtils.smoothstep(tVal, 0.36, 0.88);
         this._diveFade = fade;
         if (this._recursiveAperture) {
           const ringExpand = 1 + fade * 0.42;
           this._recursiveAperture.outerRing.scale.setScalar(ringExpand);
           this._recursiveAperture.innerRing.scale.setScalar(ringExpand);
-          this._recursiveAperture.outerRingMat.opacity = 0.82 * (1 - fade);
+          this._recursiveAperture.outerRingMat.opacity = 0.84 * (1 - fade);
           this._recursiveAperture.innerRingMat.opacity = 0.48 * (1 - fade);
           this._recursiveAperture.voidMat.opacity = 0.46 * (1 - fade);
         }
@@ -1475,10 +1048,6 @@ export class HomeCube {
         this.recursionDepth += 1;
         this._syncRecursiveLabel();
 
-        // Seamless infinite fractal reset:
-        // - In 'preserve' mode, Depth 1 at (P_rec + s*startCam, startQuat) is pixel-congruent
-        //   with Depth 0 at (startCam, startQuat), so landing preserves the user's loop start!
-        // - In 'reset' mode, lands cleanly on Home's canonical front framing.
         if (preserveViewpoint) {
           this.camera.position.copy(startCam);
           this.camera.quaternion.copy(startQuat);
@@ -1492,7 +1061,7 @@ export class HomeCube {
         if (this._recursiveAperture) {
           this._recursiveAperture.outerRing.scale.setScalar(1.0);
           this._recursiveAperture.innerRing.scale.setScalar(1.0);
-          this._recursiveAperture.outerRingMat.opacity = 0.82;
+          this._recursiveAperture.outerRingMat.opacity = 0.84;
           this._recursiveAperture.innerRingMat.opacity = 0.48;
           this._recursiveAperture.voidMat.opacity = 0.46;
         }
@@ -1543,13 +1112,13 @@ export class HomeCube {
     const targetPos = new THREE.Vector3();
     clickedObj.getWorldPosition(targetPos);
 
-    const lookTarget = { x: 0, y: -0.05, z: 0 };
+    const lookTarget = { x: 0, y: 0.02, z: 0 };
     gsap.killTweensOf(this.camera.position);
 
     if (a11yService.isReducedMotion()) {
       navFn(clickedObj.userData.targetScene);
-      this.camera.position.set(0, -0.05, this.baseCameraZ);
-      this.camera.lookAt(0, -0.05, 0);
+      this.camera.position.set(0, 0.02, this.baseCameraZ);
+      this.camera.lookAt(0, 0.02, 0);
       this._isTransitioning = false;
       this.interactables.forEach((obj) => {
         obj.userData.isInteractable = true;
@@ -1560,8 +1129,8 @@ export class HomeCube {
     const timeline = gsap.timeline({
       onComplete: () => {
         navFn(clickedObj.userData.targetScene);
-        this.camera.position.set(0, -0.05, this.baseCameraZ);
-        this.camera.lookAt(0, -0.05, 0);
+        this.camera.position.set(0, 0.02, this.baseCameraZ);
+        this.camera.lookAt(0, 0.02, 0);
         this._isTransitioning = false;
         this.interactables.forEach((obj) => {
           obj.userData.isInteractable = true;
@@ -1607,104 +1176,26 @@ export class HomeCube {
     }
   }
 
-  update(elapsedTime, deltaTime, renderer, raycaster, isActive) {
+  update(elapsedTime, deltaTime, _renderer, raycaster, isActive) {
     const dt = Number.isFinite(deltaTime) ? THREE.MathUtils.clamp(deltaTime, -0.1, 0.1) : 0.016;
     const uiDt = Math.max(Math.abs(dt), 0.016);
 
-    if (isActive) {
-      // Populate all 5 portal textures on initial frame, then stagger 1 per frame (~12fps each) to slash GPU fill-rate!
-      const frame = (this._portalRenderFrame = (this._portalRenderFrame || 0) + 1);
-      const renderAll = frame <= 2;
-      const slot = (frame - 3) % 5;
+    const reducedMotion = a11yService.isReducedMotion();
+    const rotTime = reducedMotion ? 0.35 : elapsedTime;
 
-      if (renderAll || slot === 0) {
-        renderer.setRenderTarget(this.aboutRenderTarget);
-        renderer.clear();
-        this.aboutScene.update(elapsedTime, deltaTime, renderer, null, false);
-      }
-      if (renderAll || slot === 1) {
-        renderer.setRenderTarget(this.contactRenderTarget);
-        renderer.clear();
-        this.contactScene.update(elapsedTime, deltaTime, renderer, null, false);
-      }
-      if (this.visitorsScene && (renderAll || slot === 2)) {
-        renderer.setRenderTarget(this.visitorsRenderTarget);
-        renderer.clear();
-        this.visitorsScene.update(elapsedTime, deltaTime, renderer, null, false);
-      }
-      const apexPreviewScene = this.structuresScene || this.hypergraphScene;
-      if (apexPreviewScene && (renderAll || slot === 3)) {
-        renderer.setRenderTarget(this.hypergraphsRenderTarget);
-        renderer.clear();
-        apexPreviewScene.update(elapsedTime, deltaTime, renderer, null, false);
-      }
-      if (this.gamesScene && (renderAll || slot === 4)) {
-        renderer.setRenderTarget(this.gamesRenderTarget);
-        renderer.clear();
-        this.gamesScene.update(elapsedTime, deltaTime, renderer, null, false);
-      }
-
-      // 5. Restore main output (SceneManager renders via EffectComposer)
-      renderer.setRenderTarget(null);
-    }
-
-    // Continuous idle rotation across all primary portals (calmed under reduced motion)
-    const rotTime = a11yService.isReducedMotion() ? 0.35 : elapsedTime;
-    this.cube.rotation.x = rotTime * 0.2;
-    this.cube.rotation.y = rotTime * 0.3;
-    this.icosa.rotation.x = rotTime * -0.15;
-    this.icosa.rotation.y = rotTime * -0.25;
-    this.visitorsPortal.rotation.x = rotTime * 0.18;
-    this.visitorsPortal.rotation.y = rotTime * -0.22;
-    this.hypergraphsPortal.rotation.y = rotTime * 0.34;
-    this.hypergraphsPortal.rotation.x = Math.sin(rotTime * 0.5) * 0.18;
-    if (this._structuresHalo) {
-      this._structuresHalo.rotation.z = rotTime * 0.45;
-    }
-    if (this.gamesPortal) {
-      this.gamesPortal.rotation.y = rotTime * 0.32;
-      this.gamesPortal.rotation.x = rotTime * 0.16;
-    }
-    if (this._dataAILattice) {
-      this._dataAILattice.animate(rotTime, 1.0);
-    }
-
-    for (const layer of this._fractalAnimLayers) {
-      layer.miniCube.rotation.copy(this.cube.rotation);
-      layer.miniIcosa.rotation.copy(this.icosa.rotation);
-      layer.miniVisitors.rotation.copy(this.visitorsPortal.rotation);
-      if (layer.miniGames && this.gamesPortal) {
-        layer.miniGames.rotation.copy(this.gamesPortal.rotation);
-      }
-      if (layer.miniDataAI) {
-        layer.miniDataAI.animate(rotTime, 1.0);
-      }
-      layer.miniHg.rotation.copy(this.hypergraphsPortal.rotation);
-      layer.nextRing.rotation.z = -rotTime * 0.42;
-    }
-
-    if (this._recursiveAperture) {
-      // Billboard portal aperture rings & void disc toward camera from any 360° angle
-      this._recursiveAperture.billboard.lookAt(this.camera.position);
-      this._recursiveAperture.outerRing.rotation.z = rotTime * 0.28;
-      this._recursiveAperture.innerRing.rotation.z = -rotTime * 0.46;
-    }
-
+    // Hover detection first so miniatures respond smoothly on the same frame
     let isAnythingHovered = false;
-
     if (raycaster && !this._isTransitioning) {
       const intersects = raycaster.intersectObjects(this.interactables, true);
-
       if (intersects.length > 0) {
         const hoveredObj = this._resolvePortalRoot(intersects[0].object);
         if (hoveredObj) {
           isAnythingHovered = true;
-
           this.interactables.forEach((obj) => {
             if (obj === hoveredObj) {
               if (!obj.userData.isHovered) {
                 obj.userData.isHovered = true;
-                obj.userData.targetScale = 1.18;
+                obj.userData.targetScale = 1.16;
                 obj.userData.labelEl?.classList.add('is-hovered');
                 audioEngine.playNote(obj.userData.hoverFreq);
               }
@@ -1728,7 +1219,6 @@ export class HomeCube {
       document.body.style.cursor = isAnythingHovered ? 'pointer' : 'default';
     }
 
-    // Smooth scale & edge glow transitions (skip overriding recursiveHomePortal scale during Droste dive)
     const blendStep = Math.min(1, uiDt * 10);
     this.interactables.forEach((obj) => {
       if (!(this._isTransitioning && obj.userData.isRecursiveSelf)) {
@@ -1736,18 +1226,49 @@ export class HomeCube {
         this._scaleVec.set(s, s, s);
         obj.scale.lerp(this._scaleVec, 0.12);
       }
-
       const targetBlend = obj.userData.isHovered ? 1 : 0;
       obj.userData.hoverBlend += (targetBlend - obj.userData.hoverBlend) * blendStep;
       obj.userData.updateHoverVisual?.(obj.userData.isHovered, obj.userData.hoverBlend);
     });
 
-    // Subtle breathing & member-hover illumination on the 3D PROJECTS & PROFILE hyperedge shells
+    // Animate all 6 bespoke 3D portal miniatures
+    this._aboutMini.animate(rotTime, this.cube.userData.hoverBlend);
+    this._contactMini.animate(rotTime, {
+      hoverBlend: this.icosa.userData.hoverBlend,
+      reducedMotion,
+    });
+    this._contactMini.dishGimbal.rotation.y = 0.28 + Math.sin(rotTime * 0.45) * 0.22;
+    this._structuresMini.animate(rotTime, this.hypergraphsPortal.userData.hoverBlend);
+    this._gamesMini.animate(rotTime, this.gamesPortal.userData.hoverBlend);
+    this._visitorsMini.animate(rotTime, this.visitorsPortal.userData.hoverBlend);
+    this._dataAILattice.animate(rotTime, 1.0 + this.dataAIPortal.userData.hoverBlend * 0.35);
+
+    // Sync nested Droste fractal layers
+    for (const layer of this._fractalAnimLayers) {
+      layer.miniAbout.animate(rotTime, 0);
+      layer.miniContact.animate(rotTime, { hoverBlend: 0, reducedMotion });
+      layer.miniContact.dishGimbal.rotation.y = this._contactMini.dishGimbal.rotation.y;
+      layer.miniStructures.animate(rotTime, 0);
+      layer.miniGames.animate(rotTime, 0);
+      layer.miniVisitors.animate(rotTime, 0);
+      layer.miniDataAI.animate(rotTime, 1.0);
+      layer.nextRing.rotation.z = -rotTime * 0.42;
+    }
+
+    if (this._recursiveAperture) {
+      this._recursiveAperture.billboard.lookAt(this.camera.position);
+      this._recursiveAperture.outerRing.rotation.z = rotTime * 0.28;
+      this._recursiveAperture.innerRing.rotation.z = -rotTime * 0.46;
+    }
+
+    // Breathing & member-hover illumination on the disjoint 3D PROFILE & PROJECTS hyperedges
     const shellFade = 1 - this._diveFade;
     for (const cluster of this.clusterHyperedges) {
       const memberHovered = cluster.memberPortals.some((p) => p.userData?.isHovered);
       cluster.energy += ((memberHovered ? 1 : 0) - cluster.energy) * Math.min(1, uiDt * 7);
-      const breath = 1 + Math.sin(elapsedTime * 1.15 + (cluster.id === 'projects' ? 0 : 2.1)) * 0.015;
+      const breath = reducedMotion
+        ? 1
+        : 1 + Math.sin(elapsedTime * 1.15 + (cluster.id === 'projects' ? 0 : 2.1)) * 0.015;
       const scaleMult = breath + cluster.energy * 0.04;
       cluster.shell.scale.set(
         cluster.baseRadii[0] * scaleMult,

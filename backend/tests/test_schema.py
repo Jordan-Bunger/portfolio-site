@@ -34,10 +34,32 @@ def test_valid_scene_enter_event_serializes_cleanly():
         "session_id": str(sid),
         "from_scene": "Home",
         "to_scene": "Visitors",
+        "sub_route": None,
         "event_type": "scene_enter",
         "timestamp": "2026-11-22T19:30:00Z",
         "is_synthetic": False,
     }
+
+
+def test_valid_sub_route_and_pii_rejection():
+    ev = ClickstreamEvent(
+        session_id=uuid4(),
+        from_scene="DataAIHub",
+        to_scene="DataAITopic",
+        sub_route="/data-ai/sql-query-internals/joins-execution-plans",
+    )
+    assert ev.sub_route == "/data-ai/sql-query-internals/joins-execution-plans"
+    row = ev.to_bigquery_row(partition=1, offset=7)
+    assert row["sub_route"] == "/data-ai/sql-query-internals/joins-execution-plans"
+
+    for bad_sub in ("user@example.com", "/data-ai/../secret", "space not allowed"):
+        with pytest.raises(ValidationError):
+            ClickstreamEvent(
+                session_id=uuid4(),
+                from_scene="Home",
+                to_scene="DataAIHub",
+                sub_route=bad_sub,
+            )
 
 
 def test_valid_initial_entry_allows_null_from_scene():

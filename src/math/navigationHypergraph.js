@@ -281,6 +281,87 @@ export const NAV_NODES = [
     accent: '#f472b6',
     tags: ['rag', 'retrieval', 'hnsw', 'bm25', 'rrf', 'rerank', 'vector', 'embeddings'],
   },
+  {
+    id: 'data-ai-streaming',
+    sceneName: 'DataAIGroup',
+    title: 'Streaming & Event Pipelines (3D)',
+    shortDesc: 'Kafka partitions, watermarks, windows, exactly-once & CDC Outbox 3D labs',
+    query: '/data-ai/streaming-pipelines',
+    accent: '#22d3ee',
+    tags: ['kafka', 'streaming', 'watermarks', 'cdc', 'outbox', 'event-time', 'pipelines'],
+  },
+  {
+    id: 'data-ai-agents',
+    sceneName: 'DataAIGroup',
+    title: 'Agents & Tool Use (3D)',
+    shortDesc: 'ReAct loops, structured tool schemas, memory, AST guardrails & multi-agent labs',
+    query: '/data-ai/agents-tool-use',
+    accent: '#c084fc',
+    tags: ['agents', 'react', 'tools', 'guardrails', 'memory', 'planning', 'multi-agent'],
+  },
+  {
+    id: 'data-ai-inference',
+    sceneName: 'DataAIGroup',
+    title: 'LLM Inference & Serving (3D)',
+    shortDesc: 'Prefill vs decode, FP8/INT4 quantization, PagedAttention & speculative decoding',
+    query: '/data-ai/llm-inference-serving',
+    accent: '#fbbf24',
+    tags: ['llm', 'inference', 'paged-attention', 'quantization', 'batching', 'serving'],
+  },
+  {
+    id: 'struct-graphs',
+    sceneName: 'Structures',
+    title: 'Graphs & Networks (3D)',
+    shortDesc: 'Dijkstra shortest path, Kruskal MST, PageRank & Watts–Strogatz small worlds',
+    query: '/structures?type=graphs',
+    accent: '#38bdf8',
+    tags: ['graphs', 'networks', 'dijkstra', 'mst', 'pagerank', 'structures'],
+  },
+  {
+    id: 'struct-polytopes',
+    sceneName: 'Structures',
+    title: '4D–6D Polytopes & Tesseract',
+    shortDesc: 'Live rotating 4D Tesseract, self-dual 24-Cell & Platonic solids in 3D projection',
+    query: '/structures?type=polytopes',
+    accent: '#f43f5e',
+    tags: ['polytopes', 'tesseract', '4d', '24-cell', 'geometry', 'structures'],
+  },
+  {
+    id: 'struct-topology',
+    sceneName: 'Structures',
+    title: 'Topology & Simplicial Filtrations',
+    shortDesc: 'Vietoris–Rips filtrations with live ε Betti numbers, Torus, Möbius & Klein bottle',
+    query: '/structures?type=topology',
+    accent: '#ec4899',
+    tags: ['topology', 'betti', 'manifolds', 'vietoris-rips', 'klein', 'structures'],
+  },
+  {
+    id: 'struct-automata',
+    sceneName: 'Structures',
+    title: 'Automata, Petri Nets & Qubits',
+    shortDesc: 'Step-through DFA/NFA, animated Petri nets & Bloch sphere quantum circuits',
+    query: '/structures?type=automata',
+    accent: '#c084fc',
+    tags: ['automata', 'dfa', 'petri', 'quantum', 'bloch', 'qubits', 'structures'],
+  },
+  {
+    id: 'struct-cubes',
+    sceneName: 'Structures',
+    title: '3D Data Cubes & Tensors',
+    shortDesc: 'Physical 3-indexed OLAP data cubes with interactive Pivot, Slice, Dice & Roll-Up',
+    query: '/structures?type=data-cubes',
+    accent: '#34d399',
+    tags: ['olap', 'cubes', 'tensors', 'slice', 'dice', 'pivot', 'structures'],
+  },
+  {
+    id: 'achievements-hall',
+    sceneName: 'AchievementsHall',
+    title: '3D Hall of Achievements',
+    shortDesc: 'Circular 3D trophy rotunda with 1-click teleport to every unlockable milestone',
+    query: '/achievements',
+    accent: '#fbbf24',
+    tags: ['achievements', 'trophies', 'hall', 'badges', 'codex', 'milestones'],
+  },
 ];
 
 export const NAV_HYPEREDGES = [
@@ -288,55 +369,81 @@ export const NAV_HYPEREDGES = [
     id: 'trail-duality',
     name: 'Duality Trail',
     weight: 1.5,
-    members: ['structures', 'hypergraphs', 'soundproof', 'proof-berge', 'ops-transversal', 'hg-non-helly'],
+    members: ['structures', 'struct-topology', 'hypergraphs', 'soundproof', 'proof-berge', 'ops-transversal', 'hg-non-helly'],
   },
   {
     id: 'trail-extremal',
     name: 'Extremal Counterexamples',
     weight: 1.3,
-    members: ['hg-non-helly', 'conj-frankl', 'conj-ryser', 'proof-lp', 'gallery-n4-konig'],
+    members: ['hg-non-helly', 'conj-frankl', 'conj-ryser', 'proof-lp', 'gallery-n4-konig', 'struct-polytopes'],
   },
   {
     id: 'trail-systems',
     name: 'Data & Systems Architecture',
-    weight: 1.2,
-    members: ['visitors', 'proof-gyo', 'hypergraphs', 'about', 'contact', 'atlas'],
+    weight: 1.25,
+    members: ['visitors', 'data-ai-streaming', 'data-ai-sql', 'struct-cubes', 'proof-gyo', 'hypergraphs', 'about', 'contact', 'atlas'],
   },
   {
     id: 'trail-topology',
     name: 'Higher-Order Topology',
     weight: 1.15,
-    members: ['cube', 'gallery-non-helly', 'conj-recon', 'hg-venn', 'gallery-aut'],
+    members: ['cube', 'gallery-non-helly', 'conj-recon', 'hg-venn', 'gallery-aut', 'struct-topology', 'struct-polytopes'],
   },
   {
     id: 'trail-algebra',
     name: 'Combinatorial Algebra',
     weight: 1.1,
-    members: ['ops', 'ops-transversal', 'conj-frankl', 'conj-ryser', 'gallery-n4-konig'],
+    members: ['ops', 'ops-transversal', 'conj-frankl', 'conj-ryser', 'gallery-n4-konig', 'struct-graphs', 'struct-automata'],
   },
   {
     id: 'trail-acoustics',
     name: 'Acoustic & Generative Math',
     weight: 1.1,
-    members: ['structures', 'hypergraphs', 'soundproof', 'hg-venn', 'favorites', 'history'],
+    members: ['structures', 'struct-automata', 'hypergraphs', 'soundproof', 'hg-venn', 'favorites', 'history'],
   },
   {
     id: 'trail-games',
     name: 'Interactive Games & Puzzles',
     weight: 1.2,
-    members: ['games', 'puzzle-hub', 'hypergraphs', 'soundproof', 'favorites'],
+    members: ['games', 'puzzle-hub', 'achievements-hall', 'hypergraphs', 'soundproof', 'favorites'],
   },
   {
     id: 'trail-data-ai',
     name: 'Data & AI Engineering Encyclopedia',
-    weight: 1.15,
-    members: ['data-ai', 'data-ai-sql', 'data-ai-attention', 'data-ai-rag', 'visitors', 'structures', 'soundproof'],
+    weight: 1.2,
+    members: [
+      'data-ai',
+      'data-ai-sql',
+      'data-ai-attention',
+      'data-ai-rag',
+      'data-ai-streaming',
+      'data-ai-agents',
+      'data-ai-inference',
+      'visitors',
+      'structures',
+      'struct-graphs',
+      'struct-cubes',
+      'soundproof',
+    ],
   },
   {
     id: 'trail-overview',
     name: 'Portfolio Highlights',
     weight: 1.0,
-    members: ['home', 'atlas', 'about', 'visitors', 'structures', 'data-ai', 'hypergraphs', 'games', 'conj-frankl', 'proof-berge', 'contact'],
+    members: [
+      'home',
+      'atlas',
+      'achievements-hall',
+      'about',
+      'visitors',
+      'structures',
+      'data-ai',
+      'hypergraphs',
+      'games',
+      'conj-frankl',
+      'proof-berge',
+      'contact',
+    ],
   },
 ];
 
@@ -388,19 +495,36 @@ export function resolveCurrentNavNodeId(sceneName, snap = null) {
   if (sceneName === 'About') return 'about';
   if (sceneName === 'Contact') return 'contact';
   if (sceneName === 'Visitors') return 'visitors';
-  if (sceneName === 'Structures') return 'structures';
+  if (sceneName === 'Structures') {
+    if (snap?.structureId === 'graphs') return 'struct-graphs';
+    if (snap?.structureId === 'polytopes') return 'struct-polytopes';
+    if (snap?.structureId === 'topology') return 'struct-topology';
+    if (snap?.structureId === 'automata') return 'struct-automata';
+    if (snap?.structureId === 'data-cubes') return 'struct-cubes';
+    return 'structures';
+  }
   if (sceneName === 'SoundProof') return 'soundproof';
   if (sceneName === 'RelationCube') return 'cube';
   if (sceneName === 'Favorites') return 'favorites';
   if (sceneName === 'History') return 'history';
   if (sceneName === 'SiteAtlas') return 'atlas';
+  if (sceneName === 'AchievementsHall') return 'achievements-hall';
   if (sceneName === 'Games') return 'games';
   if (sceneName === 'PuzzleHub') return 'puzzle-hub';
-  if (sceneName === 'DataAIHub' || sceneName === 'DataAIGroup') return 'data-ai';
+  if (sceneName === 'DataAIHub') return 'data-ai';
+  if (sceneName === 'DataAIGroup') {
+    if (snap?.groupId === 'streaming-pipelines') return 'data-ai-streaming';
+    if (snap?.groupId === 'agents-tool-use') return 'data-ai-agents';
+    if (snap?.groupId === 'llm-inference-serving') return 'data-ai-inference';
+    return 'data-ai';
+  }
   if (sceneName === 'DataAITopic') {
     if (snap?.groupId === 'sql-query-internals') return 'data-ai-sql';
     if (snap?.topicId === 'scaled-dot-product-attention') return 'data-ai-attention';
     if (snap?.topicId === 'hybrid-rag-pipeline') return 'data-ai-rag';
+    if (snap?.groupId === 'streaming-pipelines') return 'data-ai-streaming';
+    if (snap?.groupId === 'agents-tool-use') return 'data-ai-agents';
+    if (snap?.groupId === 'llm-inference-serving') return 'data-ai-inference';
     return 'data-ai';
   }
 
@@ -493,6 +617,7 @@ export function rankNextDestinations({
   currentHypergraph = null,
   historyEntries = [],
   crowdTransitions = null, // Map<fromSceneName, Map<toSceneName, count>>
+  crowdSubRoutes = null, // Array<{ sub_route, count }> | Map<subRoute, count>
   limit = 3,
 } = {}) {
   const N = NAV_NODES.length;
@@ -567,28 +692,37 @@ export function rankNextDestinations({
     boost('gallery-non-helly', 0.48);
     boost('soundproof', 0.44);
   } else if (currentScene === 'Structures') {
-    boost('hypergraphs', 0.62);
-    boost('soundproof', 0.56);
-    boost('proof-berge', 0.42);
+    boost('struct-graphs', 0.48);
+    boost('struct-polytopes', 0.45);
+    boost('struct-topology', 0.44);
+    boost('hypergraphs', 0.56);
+    boost('soundproof', 0.52);
   } else if (currentScene === 'Games') {
     boost('puzzle-hub', 0.72);
+    boost('achievements-hall', 0.5);
     boost('hypergraphs', 0.44);
-    boost('soundproof', 0.36);
   } else if (currentScene === 'PuzzleHub') {
     boost('hypergraphs', 0.58);
+    boost('achievements-hall', 0.48);
     boost('games', 0.42);
-    boost('soundproof', 0.38);
+  } else if (currentScene === 'AchievementsHall') {
+    boost('data-ai', 0.54);
+    boost('structures', 0.52);
+    boost('games', 0.48);
   } else if (currentScene === 'DataAIHub' || currentScene === 'DataAIGroup') {
-    boost('data-ai-sql', 0.62);
-    boost('data-ai-attention', 0.6);
-    boost('data-ai-rag', 0.58);
-    boost('structures', 0.4);
+    boost('data-ai-sql', 0.58);
+    boost('data-ai-attention', 0.56);
+    boost('data-ai-rag', 0.54);
+    boost('data-ai-streaming', 0.5);
+    boost('data-ai-agents', 0.48);
+    boost('struct-cubes', 0.42);
   } else if (currentScene === 'DataAITopic') {
-    boost('data-ai-sql', 0.5);
-    boost('data-ai-attention', 0.5);
-    boost('data-ai-rag', 0.5);
+    boost('data-ai-sql', 0.46);
+    boost('data-ai-attention', 0.46);
+    boost('data-ai-rag', 0.46);
+    boost('data-ai-inference', 0.44);
     boost('soundproof', 0.46);
-    boost('structures', 0.42);
+    boost('struct-graphs', 0.42);
   }
 
   const ppr = computeHypergraphPPR(restart);
@@ -604,6 +738,28 @@ export function rankNextDestinations({
         const sc = NAV_NODES[i].sceneName;
         const cnt = fromRow.get(sc) || 0;
         crowdProb[i] = cnt / totalCount;
+      }
+    }
+  }
+
+  // 3b. Granular live sub-route crowd boost for Structure hubs & Data & AI groups/topics
+  if (crowdSubRoutes) {
+    const entries = Array.isArray(crowdSubRoutes)
+      ? crowdSubRoutes.map((r) => [r?.sub_route, Number(r?.count) || 0])
+      : crowdSubRoutes instanceof Map
+      ? [...crowdSubRoutes.entries()]
+      : [];
+    const totalSub = entries.reduce((acc, [, c]) => acc + Math.max(0, c), 0);
+    if (totalSub > 0) {
+      for (const [sr, cnt] of entries) {
+        if (!sr || cnt <= 0) continue;
+        const share = cnt / totalSub;
+        for (let i = 0; i < N; i += 1) {
+          const q = NAV_NODES[i].query || '';
+          if (q && (q === sr || sr.startsWith(q) || q.startsWith(sr))) {
+            crowdProb[i] = Math.min(1, crowdProb[i] + share * 0.65);
+          }
+        }
       }
     }
   }

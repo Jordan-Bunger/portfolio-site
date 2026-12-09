@@ -10,8 +10,9 @@ function escapeHtml(str) {
 }
 
 export class HistoryHUD {
-  constructor({ onJump } = {}) {
+  constructor({ onJump, onJumpNode } = {}) {
     this.onJump = typeof onJump === 'function' ? onJump : null;
+    this.onJumpNode = typeof onJumpNode === 'function' ? onJumpNode : null;
     this.root = null;
     this.listEl = null;
     this.countEl = null;
@@ -77,18 +78,22 @@ export class HistoryHUD {
 
   render(snapshot, agentTraces = []) {
     if (!this._mounted || !this.listEl) return;
-    const entries = snapshot?.entries || [];
-    const cursor = snapshot?.cursor ?? -1;
+    const visitNodes = snapshot?.visitNodes?.length ? snapshot.visitNodes : snapshot?.entries || [];
+    const activeNodeId = snapshot?.activeNodeId ?? snapshot?.entries?.[snapshot.cursor]?.id ?? null;
+    const branchCount = snapshot?.branchCount || 1;
+    const activeStackIds = new Set((snapshot?.entries || []).map((e) => e.id));
 
     if (this.countEl) {
-      this.countEl.textContent = `${entries.length} ${entries.length === 1 ? 'step' : 'steps'}`;
+      const branchLabel = branchCount > 1 ? ` · ${branchCount} branches` : '';
+      this.countEl.textContent = `${visitNodes.length} ${visitNodes.length === 1 ? 'visit' : 'visits'}${branchLabel}`;
     }
 
     this.listEl.innerHTML = '';
-    entries.forEach((entry, idx) => {
+    visitNodes.forEach((entry, idx) => {
       const li = document.createElement('li');
-      const stateClass =
-        idx === cursor ? 'is-current' : idx < cursor ? 'is-past' : 'is-future';
+      const isCurrent = entry.id === activeNodeId;
+      const isOffBranch = activeStackIds.size > 0 && !activeStackIds.has(entry.id);
+      const stateClass = isCurrent ? 'is-current' : isOffBranch ? 'is-future' : 'is-past';
       li.className = `history-item ${stateClass}`;
 
       const timeStr = new Date(entry.timestamp).toLocaleTimeString([], {
@@ -96,6 +101,7 @@ export class HistoryHUD {
         minute: '2-digit',
         second: '2-digit',
       });
+      const branchTag = (entry.branchId ?? 0) > 0 ? `B${entry.branchId}` : isCurrent ? 'NOW' : 'MAIN';
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -103,14 +109,18 @@ export class HistoryHUD {
       btn.innerHTML = `
         <span class="history-item__dot" style="background:${entry.accent || '#38bdf8'};box-shadow:0 0 8px ${entry.accent || '#38bdf8'};"></span>
         <span class="history-item__meta">
-          <span class="history-item__label">${idx + 1}. ${entry.label}</span>
-          <span class="history-item__sub">${entry.sceneName} · ${timeStr}</span>
+          <span class="history-item__label">${idx + 1}. ${escapeHtml(entry.label)}</span>
+          <span class="history-item__sub">${escapeHtml(entry.sceneName)} · ${timeStr}</span>
         </span>
-        <span class="history-item__tag">${idx === cursor ? 'NOW' : idx < cursor ? 'PAST' : 'FWD'}</span>
+        <span class="history-item__tag">${isCurrent ? 'NOW' : branchTag}</span>
       `;
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        this.onJump?.(idx);
+        if (entry.id != null && this.onJumpNode) {
+          this.onJumpNode(entry.id);
+        } else {
+          this.onJump?.(idx);
+        }
       });
       li.appendChild(btn);
       this.listEl.appendChild(li);

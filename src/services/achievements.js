@@ -1,9 +1,9 @@
 /**
  * Portfolio Achievement & Progression Service
  *
- * Tracks 38 meaningful achievements across Exploration, Combinatorics, Acoustics,
- * Spacetime Physics, and Aesthetics. Persisted in localStorage with live pub/sub
- * events for unlock toasts and the Achievements Codex popover.
+ * Tracks 50 meaningful achievements across Exploration, Combinatorics, Data & AI,
+ * Acoustics, Spacetime, and Mastery. Persisted in localStorage with live pub/sub
+ * events for unlock toasts, the [K] Codex popover, and the 3D Hall of Achievements.
  */
 
 import { audioEngine } from './audioEngine.js';
@@ -11,20 +11,36 @@ import { getPuzzleProgressSnapshot } from '../data/puzzleLadder.js';
 
 const STORAGE_KEY = 'portfolio_achievements_v1';
 
-const MAIN_PORTAL_SCENES = new Set(['About', 'Contact', 'Visitors', 'Structures', 'Hypergraphs']);
-const ALL_SCENES = new Set([
+export const MAIN_PORTAL_SCENES = new Set([
+  'About',
+  'Contact',
+  'Visitors',
+  'Structures',
+  'DataAIHub',
+  'Games',
+]);
+export const ALL_SCENES = new Set([
   'Home',
   'About',
   'Contact',
   'Visitors',
   'Structures',
-  'Hypergraphs',
+  'DataAIHub',
+  'DataAIGroup',
+  'DataAITopic',
   'Games',
   'PuzzleHub',
+  'Hypergraphs',
   'SoundProof',
   'HypergraphOps',
+  'RelationCube',
+  'PropertyGallery',
+  'Conjectures',
+  'VisualProofs',
   'Favorites',
+  'SiteAtlas',
   'History',
+  'AchievementsHall',
 ]);
 
 export const ACHIEVEMENT_CATALOG = [
@@ -43,9 +59,9 @@ export const ACHIEVEMENT_CATALOG = [
     category: 'Exploration',
     tier: 'rare',
     icon: '△',
-    title: 'Tetrahedral Tour',
-    desc: 'Visit all 4 primary portals: About, Contact, Visitors & Structures.',
-    target: 4,
+    title: 'Grand Portal Tour',
+    desc: 'Visit all 6 primary Home portals: About, Contact, Visitors, Structures, Data & AI & Games.',
+    target: 6,
   },
   {
     id: 'deep-explorer',
@@ -53,8 +69,8 @@ export const ACHIEVEMENT_CATALOG = [
     tier: 'epic',
     icon: '✦',
     title: 'Hypergraph Voyager',
-    desc: 'Explore all 9 interactive 3D scenes across the portfolio.',
-    target: 9,
+    desc: 'Explore at least 12 interactive 3D scenes across the portfolio.',
+    target: 12,
   },
   {
     id: 'time-traveler',
@@ -161,8 +177,17 @@ export const ACHIEVEMENT_CATALOG = [
     tier: 'rare',
     icon: '✦',
     title: 'Constellation Voyager',
-    desc: 'Explore at least 5 distinct live 3D structure hubs inside the 15-hub Structures Constellation.',
+    desc: 'Explore at least 5 distinct live 3D structure hubs inside the 25-hub Structures Constellation.',
     target: 5,
+  },
+  {
+    id: 'hall-curator',
+    category: 'Exploration',
+    tier: 'common',
+    icon: '🏛',
+    title: 'Hall Curator',
+    desc: 'Step inside the Circular 3D Hall of Achievements (/achievements).',
+    target: 1,
   },
 
   // Combinatorics
@@ -440,6 +465,15 @@ export const ACHIEVEMENT_CATALOG = [
     desc: 'Execute live SQL or Python directly in the browser via the opt-in DuckDB-WASM or Pyodide sandbox.',
     target: 1,
   },
+  {
+    id: 'socratic-scholar',
+    category: 'Data & AI',
+    tier: 'rare',
+    icon: '🎓',
+    title: 'Socratic Scholar',
+    desc: 'Complete an interactive 3D-reactive Agent Tutor quiz in Data & AI or Hypergraphs.',
+    target: 1,
+  },
 
   // Spacetime & Aesthetics
   {
@@ -470,6 +504,71 @@ export const ACHIEVEMENT_CATALOG = [
     target: 12,
   },
 ];
+
+/**
+ * Canonical 1:1 target scene & deep-link query for every achievement so clicking
+ * any locked beacon or unlocked trophy in the 3D Hall of Achievements navigates
+ * straight to the exact scene where it can be unlocked.
+ */
+export const ACHIEVEMENT_ROUTE_MAP = Object.freeze({
+  'first-portal': { targetScene: 'Home', canonicalQuery: '' },
+  'grand-tour': { targetScene: 'Home', canonicalQuery: '' },
+  'deep-explorer': { targetScene: 'SiteAtlas', canonicalQuery: '?scene=atlas' },
+  'time-traveler': { targetScene: 'History', canonicalQuery: '?scene=history' },
+  'pipeline-xray': { targetScene: 'Visitors', canonicalQuery: '?scene=visitors&arch=1' },
+  'hypergraph-ppr-jumper': { targetScene: 'Home', canonicalQuery: '' },
+  'agentic-navigator': { targetScene: 'Home', canonicalQuery: '' },
+  'strange-loop': { targetScene: 'Home', canonicalQuery: '' },
+  'structures-explorer': { targetScene: 'Structures', canonicalQuery: '/structures' },
+  'games-hub-visitor': { targetScene: 'Games', canonicalQuery: '/games' },
+  'polyglot-explorer': { targetScene: 'Home', canonicalQuery: '' },
+  'spoken-guide': { targetScene: 'Home', canonicalQuery: '' },
+  'holographic-agent': { targetScene: 'Home', canonicalQuery: '' },
+  'geodesic-chronicler': { targetScene: 'About', canonicalQuery: '?scene=about' },
+  'constellation-voyager': { targetScene: 'Structures', canonicalQuery: '/structures' },
+  'hall-curator': { targetScene: 'AchievementsHall', canonicalQuery: '/achievements' },
+  'dual-vision': { targetScene: 'Hypergraphs', canonicalQuery: '?scene=hypergraphs&id=e2-overlapping&dual=1' },
+  'non-helly-hunter': { targetScene: 'Hypergraphs', canonicalQuery: '?scene=hypergraphs&id=e3-03' },
+  'venn-master': { targetScene: 'Hypergraphs', canonicalQuery: '?scene=hypergraphs&id=e3-29' },
+  'puzzle-initiate': { targetScene: 'PuzzleHub', canonicalQuery: '/games/puzzles' },
+  'puzzle-strict': { targetScene: 'PuzzleHub', canonicalQuery: '/games/puzzles' },
+  'puzzle-constellation-master': { targetScene: 'PuzzleHub', canonicalQuery: '/games/puzzles' },
+  'db-alchemist': { targetScene: 'Hypergraphs', canonicalQuery: '?scene=hypergraphs' },
+  'algebra-combiner': { targetScene: 'HypergraphOps', canonicalQuery: '?scene=ops&op=direct-sum' },
+  'witness-illuminator': { targetScene: 'Hypergraphs', canonicalQuery: '?scene=hypergraphs&id=e3-03&witness=tau' },
+  'conjecture-hunter': { targetScene: 'Conjectures', canonicalQuery: '?scene=conjectures&conjecture=frankl&preset=bench-fano' },
+  'visual-prover': { targetScene: 'VisualProofs', canonicalQuery: '?scene=proofs&proof=berge-gilmore&step=1' },
+  'boolean-sieve': { targetScene: 'PropertyGallery', canonicalQuery: '?scene=gallery&query=Helly+AND+NOT+Linear' },
+  'research-exporter': { targetScene: 'Hypergraphs', canonicalQuery: '?scene=hypergraphs&id=e3-03' },
+  'functorial-alchemist': { targetScene: 'Structures', canonicalQuery: '/structures?type=graphs' },
+  'quantum-entangler': { targetScene: 'Structures', canonicalQuery: '/structures?type=automata' },
+  'hyperbolic-voyager': { targetScene: 'Structures', canonicalQuery: '/structures?type=hyperbolic-geometry' },
+  'matroid-architect': { targetScene: 'Structures', canonicalQuery: '/structures?type=combinatorics-matroids' },
+  'busy-beaver-halted': { targetScene: 'Structures', canonicalQuery: '/structures?type=turing-neural' },
+  'entropy-coder': { targetScene: 'Structures', canonicalQuery: '/structures?type=stochastic-info' },
+  'equilibrium-seeker': { targetScene: 'Structures', canonicalQuery: '/structures?type=games-optimization' },
+  'universal-polymath': { targetScene: 'Structures', canonicalQuery: '/structures' },
+  'sonic-duality': { targetScene: 'SoundProof', canonicalQuery: '?scene=soundproof' },
+  'scale-explorer': { targetScene: 'Hypergraphs', canonicalQuery: '?scene=hypergraphs&id=e2-overlapping' },
+  'quasicrystal-keeper': { targetScene: 'Favorites', canonicalQuery: '?scene=favorites' },
+  'synth-deck-dj': { targetScene: 'SoundProof', canonicalQuery: '?scene=soundproof' },
+  'ai-sound-alchemist': { targetScene: 'SoundProof', canonicalQuery: '?scene=soundproof' },
+  'data-ai-explorer': { targetScene: 'DataAIHub', canonicalQuery: '/data-ai' },
+  'data-ai-master': { targetScene: 'DataAITopic', canonicalQuery: '/data-ai/sql-query-internals/joins-execution-plans' },
+  'data-ai-loom': { targetScene: 'DataAITopic', canonicalQuery: '/data-ai/transformers-attention/scaled-dot-product-attention' },
+  'data-ai-sandbox': { targetScene: 'DataAITopic', canonicalQuery: '/data-ai/sql-query-internals/joins-execution-plans?tab=sandbox' },
+  'socratic-scholar': { targetScene: 'DataAITopic', canonicalQuery: '/data-ai/transformers-attention/scaled-dot-product-attention' },
+  'spacetime-pilot': { targetScene: 'Home', canonicalQuery: '' },
+  chameleon: { targetScene: 'Home', canonicalQuery: '' },
+  completionist: { targetScene: 'AchievementsHall', canonicalQuery: '/achievements' },
+});
+
+// Enrich every catalog entry in-place with canonical targetScene & canonicalQuery
+for (const entry of ACHIEVEMENT_CATALOG) {
+  const route = ACHIEVEMENT_ROUTE_MAP[entry.id] || { targetScene: 'Home', canonicalQuery: '' };
+  entry.targetScene = route.targetScene;
+  entry.canonicalQuery = route.canonicalQuery;
+}
 
 const CATALOG_BY_ID = new Map(ACHIEVEMENT_CATALOG.map((a) => [a.id, a]));
 
@@ -577,11 +676,11 @@ class AchievementsService {
     switch (id) {
       case 'grand-tour': {
         const count = this.store.visitedScenes.filter((s) => MAIN_PORTAL_SCENES.has(s)).length;
-        return { current: Math.min(count, 4), target: 4 };
+        return { current: Math.min(count, 6), target: 6 };
       }
       case 'deep-explorer': {
         const count = this.store.visitedScenes.filter((s) => ALL_SCENES.has(s)).length;
-        return { current: Math.min(count, 9), target: 9 };
+        return { current: Math.min(count, 12), target: 12 };
       }
       case 'spacetime-pilot': {
         const count =
@@ -648,12 +747,15 @@ class AchievementsService {
     if (sceneName === 'Games') {
       this._unlock('games-hub-visitor');
     }
+    if (sceneName === 'AchievementsHall') {
+      this._unlock('hall-curator');
+    }
 
     const mainCount = this.store.visitedScenes.filter((s) => MAIN_PORTAL_SCENES.has(s)).length;
-    if (mainCount >= 4) this._unlock('grand-tour');
+    if (mainCount >= 6) this._unlock('grand-tour');
 
     const allCount = this.store.visitedScenes.filter((s) => ALL_SCENES.has(s)).length;
-    if (allCount >= 9) this._unlock('deep-explorer');
+    if (allCount >= 12) this._unlock('deep-explorer');
 
     this._notifyAll();
   }
@@ -846,6 +948,14 @@ class AchievementsService {
     if (!res || res.ok) {
       this._unlock('data-ai-sandbox');
     }
+  }
+
+  recordAchievementsHallVisit() {
+    this._unlock('hall-curator');
+  }
+
+  recordAgentTutorQuizCompleted() {
+    this._unlock('socratic-scholar');
   }
 
   recordSpacetimeTimeBend() {

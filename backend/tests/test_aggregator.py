@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from consumer.aggregator import ConsumedRecord, RollingWindowAggregator
-from shared.schema import ClickstreamEvent
+from shared.schema import ALLOWED_SCENES, ClickstreamEvent
 
 
 class FakeClock:
@@ -29,12 +29,14 @@ def _record(
     offset: int = 0,
     event_type: str = "scene_enter",
     is_synthetic: bool = False,
+    sub_route: str | None = None,
 ) -> ConsumedRecord:
     return ConsumedRecord(
         event=ClickstreamEvent(
             session_id=session_id,
             from_scene=from_scene,
             to_scene=to_scene,
+            sub_route=sub_route,
             event_type=event_type,
             timestamp=timestamp,
             is_synthetic=is_synthetic,
@@ -58,7 +60,10 @@ def test_active_sessions_per_scene_and_navigation_updates():
     agg.ingest(_record(s1, "Home", "Visitors", clock.current, partition=0, offset=1))
 
     snap = agg.snapshot()
-    assert snap["active_by_scene"] == {"Home": 1, "About": 0, "Contact": 0, "Visitors": 1, "Demo": 0}
+    expected_counts = {scene: 0 for scene in ALLOWED_SCENES}
+    expected_counts["Home"] = 1
+    expected_counts["Visitors"] = 1
+    assert snap["active_by_scene"] == expected_counts
     assert snap["total_active_sessions"] == 2
     assert snap["partition_offsets"] == {"0": 2, "1": 5, "2": 0}
     assert snap["events_per_sec"] == round(3 / 60.0, 2)
@@ -87,7 +92,9 @@ def test_rolling_60s_window_expires_stale_sessions_and_events():
     clock.advance(35)
     snap_after = agg.snapshot()
     assert snap_after["total_active_sessions"] == 1
-    assert snap_after["active_by_scene"] == {"Home": 0, "About": 0, "Contact": 1, "Visitors": 0, "Demo": 0}
+    expected_after = {scene: 0 for scene in ALLOWED_SCENES}
+    expected_after["Contact"] = 1
+    assert snap_after["active_by_scene"] == expected_after
     assert snap_after["events_per_sec"] == round(1 / 60.0, 2)
     # Partition offsets remain monotonically preserved even after window expiration
     assert snap_after["partition_offsets"] == {"0": 11, "1": 0, "2": 4}
@@ -135,3 +142,41 @@ def test_demo_gameplay_events_track_active_demo_session_and_throughput():
     assert snap["active_by_scene"]["Demo"] == 1
     assert snap["total_active_sessions"] == 1
     assert snap["events_per_sec"] == round(2 / 60.0, 2)
+
+
+def test_sub_route_aggregation_tracks_top_sub_routes():
+    start = datetime(2026, 11, 22, 19, 0, 0, tzinfo=timezone.utc)
+    clock = FakeClock(start)
+    agg = RollingWindowAggregator(window_seconds=60, now_fn=clock)
+
+    s1 = uuid4()
+    agg.ingest(_record(s1, "Home", "DataAI", start, partition=0, offset=0, sub_route="data-ai:rag"))
+    agg.ingest(
+        _record(
+            s1,
+            "DataAI",
+            "DataAI",
+            start + timedelta(seconds=3),
+            partition=0,
+            offset=1,
+            sub_route="data-ai:rag",
+        )
+    )
+    agg.ingest(
+        _record(
+            s1,
+            "DataAI",
+            "Structures",
+            start + timedelta(seconds=6),
+            partition=0,
+            offset=2,
+            sub_route="structures:b-tree",
+        )
+    )
+
+    snap = agg.snapshot()
+    assert snap["top_sub_routes"] == [
+        {"sub_route": "data-ai:rag", "count": 2},
+        {"sub_route": "structures:b-tree", "count": 1},
+    ]
+    assert snap["recent_transitions"][-1]["sub_route"] == "structures:b-tree"

@@ -10,33 +10,55 @@ const MAX_ACTIVE_ARCS = 32;
 const ARC_SEGMENTS = 32;
 
 const NODE_CONFIGS = [
+  // Cluster 1: Profile (Upper-Left)
+  { name: 'Home', label: 'Home', cluster: 'profile', position: new THREE.Vector3(-1.45, 1.35, 0.45), color: 0x88ccff, emissive: 0x38bdf8, shape: 'box', scale: 1.1 },
+  { name: 'About', label: 'About', cluster: 'profile', position: new THREE.Vector3(-2.75, 1.65, -0.15), color: 0xec4899, emissive: 0xdb2777, shape: 'sphere', scale: 0.92 },
+  { name: 'Contact', label: 'Contact', cluster: 'profile', position: new THREE.Vector3(-2.45, 0.55, 0.35), color: 0x818cf8, emissive: 0x6366f1, shape: 'icosahedron', scale: 0.9 },
+
+  // Cluster 2: Projects (Upper-Right)
+  { name: 'Structures', label: 'Structures', cluster: 'projects', position: new THREE.Vector3(1.15, 1.75, -0.1), color: 0x38bdf8, emissive: 0x0284c7, shape: 'octahedron', scale: 1.04 },
+  { name: 'DataAIHub', label: 'Data & AI', cluster: 'projects', position: new THREE.Vector3(2.35, 1.48, 0.25), color: 0xe879f9, emissive: 0xc026d3, shape: 'icosahedron', scale: 1.04 },
+  { name: 'DataAIGroup', label: 'AI Groups', cluster: 'projects', position: new THREE.Vector3(3.12, 1.02, -0.22), color: 0xd946ef, emissive: 0xa21caf, shape: 'octahedron', scale: 0.72 },
+  { name: 'DataAITopic', label: 'AI Labs', cluster: 'projects', position: new THREE.Vector3(2.85, 0.36, 0.4), color: 0xf0abfc, emissive: 0xc026d3, shape: 'sphere', scale: 0.74 },
+  { name: 'Games', label: 'Games', cluster: 'projects', position: new THREE.Vector3(1.72, 0.84, 0.52), color: 0x34d399, emissive: 0x059669, shape: 'icosahedron', scale: 0.92 },
+  { name: 'PuzzleHub', label: 'Puzzles', cluster: 'projects', position: new THREE.Vector3(1.22, 0.26, -0.35), color: 0x2dd4bf, emissive: 0x0d9488, shape: 'octahedron', scale: 0.74 },
+  { name: 'Visitors', label: 'Visitors', cluster: 'projects', position: new THREE.Vector3(0.42, 0.98, 0.42), color: 0x22d3ee, emissive: 0x0891b2, shape: 'octahedron', scale: 0.98 },
+
+  // Cluster 3: Hypergraph Workbench (Lower-Right)
+  { name: 'Hypergraphs', label: 'Hypergraphs', cluster: 'workbench', position: new THREE.Vector3(0.78, -0.78, 0.32), color: 0xff2a5f, emissive: 0xe11d48, shape: 'sphere', scale: 0.96 },
+  { name: 'SoundProof', label: 'SoundProof', cluster: 'workbench', position: new THREE.Vector3(1.78, -0.58, -0.22), color: 0x00b4ff, emissive: 0x0284c7, shape: 'octahedron', scale: 0.78 },
+  { name: 'HypergraphOps', label: 'Ops', cluster: 'workbench', position: new THREE.Vector3(2.68, -0.72, 0.16), color: 0x34d399, emissive: 0x059669, shape: 'box', scale: 0.72 },
+  { name: 'RelationCube', label: 'Rel Cube', cluster: 'workbench', position: new THREE.Vector3(3.15, -1.38, -0.25), color: 0x38bdf8, emissive: 0x0369a1, shape: 'box', scale: 0.7 },
+  { name: 'PropertyGallery', label: 'Gallery', cluster: 'workbench', position: new THREE.Vector3(2.15, -1.52, 0.35), color: 0x60a5fa, emissive: 0x2563eb, shape: 'octahedron', scale: 0.72 },
+  { name: 'Conjectures', label: 'Conjectures', cluster: 'workbench', position: new THREE.Vector3(1.18, -1.68, -0.18), color: 0xfbbf24, emissive: 0xd97706, shape: 'icosahedron', scale: 0.78 },
+  { name: 'VisualProofs', label: 'Proofs', cluster: 'workbench', position: new THREE.Vector3(0.28, -1.52, 0.22), color: 0xc084fc, emissive: 0x9333ea, shape: 'octahedron', scale: 0.78 },
+  { name: 'Favorites', label: 'Vault', cluster: 'workbench', position: new THREE.Vector3(1.62, -1.16, 0.52), color: 0xf59e0b, emissive: 0xb45309, shape: 'icosahedron', scale: 0.7 },
+
+  // Cluster 4: Platform & Guides (Lower-Left)
+  { name: 'SiteAtlas', label: 'Site Atlas', cluster: 'platform', position: new THREE.Vector3(-1.35, -0.82, 0.28), color: 0x38bdf8, emissive: 0x0284c7, shape: 'icosahedron', scale: 0.92 },
+  { name: 'History', label: 'History', cluster: 'platform', position: new THREE.Vector3(-2.55, -0.72, -0.22), color: 0xa78bfa, emissive: 0x7c3aed, shape: 'octahedron', scale: 0.84 },
+  { name: 'AchievementsHall', label: 'Trophies', cluster: 'platform', position: new THREE.Vector3(-1.92, -1.62, 0.14), color: 0xfbbf24, emissive: 0xd97706, shape: 'icosahedron', scale: 0.94 },
+];
+
+const CONSTELLATION_CLUSTERS = [
+  { id: 'profile', label: 'PROFILE', colorHex: 0xc084fc, members: ['Home', 'About', 'Contact'] },
   {
-    name: 'Home',
-    position: new THREE.Vector3(0, 0.35, 0.55),
-    color: 0x88ccff,
-    emissive: 0x55aaff,
-    shape: 'box',
+    id: 'projects',
+    label: 'PROJECTS',
+    colorHex: 0x22d3ee,
+    members: ['Structures', 'DataAIHub', 'DataAIGroup', 'DataAITopic', 'Games', 'PuzzleHub', 'Visitors'],
   },
   {
-    name: 'About',
-    position: new THREE.Vector3(-2.4, 1.35, -0.45),
-    color: 0xcc66bb,
-    emissive: 0xb84aa8,
-    shape: 'sphere',
+    id: 'workbench',
+    label: 'WORKBENCH',
+    colorHex: 0xfb7185,
+    members: ['Hypergraphs', 'SoundProof', 'HypergraphOps', 'RelationCube', 'PropertyGallery', 'Conjectures', 'VisualProofs', 'Favorites'],
   },
   {
-    name: 'Contact',
-    position: new THREE.Vector3(2.4, 1.35, -0.45),
-    color: 0x4499ff,
-    emissive: 0x2a7fff,
-    shape: 'icosahedron',
-  },
-  {
-    name: 'Visitors',
-    position: new THREE.Vector3(0, -1.25, -0.25),
-    color: 0x00e5ff,
-    emissive: 0x00c8ee,
-    shape: 'octahedron',
+    id: 'platform',
+    label: 'PLATFORM',
+    colorHex: 0x34d399,
+    members: ['SiteAtlas', 'History', 'AchievementsHall'],
   },
 ];
 
@@ -44,6 +66,20 @@ const GUIDE_LINKS = [
   ['Home', 'About'],
   ['Home', 'Contact'],
   ['Home', 'Visitors'],
+  ['Home', 'Structures'],
+  ['Home', 'DataAIHub'],
+  ['Home', 'Games'],
+  ['Home', 'SiteAtlas'],
+  ['Home', 'AchievementsHall'],
+  ['DataAIHub', 'DataAIGroup'],
+  ['DataAIGroup', 'DataAITopic'],
+  ['Games', 'PuzzleHub'],
+  ['Structures', 'Hypergraphs'],
+  ['Hypergraphs', 'SoundProof'],
+  ['Hypergraphs', 'Conjectures'],
+  ['Hypergraphs', 'VisualProofs'],
+  ['SiteAtlas', 'History'],
+  ['SiteAtlas', 'AchievementsHall'],
 ];
 
 // Embedded Full-Site 3D Hypergraphical Architecture topology (9 stage vertices, 6 translucent 3D hyperedge envelopes)
@@ -128,7 +164,7 @@ export class VisitorsScene {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x060913);
 
-    this.defaultCameraZ = 5.8;
+    this.defaultCameraZ = 6.6;
     this.camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 100);
     this.camera.position.set(0, 0, this.defaultCameraZ);
 
@@ -554,45 +590,114 @@ export class VisitorsScene {
   }
 
   _buildConstellationNodes() {
+    // 1. Translucent 3D PCA hyperedge cluster envelopes grouping all 21 site scenes
+    const unitSphereGeo = new THREE.SphereGeometry(1, 24, 18);
+    const rimPts = [];
+    for (let i = 0; i < 48; i += 1) {
+      const a0 = (i / 48) * Math.PI * 2;
+      const a1 = ((i + 1) / 48) * Math.PI * 2;
+      rimPts.push(new THREE.Vector3(Math.cos(a0), Math.sin(a0), 0));
+      rimPts.push(new THREE.Vector3(Math.cos(a1), Math.sin(a1), 0));
+    }
+    const unitRimGeo = new THREE.BufferGeometry().setFromPoints(rimPts);
+
+    CONSTELLATION_CLUSTERS.forEach((cluster, idx) => {
+      const pts = cluster.members
+        .map((m) => NODE_CONFIGS.find((c) => c.name === m)?.position)
+        .filter(Boolean)
+        .map((v) => [v.x, v.y, v.z]);
+      if (pts.length < 2) return;
+      const shape = fitPCAEllipsoid(pts, idx, 0.56);
+      const holder = new THREE.Group();
+      holder.position.set(shape.center[0], shape.center[1], shape.center[2]);
+      if (shape.basis) {
+        const b = shape.basis;
+        const m4 = new THREE.Matrix4().set(
+          b[0][0], b[1][0], b[2][0], 0,
+          b[0][1], b[1][1], b[2][1], 0,
+          b[0][2], b[1][2], b[2][2], 0,
+          0, 0, 0, 1
+        );
+        holder.quaternion.setFromRotationMatrix(m4);
+      }
+
+      const color = new THREE.Color(cluster.colorHex);
+      const shell = new THREE.Mesh(
+        unitSphereGeo,
+        new THREE.MeshPhysicalMaterial({
+          color: color.clone(),
+          emissive: color.clone(),
+          emissiveIntensity: 0.16,
+          roughness: 0.25,
+          transparent: true,
+          opacity: 0.08,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        })
+      );
+      shell.scale.set(shape.radii[0], shape.radii[1], shape.radii[2]);
+      shell.raycast = () => {};
+      holder.add(shell);
+
+      const rim = new THREE.LineSegments(
+        unitRimGeo,
+        new THREE.LineBasicMaterial({
+          color: color.clone(),
+          transparent: true,
+          opacity: 0.28,
+          depthWrite: false,
+        })
+      );
+      rim.scale.set(shape.radii[0] * 1.006, shape.radii[1] * 1.006, shape.radii[2] * 1.006);
+      rim.raycast = () => {};
+      holder.add(rim);
+
+      this.constellationGroup.add(holder);
+    });
+
+    // 2. All 21 interactive 3D scene constellation nodes
     for (const cfg of NODE_CONFIGS) {
       const group = new THREE.Group();
       group.position.copy(cfg.position);
+      const s = cfg.scale || 0.85;
 
       const shellGeo = this._createShellGeometry(cfg.shape);
       const shellMat = new THREE.MeshBasicMaterial({
         color: cfg.color,
         wireframe: true,
         transparent: true,
-        opacity: 0.52,
+        opacity: 0.44,
       });
       const shell = new THREE.Mesh(shellGeo, shellMat);
+      shell.scale.setScalar(0.56 * s);
       group.add(shell);
 
-      const coreGeo = new THREE.SphereGeometry(0.24, 20, 20);
+      const coreGeo = new THREE.SphereGeometry(0.145 * s, 16, 16);
       const coreMat = new THREE.MeshStandardMaterial({
         color: cfg.color,
         emissive: new THREE.Color(cfg.emissive),
-        emissiveIntensity: 1.35,
-        roughness: 0.25,
+        emissiveIntensity: 1.15,
+        roughness: 0.26,
         metalness: 0.2,
       });
       const core = new THREE.Mesh(coreGeo, coreMat);
       group.add(core);
 
-      const ringGeo = new THREE.RingGeometry(0.6, 0.64, 36);
+      const ringGeo = new THREE.RingGeometry(0.32 * s, 0.35 * s, 28);
       const ringMat = new THREE.MeshBasicMaterial({
         color: cfg.color,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.22,
+        opacity: 0.2,
         depthWrite: false,
       });
       const ring = new THREE.Mesh(ringGeo, ringMat);
       ring.rotation.x = Math.PI * 0.38;
       group.add(ring);
 
-      const label = createLabelSprite(cfg.name);
-      label.position.set(0, -0.84, 0);
+      const label = createLabelSprite(cfg.label || cfg.name, '#b8cfe0');
+      label.position.set(0, -0.44 * s - 0.08, 0);
+      label.scale.set(1.08, 0.27, 1);
       group.add(label);
 
       this.constellationGroup.add(group);

@@ -1,34 +1,15 @@
 /**
- * A11yMenu — Unified WCAG Accessibility, Reduced Motion, Spoken Audio Tour
- * & Semantic 3D Portal Jump List Popover (P5.2 + P6.3)
+ * A11yMenu — Unified WCAG Accessibility, Reduced Motion, 7-Stop Spoken Audio Tour
+ * & Collapsible Filterable 3D Portal Directory Popover (P5.2 + P6.3 + P10.6)
  */
 
 import '../styles/a11y.css';
 import { a11yService, createFocusTrap } from '../services/a11yService.js';
 import { speechNarrator } from '../services/speechNarrator.js';
 import { subscribeLocale, t } from '../services/i18n.js';
+import { SEMANTIC_PORTALS, getGroupedA11yDirectory } from '../data/a11yDirectory.js';
 
-export const SEMANTIC_PORTALS = Object.freeze([
-  { sceneName: 'Home', labelKey: 'crumb.home', fallback: 'Home', query: '', glyph: '△', accent: '#38bdf8' },
-  { sceneName: 'About', labelKey: 'crumb.about', fallback: 'About', query: '?scene=about', glyph: '□', accent: '#ec4899' },
-  { sceneName: 'Contact', labelKey: 'crumb.contact', fallback: 'Contact', query: '?scene=contact', glyph: '◇', accent: '#818cf8' },
-  { sceneName: 'Visitors', labelKey: 'crumb.visitors', fallback: 'Visitors', query: '?scene=visitors', glyph: '⬡', accent: '#22d3ee' },
-  { sceneName: 'VisitorsArch', labelKey: 'crumb.visitorsArch', fallback: '3D Architecture', query: '?scene=visitors&arch=1', glyph: '⬢', accent: '#34d399' },
-  { sceneName: 'Games', labelKey: 'crumb.games', fallback: 'Games Hub', query: '/games', glyph: '◆', accent: '#34d399' },
-  { sceneName: 'PuzzleHub', labelKey: 'crumb.puzzleHub', fallback: 'Puzzle Hub', query: '/games/puzzles', glyph: '❖', accent: '#22d3ee' },
-  { sceneName: 'Structures', labelKey: 'crumb.structures', fallback: 'Structures', query: '/structures', glyph: '⬡', accent: '#38bdf8' },
-  { sceneName: 'DataAIHub', labelKey: 'crumb.dataAI', fallback: 'Data & AI', query: '/data-ai', glyph: '✦', accent: '#e879f9' },
-  { sceneName: 'Hypergraphs', labelKey: 'crumb.hypergraphs', fallback: 'Hypergraphs', query: '?scene=hypergraphs', glyph: '◉', accent: '#ff2a5f' },
-  { sceneName: 'SoundProof', labelKey: 'crumb.soundProof', fallback: 'Sound Proof', query: '?scene=soundproof', glyph: '♪', accent: '#00b4ff' },
-  { sceneName: 'HypergraphOps', labelKey: 'crumb.ops', fallback: 'Operations', query: '?scene=ops', glyph: '⊕', accent: '#34d399' },
-  { sceneName: 'RelationCube', labelKey: 'crumb.relationCube', fallback: 'Relation Cube', query: '?scene=cube', glyph: '⊞', accent: '#00b4ff' },
-  { sceneName: 'PropertyGallery', labelKey: 'crumb.propertyGallery', fallback: 'Property Grid', query: '?scene=gallery', glyph: '▦', accent: '#38bdf8' },
-  { sceneName: 'Conjectures', labelKey: 'crumb.conjectures', fallback: 'Conjectures', query: '?scene=conjectures', glyph: '⌖', accent: '#fbbf24' },
-  { sceneName: 'VisualProofs', labelKey: 'crumb.visualProofs', fallback: 'Visual Proofs', query: '?scene=proofs', glyph: '⊤', accent: '#c084fc' },
-  { sceneName: 'Favorites', labelKey: 'crumb.favorites', fallback: 'Favorites', query: '?scene=favorites', glyph: '★', accent: '#fbbf24' },
-  { sceneName: 'History', labelKey: 'crumb.history', fallback: 'History', query: '?scene=history', glyph: '⇄', accent: '#a78bfa' },
-  { sceneName: 'SiteAtlas', labelKey: 'crumb.siteAtlas', fallback: 'Site Atlas', query: '?scene=atlas', glyph: '?', accent: '#38bdf8' },
-]);
+export { SEMANTIC_PORTALS };
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -45,6 +26,7 @@ export class A11yMenu {
     this.onStartAudioTour = typeof onStartAudioTour === 'function' ? onStartAudioTour : null;
     this.isOpen = false;
     this.activeSceneName = 'Home';
+    this.filterText = '';
 
     this.toggleBtn = document.getElementById('a11y-toggle');
     this._buildDOM();
@@ -101,8 +83,79 @@ export class A11yMenu {
       this.render();
       this._focusTrap.activate(this.toggleBtn);
     } else {
+      this.filterText = '';
       this._focusTrap.deactivate({ restoreFocus: true });
     }
+  }
+
+  _renderPortalGroupsHtml() {
+    const groups = getGroupedA11yDirectory();
+    const q = this.filterText.trim().toLowerCase();
+
+    return groups
+      .map((grp) => {
+        const filtered = grp.items.filter((p) => {
+          const label = String((p.labelKey ? t(p.labelKey, null, p.fallback) : p.fallback) || p.sceneName || '');
+          if (!q) return true;
+          return (
+            label.toLowerCase().includes(q) ||
+            String(p.sceneName || '').toLowerCase().includes(q) ||
+            String(p.query || '').toLowerCase().includes(q)
+          );
+        });
+        if (filtered.length === 0) return '';
+
+        const isOpen = Boolean(q) || grp.defaultOpen;
+        const buttonsHtml = filtered
+          .map((p) => {
+            const isCur = p.sceneName === this.activeSceneName && !p.groupId && !p.structureId;
+            const label = p.labelKey ? t(p.labelKey, null, p.fallback) : p.fallback;
+            return `
+              <button
+                type="button"
+                class="a11y-portal-link"
+                style="--portal-accent:${escapeHtml(p.accent)};"
+                data-portal-query="${escapeHtml(p.query)}"
+                ${isCur ? 'aria-current="page"' : ''}
+              >
+                <span class="a11y-portal-glyph" aria-hidden="true">${escapeHtml(p.glyph)}</span>
+                <span>${escapeHtml(label)}</span>
+              </button>
+            `;
+          })
+          .join('');
+
+        return `
+          <details class="a11y-portal-group" ${isOpen ? 'open' : ''}>
+            <summary class="a11y-portal-group__summary">
+              <span>${escapeHtml(grp.label)}</span>
+              <span class="a11y-portal-group__count">${filtered.length}</span>
+            </summary>
+            <div class="a11y-portal-grid">${buttonsHtml}</div>
+          </details>
+        `;
+      })
+      .join('');
+  }
+
+  _updatePortalDirectoryInPlace() {
+    const container = this.popoverEl.querySelector('[data-a11y-directory]');
+    if (!container) return;
+    const html = this._renderPortalGroupsHtml();
+    container.innerHTML =
+      html || `<p class="a11y-section__hint">No matching portals for "${escapeHtml(this.filterText)}".</p>`;
+    this._bindPortalButtons(container);
+  }
+
+  _bindPortalButtons(rootEl) {
+    rootEl.querySelectorAll('[data-portal-query]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const q = btn.dataset.portalQuery || '';
+        this.setOpen(false);
+        this.onNavigateQuery?.(q);
+      });
+    });
   }
 
   render() {
@@ -121,22 +174,7 @@ export class A11yMenu {
       t('a11y.title', null, 'Accessibility & Spoken Guide')
     );
 
-    const portalsHtml = SEMANTIC_PORTALS.map((p) => {
-      const isCur = p.sceneName === this.activeSceneName;
-      const label = t(p.labelKey, null, p.fallback);
-      return `
-        <button
-          type="button"
-          class="a11y-portal-link"
-          style="--portal-accent:${escapeHtml(p.accent)};"
-          data-portal-query="${escapeHtml(p.query)}"
-          ${isCur ? 'aria-current="page"' : ''}
-        >
-          <span class="a11y-portal-glyph" aria-hidden="true">${escapeHtml(p.glyph)}</span>
-          <span>${escapeHtml(label)}</span>
-        </button>
-      `;
-    }).join('');
+    const groupsHtml = this._renderPortalGroupsHtml();
 
     this.popoverEl.innerHTML = `
       <div class="a11y-popover__head">
@@ -175,14 +213,14 @@ export class A11yMenu {
       </section>
 
       <section class="a11y-section">
-        <span class="a11y-section__label">${escapeHtml(t('a11y.speechLabel', null, 'Spoken Accessibility & Audio Tour'))}</span>
+        <span class="a11y-section__label">${escapeHtml(t('a11y.speechLabel', null, 'Spoken Accessibility & 7-Stop Audio Tour'))}</span>
         <div class="a11y-seg a11y-seg--2" role="group" aria-label="${escapeHtml(t('a11y.speechLabel', null, 'Spoken Accessibility & Audio Tour'))}">
           <button type="button" class="a11y-btn ${speech.enabled ? 'is-active' : ''}" data-speech="on" aria-pressed="${speech.enabled}">${escapeHtml(t('a11y.speechOn', null, 'Voice On'))}</button>
           <button type="button" class="a11y-btn ${!speech.enabled ? 'is-active' : ''}" data-speech="off" aria-pressed="${!speech.enabled}">${escapeHtml(t('a11y.speechOff', null, 'Voice Off'))}</button>
         </div>
         <button type="button" class="a11y-btn a11y-btn--cta" data-start-audio-tour>
           <span aria-hidden="true">▶</span>
-          <span>${escapeHtml(t('a11y.startAudioTour', null, 'Start 2-Min Spoken Tour'))}</span>
+          <span>${escapeHtml(t('a11y.startAudioTour', null, 'Start 7-Stop Spoken Tour'))}</span>
         </button>
         <p class="a11y-section__hint">${escapeHtml(
           speech.supported
@@ -191,9 +229,17 @@ export class A11yMenu {
         )}</p>
       </section>
 
-      <nav class="a11y-section" aria-label="${escapeHtml(t('a11y.portalsLabel', null, '3D Scene Portals (Keyboard Mirror)'))}">
-        <span class="a11y-section__label">${escapeHtml(t('a11y.portalsLabel', null, '3D Scene Portals (Keyboard Mirror)'))}</span>
-        <div class="a11y-portal-grid">${portalsHtml}</div>
+      <nav class="a11y-section" aria-label="${escapeHtml(t('a11y.portalsLabel', null, 'Full-Site 3D Portal Directory'))}">
+        <span class="a11y-section__label">${escapeHtml(t('a11y.portalsLabel', null, 'Full-Site 3D Portal Directory'))}</span>
+        <input
+          type="search"
+          class="a11y-portal-filter"
+          data-a11y-filter
+          value="${escapeHtml(this.filterText)}"
+          placeholder="Filter scenes, 14 Data & AI groups, 25 Structures…"
+          aria-label="Filter accessible 3D scene portals"
+        />
+        <div class="a11y-directory-groups" data-a11y-directory>${groupsHtml}</div>
       </nav>
     `;
 
@@ -233,14 +279,13 @@ export class A11yMenu {
       this.onStartAudioTour?.();
     });
 
-    this.popoverEl.querySelectorAll('[data-portal-query]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const q = btn.dataset.portalQuery || '';
-        this.setOpen(false);
-        this.onNavigateQuery?.(q);
-      });
+    const filterInput = this.popoverEl.querySelector('[data-a11y-filter]');
+    filterInput?.addEventListener('input', (e) => {
+      this.filterText = e.target.value || '';
+      this._updatePortalDirectoryInPlace();
     });
+
+    this._bindPortalButtons(this.popoverEl);
   }
 
   dispose() {

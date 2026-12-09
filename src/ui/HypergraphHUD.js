@@ -267,6 +267,7 @@ export class HypergraphHUD {
           <span class="hypergraph-collapsed-summary" data-collapsed-summary ${this.collapsed ? '' : 'hidden'}></span>
           <div class="hypergraph-topbar-actions">
             <button type="button" class="hypergraph-mini-btn hypergraph-collapsed-play" data-action="collapsed-play" title="Play / Stop Sound" ${this.collapsed ? '' : 'hidden'}>▶</button>
+            <button type="button" class="hypergraph-mini-btn hypergraph-topbar-nav" data-action="quiz-me" title="Launch contextual 3-question 3D Hypergraph Tutor Quiz">🎓 Quiz</button>
             <button type="button" class="hypergraph-mini-btn hypergraph-topbar-nav" data-action="go-cube" title="${t('crumb.relationCube', null, 'Relation Cube')}">${t('crumb.relationCube', null, 'Cube')}</button>
             <button type="button" class="hypergraph-mini-btn hypergraph-topbar-nav" data-action="go-ops" title="${t('crumb.ops', null, 'Operations')}">${t('crumb.ops', null, 'Ops')}</button>
             <button type="button" class="hypergraph-mini-btn hypergraph-topbar-nav" data-action="go-favs" data-fav-btn title="${t('crumb.favorites', null, 'Favorites')}">★ 0</button>
@@ -297,6 +298,11 @@ export class HypergraphHUD {
     this.collapsedPlayBtnEl?.addEventListener('click', (e) => {
       e.stopPropagation();
       this.callbacks.onTogglePlay?.();
+    });
+
+    this.root.querySelector('[data-action="quiz-me"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      window.dispatchEvent(new CustomEvent('portfolio:open-tutor-quiz', { detail: { domain: 'hypergraphs' } }));
     });
 
     this.root.querySelector('[data-action="go-cube"]')?.addEventListener('click', (e) => {

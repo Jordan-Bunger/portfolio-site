@@ -198,6 +198,14 @@ const SCENE_METADATA = {
     description: 'Step code, tune parameters, toggle Trace/Arch view or launch Sound Proof Loom',
     accent: '#22d3ee',
   },
+  AchievementsHall: {
+    eyebrow: '09 // HALL OF ACHIEVEMENTS',
+    title: 'ACHIEVEMENTS',
+    subtitle: 'Circular 3D Trophy Rotunda · Click to inspect · Double-click to teleport to unlock scene',
+    subtitleMono: false,
+    description: 'Explore locked wireframe beacons & luminous unlocked trophies across 6 galleries',
+    accent: '#fbbf24',
+  },
 };
 
 export class SceneManager {
@@ -361,6 +369,9 @@ export class SceneManager {
         this._syncResonatorButtonState();
         this._setMoreMenuOpen(false);
       },
+      onEnterHall: () => {
+        this.navigateByCanonicalQuery('/achievements');
+      },
     });
     this.a11yMenu = new A11yMenu({
       onOpen: () => {
@@ -376,7 +387,7 @@ export class SceneManager {
       onNavigateQuery: (query) => this.navigateByCanonicalQuery(query),
       onStartAudioTour: () => {
         speechNarrator.setEnabled(true, { fromGesture: true });
-        tourAgent.startTour('hiring-manager', { spoken: true });
+        tourAgent.startTour('spoken-full', { spoken: true });
       },
     });
     this.breadcrumbHUD = new BreadcrumbHUD({
@@ -440,6 +451,57 @@ export class SceneManager {
       once: true,
       passive: true,
     });
+    window.addEventListener('portfolio:open-tutor-quiz', (e) => {
+      const domain = e?.detail?.domain || 'auto';
+      this.openTutorQuiz(domain);
+    });
+  }
+
+  openTutorQuiz(domain = 'auto') {
+    this.commandHUD?.openWithTutorQuiz?.(domain);
+  }
+
+  getActiveAgentContext() {
+    const scene = this.activeScene;
+    const sceneName = scene?.sceneName || 'Home';
+    const snap = scene?.getHistorySnapshot?.() || null;
+    const ctx = {
+      sceneName,
+      aesthetic: this.aestheticEngine?.currentId || 'midnight',
+      locale: i18n.getLocale?.() || 'en',
+    };
+    if (sceneName === 'DataAITopic' || sceneName === 'DataAIGroup') {
+      ctx.dataAI = {
+        groupId: snap?.groupId || null,
+        topicId: snap?.topicId || null,
+        tier: snap?.tier || null,
+        viewMode: snap?.viewMode || 'trace',
+        stepIndex: snap?.stepIndex ?? 0,
+      };
+    } else if (sceneName === 'Structures') {
+      ctx.structure = {
+        viewMode: snap?.viewMode || 'hub',
+        structureId: snap?.structureId || null,
+        presetId: snap?.presetId || null,
+      };
+    } else if (sceneName === 'Hypergraphs') {
+      const hg = scene?.currentHypergraph;
+      ctx.hypergraph = {
+        id: hg?.id || snap?.hypergraphId || null,
+        name: hg?.name || null,
+        witness: snap?.activeWitnessKey || null,
+      };
+    } else if (sceneName === 'About') {
+      ctx.about = { stopId: snap?.stopId || null };
+    } else if (sceneName === 'Visitors') {
+      ctx.visitors = { archOpen: Boolean(snap?.archOpen) };
+    } else if (sceneName === 'AchievementsHall') {
+      ctx.achievements = {
+        category: snap?.category || 'all',
+        achievementId: snap?.achievementId || null,
+      };
+    }
+    return ctx;
   }
 
   registerScene(sceneInstance) {
@@ -505,6 +567,7 @@ export class SceneManager {
       currentHypergraph,
       historyEntries,
       crowdTransitions: this._crowdTransitions,
+      crowdSubRoutes: visitorStream.getTopSubRoutes(12),
       limit: 3,
     });
     this.spatialPrompts.setDestinations(ranked);
@@ -647,6 +710,7 @@ export class SceneManager {
     this.historyScene = historyScene;
     if (historyScene) {
       historyScene.onJumpToHistory = (idx) => this.jumpToHistory(idx);
+      historyScene.onJumpToHistoryNode = (nodeId) => this.jumpToHistoryNode(nodeId);
     }
   }
 
@@ -886,6 +950,17 @@ export class SceneManager {
     return true;
   }
 
+  jumpToHistoryNode(nodeId) {
+    const node = navigationHistory.jumpToNode(nodeId);
+    if (!node || !node.sceneInstance) return false;
+    achievements.recordHistoryNavigation();
+    this._navigateTo(node.sceneInstance, undefined, undefined, {
+      recordHistory: false,
+      restoreSnapshot: node.stateSnapshot,
+    });
+    return true;
+  }
+
   openHistoryScene() {
     if (!this.historyScene) return;
     if (this.activeScene === this.historyScene) {
@@ -1066,9 +1141,20 @@ export class SceneManager {
       this.spatialPrompts.layerEl.hidden = hideChrome;
     }
 
-    // Emit local user navigation into the clickstream (unlisted gameplay scenes emit dedicated Demo telemetry)
+    // Emit local user navigation into the clickstream with canonical zero-PII sub_route
     if (!isUnlisted) {
-      visitorStream.recordLocalEvent(fromSceneName, toSceneName);
+      const snap = sceneInstance?.getHistorySnapshot?.() || null;
+      let subRoute = null;
+      if (toSceneName === 'DataAITopic' && snap?.groupId && snap?.topicId) {
+        subRoute = `/data-ai/${snap.groupId}/${snap.topicId}`;
+      } else if (toSceneName === 'DataAIGroup' && snap?.groupId) {
+        subRoute = `/data-ai/${snap.groupId}`;
+      } else if (toSceneName === 'Structures' && snap?.structureId) {
+        subRoute = `/structures?type=${snap.structureId}`;
+      } else if (toSceneName === 'About' && snap?.stopId) {
+        subRoute = `?scene=about&stop=${snap.stopId}`;
+      }
+      visitorStream.recordLocalEvent(fromSceneName, toSceneName, 'scene_enter', { subRoute });
     }
 
     // Update Home & Atlas icon states & record scene visit for Achievements

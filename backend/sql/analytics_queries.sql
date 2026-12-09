@@ -298,3 +298,42 @@ SELECT
   latest_event_utc
 FROM partition_stats
 ORDER BY kafka_partition ASC;
+
+
+-- ============================================================================
+-- Query 5: Full-Site Hyperedge Cluster & Sub-Route Roll-Up (P10.3)
+-- ============================================================================
+-- Groups all top-level scenes into the 4 portfolio hyperedge clusters
+-- (Profile, Projects, Workbench, Platform) and rolls up granular `sub_route`
+-- activity (e.g. Data & AI groups/topics and Structures hubs).
+-- ============================================================================
+WITH clustered_events AS (
+  SELECT
+    session_id,
+    to_scene,
+    COALESCE(sub_route, to_scene) AS effective_route,
+    CASE
+      WHEN to_scene IN ('Home', 'About', 'Contact') THEN 'Profile'
+      WHEN to_scene IN ('Structures', 'DataAIHub', 'DataAIGroup', 'DataAITopic', 'Games', 'PuzzleHub', 'Visitors') THEN 'Projects'
+      WHEN to_scene IN ('Hypergraphs', 'SoundProof', 'HypergraphOps', 'RelationCube', 'PropertyGallery', 'Conjectures', 'VisualProofs', 'Favorites') THEN 'Workbench'
+      ELSE 'Platform'
+    END AS scene_cluster
+  FROM `hyperspace-393119.portfolio_analytics.clickstream_events`
+  WHERE DATE(timestamp) >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY)
+    AND event_type = 'scene_enter'
+    AND is_synthetic = FALSE
+)
+SELECT
+  scene_cluster,
+  to_scene,
+  effective_route,
+  COUNT(*) AS total_visits,
+  COUNT(DISTINCT session_id) AS unique_sessions,
+  ROUND(
+    100.0 * SAFE_DIVIDE(COUNT(*), SUM(COUNT(*)) OVER (PARTITION BY scene_cluster)),
+    2
+  ) AS cluster_share_pct
+FROM clustered_events
+GROUP BY scene_cluster, to_scene, effective_route
+ORDER BY total_visits DESC
+LIMIT 50;

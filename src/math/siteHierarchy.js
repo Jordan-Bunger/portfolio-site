@@ -136,6 +136,12 @@ export const HIERARCHY_NODES = Object.freeze({
     fallbackLabel: 'Site Atlas',
     query: '?scene=atlas',
   },
+  achievementsHall: {
+    id: 'achievementsHall',
+    labelKey: 'crumb.achievementsHall',
+    fallbackLabel: 'Hall of Achievements',
+    query: '/achievements',
+  },
 });
 
 export const SCENE_HIERARCHY_CHAINS = Object.freeze({
@@ -159,6 +165,7 @@ export const SCENE_HIERARCHY_CHAINS = Object.freeze({
   VisualProofs: ['home', 'projects', 'structures', 'hypergraphs', 'visualProofs'],
   History: ['home', 'history'],
   SiteAtlas: ['home', 'siteAtlas'],
+  AchievementsHall: ['home', 'achievementsHall'],
 });
 
 export const HYPEREDGE_STYLE_META = Object.freeze({

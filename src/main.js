@@ -26,6 +26,7 @@ import { PuzzleHubScene } from './scenes/PuzzleHubScene.js';
 import { DataAIHubScene } from './scenes/DataAIHubScene.js';
 import { DataAIGroupScene } from './scenes/DataAIGroupScene.js';
 import { DataAITopicScene } from './scenes/DataAITopicScene.js';
+import { AchievementsHallScene } from './scenes/AchievementsHallScene.js';
 import { visitorStream } from './services/visitorStream.js';
 import { navigationHistory } from './services/navigationHistory.js';
 import {
@@ -83,6 +84,7 @@ const puzzleHubScene = new PuzzleHubScene(width, height);
 const dataAIHubScene = new DataAIHubScene(width, height);
 const dataAIGroupScene = new DataAIGroupScene(width, height);
 const dataAITopicScene = new DataAITopicScene(width, height);
+const achievementsHallScene = new AchievementsHallScene(width, height);
 
 const homeScene = new HomeCube(
   width,
@@ -116,6 +118,7 @@ puzzleHubScene.sceneName = 'PuzzleHub';
 dataAIHubScene.sceneName = 'DataAIHub';
 dataAIGroupScene.sceneName = 'DataAIGroup';
 dataAITopicScene.sceneName = 'DataAITopic';
+achievementsHallScene.sceneName = 'AchievementsHall';
 homeScene.sceneName = 'Home';
 
 // Parent references
@@ -138,6 +141,7 @@ puzzleHubScene.parentScene = gamesScene;
 dataAIHubScene.parentScene = homeScene;
 dataAIGroupScene.parentScene = dataAIHubScene;
 dataAITopicScene.parentScene = dataAIGroupScene;
+achievementsHallScene.parentScene = homeScene;
 
 // Bidirectional links across the Hypergraph Suite, Games Hub & Researcher Workbench
 const navigate = (targetScene) => sceneManager.navigateTo(targetScene);
@@ -200,6 +204,10 @@ dataAITopicScene.soundProofScene = soundProofScene;
 dataAITopicScene.onNavigate = navigate;
 dataAITopicScene.onNavigateQuery = (q) => sceneManager.navigateByCanonicalQuery(q);
 bindSnapshotSync(dataAITopicScene);
+
+achievementsHallScene.onNavigate = navigate;
+achievementsHallScene.onNavigateQuery = (q) => sceneManager.navigateByCanonicalQuery(q);
+bindSnapshotSync(achievementsHallScene);
 
 relationCubeScene.hypergraphScene = hypergraphScene;
 relationCubeScene.propertyGalleryScene = propertyGalleryScene;
@@ -279,6 +287,7 @@ const allScenes = [
   dataAIHubScene,
   dataAIGroupScene,
   dataAITopicScene,
+  achievementsHallScene,
 ];
 allScenes.forEach((s) => sceneManager.registerScene(s));
 

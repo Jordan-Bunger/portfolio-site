@@ -45,12 +45,12 @@ export const RECRUITER_STARTER_PROMPTS = [
 ];
 
 const EXAMPLE_PROMPTS = [
-  { label: '3D Site Atlas (Past · Present · Future)', prompt: 'open 3d site atlas' },
+  { label: 'Explain what I’m looking at', prompt: 'explain what I am looking at' },
+  { label: '🎓 Start 3D Tutor Quiz', prompt: 'quiz me' },
+  { label: '3D Hall of Achievements (/achievements)', prompt: 'open hall of achievements' },
+  { label: 'Switch Aesthetic: Risograph / Blueprint', prompt: 'switch aesthetic to blueprint' },
   { label: 'Steer 3D DJ Deck: Neon Synthwave 118 BPM', prompt: 'make the music neon synthwave 118 bpm' },
   { label: 'NOT Helly AND |Aut(H)| >= 6', prompt: 'NOT Helly AND |Aut(H)| >= 6' },
-  { label: 'Play 5:4 Lissajous + Poisson', prompt: 'play 5:4 lissajous with poisson random mode' },
-  { label: 'Hunt Helly + Non-Balanced', prompt: 'hunt for a helly unbalanced counterexample' },
-  { label: 'Berge–Gilmore 3D Proof', prompt: 'berge gilmore duality proof' },
 ];
 
 function escapeHtml(str) {
@@ -511,33 +511,85 @@ export class CommandNavigatorHUD {
     this.statusEl.textContent = this._statusMsg.text;
   }
 
+  openWithTutorQuiz(domain = 'auto') {
+    this._quizFeedback = null;
+    navigatorTools.startQuiz({ domain });
+    this._lastResponse = {
+      ok: true,
+      provider: 'local',
+      answer: '',
+      message: 'Interactive 3D Tutor Quiz active — pick an answer below to illuminate live 3D cues.',
+      toolTraces: [{ tool: 'start_tutor_quiz', ok: true, args: { domain } }],
+      keepOpen: true,
+    };
+    this.open();
+    this._renderAnswer();
+  }
+
   _renderAnswer() {
     const resp = this._lastResponse;
-    if (!resp) {
+    const quiz = navigatorTools.getActiveQuiz?.() || null;
+    if (!resp && !quiz) {
       this.answerEl.hidden = true;
       this.answerEl.innerHTML = '';
       return;
     }
 
-    const tracesHtml = renderToolTransparencyPillsHtml(resp.toolTraces || []);
-    const providerLabel = resp.fallback
+    const tracesHtml = renderToolTransparencyPillsHtml(resp?.toolTraces || []);
+    const providerLabel = resp?.fallback
       ? '⚡ Offline Fallback · Local Symbolic'
-      : resp.provider === 'live'
+      : resp?.provider === 'live'
       ? `☁ Cloud Run · ${resp.model || 'gemini-flash-latest'}`
-      : resp.provider === 'gemini'
+      : resp?.provider === 'gemini'
       ? `✦ Gemini BYOK · ${resp.model || 'gemini-flash-latest'}`
       : '⚡ Local Symbolic';
-    const latencyStr = Number.isFinite(resp.latencyMs) ? `${Math.round(resp.latencyMs)}ms` : '';
+    const latencyStr = Number.isFinite(resp?.latencyMs) ? `${Math.round(resp.latencyMs)}ms` : '';
     const historyCount = navigatorTools.getChatHistory().length;
-    const answerText = resp.answer || resp.message || '';
+    const answerText = resp?.answer || resp?.message || '';
+
+    let quizHtml = '';
+    if (quiz) {
+      if (quiz.finished) {
+        quizHtml = `
+          <div class="cmd-nav-quiz" style="margin-top:10px;padding:12px;border-radius:12px;border:1px solid rgba(52,211,153,0.45);background:rgba(16,185,129,0.1);">
+            <div style="font-weight:700;font-size:0.86rem;margin-bottom:4px;">🎓 ${escapeHtml(quiz.title)} — Complete!</div>
+            <div style="font-size:0.8rem;opacity:0.92;margin-bottom:8px;">Score: <strong>${quiz.score} / ${quiz.questions.length}</strong> · <em>Socratic Scholar</em> achievement unlocked!</div>
+            ${this._quizFeedback ? `<div style="font-size:0.76rem;opacity:0.9;margin-bottom:8px;">${escapeHtml(this._quizFeedback)}</div>` : ''}
+            <button type="button" class="cmd-nav-answer__reset" data-quiz-close>Close Quiz</button>
+          </div>
+        `;
+      } else {
+        const q = quiz.questions[quiz.currentIndex];
+        quizHtml = `
+          <div class="cmd-nav-quiz" style="margin-top:10px;padding:12px;border-radius:12px;border:1px solid rgba(56,189,248,0.4);background:rgba(15,23,42,0.52);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+              <strong style="font-size:0.8rem;color:#38bdf8;">🎓 ${escapeHtml(quiz.title)} (${quiz.currentIndex + 1}/${quiz.questions.length})</strong>
+              <button type="button" class="cmd-nav-answer__reset" data-quiz-close>Exit Quiz</button>
+            </div>
+            ${this._quizFeedback ? `<div style="font-size:0.75rem;padding:6px 8px;margin-bottom:8px;border-radius:8px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.28);">${escapeHtml(this._quizFeedback)}</div>` : ''}
+            <div style="font-size:0.83rem;font-weight:600;margin-bottom:8px;line-height:1.4;">${escapeHtml(q.prompt)}</div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              ${q.choices
+                .map(
+                  (c, idx) => `
+                <button type="button" class="cmd-nav-answer__reset" data-quiz-choice="${escapeHtml(c.id)}" style="text-align:left;padding:7px 10px;width:100%;">
+                  <strong>${String.fromCharCode(65 + idx)}.</strong> ${escapeHtml(c.label)}
+                </button>`
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
 
     this.answerEl.hidden = false;
     this.answerEl.innerHTML = `
       <div class="cmd-nav-answer__header">
         <div class="cmd-nav-answer__meta">
-          <span class="cmd-nav-answer__badge ${resp.fallback ? 'is-fallback' : ''}">${escapeHtml(providerLabel)}</span>
+          <span class="cmd-nav-answer__badge ${resp?.fallback ? 'is-fallback' : ''}">${escapeHtml(providerLabel)}</span>
           ${latencyStr ? `<span class="cmd-nav-answer__latency">${escapeHtml(latencyStr)}</span>` : ''}
-          ${resp.fallbackReason ? `<span class="cmd-nav-answer__note">${escapeHtml(resp.fallbackReason)}</span>` : ''}
+          ${resp?.fallbackReason ? `<span class="cmd-nav-answer__note">${escapeHtml(resp.fallbackReason)}</span>` : ''}
         </div>
         <div class="cmd-nav-answer__actions">
           ${historyCount > 0 ? `<button type="button" class="cmd-nav-answer__reset" data-action="reset-chat" title="Clear multi-turn conversation memory">${escapeHtml(t('cmd.newChat', null, 'New chat'))}</button>` : ''}
@@ -545,17 +597,41 @@ export class CommandNavigatorHUD {
         </div>
       </div>
       ${answerText ? `<div class="cmd-nav-answer__body">${formatInlineMarkdown(answerText)}</div>` : ''}
+      ${quizHtml}
       ${tracesHtml}
     `;
 
+    this.answerEl.querySelectorAll('[data-quiz-choice]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const choiceId = btn.dataset.quizChoice;
+        const outcome = navigatorTools.answerQuiz(choiceId);
+        if (outcome) {
+          this._quizFeedback = `${outcome.correct ? '✓ Correct!' : '✕ Not quite.'} ${outcome.explanation}`;
+          this._renderAnswer();
+        }
+      });
+    });
+
+    this.answerEl.querySelector('[data-quiz-close]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._quizFeedback = null;
+      navigatorTools.clearQuiz();
+      this._renderAnswer();
+    });
+
     this.answerEl.querySelector('[data-action="reset-chat"]')?.addEventListener('click', () => {
       navigatorTools.clearChatHistory();
+      navigatorTools.clearQuiz();
+      this._quizFeedback = null;
       this._lastResponse = null;
       this._setStatus(true, 'Cleared conversation history.');
       this._renderAnswer();
     });
 
     this.answerEl.querySelector('[data-action="dismiss-answer"]')?.addEventListener('click', () => {
+      navigatorTools.clearQuiz();
+      this._quizFeedback = null;
       this._lastResponse = null;
       this._renderAnswer();
     });

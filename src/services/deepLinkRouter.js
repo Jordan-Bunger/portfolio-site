@@ -59,6 +59,9 @@ const SCENE_SLUG_TO_NAME = {
   dataai: 'DataAIHub',
   'data-ai-group': 'DataAIGroup',
   'data-ai-topic': 'DataAITopic',
+  achievements: 'AchievementsHall',
+  'achievements-hall': 'AchievementsHall',
+  trophies: 'AchievementsHall',
 };
 
 const SCENE_NAME_TO_SLUG = {
@@ -82,6 +85,7 @@ const SCENE_NAME_TO_SLUG = {
   DataAIHub: 'data-ai',
   DataAIGroup: 'data-ai-group',
   DataAITopic: 'data-ai-topic',
+  AchievementsHall: 'achievements',
 };
 
 const CLEAN_PATH_TO_SCENE = {
@@ -89,6 +93,7 @@ const CLEAN_PATH_TO_SCENE = {
   '/games': 'Games',
   '/games/puzzles': 'PuzzleHub',
   '/data-ai': 'DataAIHub',
+  '/achievements': 'AchievementsHall',
 };
 
 const SCENE_TO_CLEAN_PATH = {
@@ -96,6 +101,7 @@ const SCENE_TO_CLEAN_PATH = {
   Games: '/games',
   PuzzleHub: '/games/puzzles',
   DataAIHub: '/data-ai',
+  AchievementsHall: '/achievements',
 };
 
 /**
@@ -307,6 +313,17 @@ export function buildCanonicalQueryString(sceneName, snap = null) {
     return `?${p.toString()}`;
   }
 
+  if (sceneName === 'AchievementsHall') {
+    if (snap?.category && snap.category !== 'all') {
+      p.set('category', snap.category);
+    }
+    if (snap?.achievementId) {
+      p.set('id', snap.achievementId);
+    }
+    const qs = p.toString();
+    return qs ? `?${qs}` : '';
+  }
+
   const slug = SCENE_NAME_TO_SLUG[sceneName];
   if (slug && slug !== 'home') {
     p.set('scene', slug);
@@ -465,6 +482,7 @@ export function parseCanonicalQueryString(inputStr, pathnameOverride = '') {
     project: p.get('project') || null,
     arch: p.get('arch') === '1' || p.get('arch') === 'true',
     stop: p.get('stop') || null,
+    category: p.get('category') || null,
     wave: p.get('wave') || null,
     group: pathGroupId || p.get('group') || null,
     topic: pathTopicId || p.get('topic') || null,
@@ -631,6 +649,13 @@ export function resolveInitialDeepLink(searchOrPath, registry, pathnameOverride 
     if (parsed.stop && typeof targetScene.restoreHistorySnapshot === 'function') {
       targetScene.restoreHistorySnapshot({
         stopId: parsed.stop,
+      });
+    }
+  } else if (parsed.sceneName === 'AchievementsHall') {
+    if (typeof targetScene.restoreHistorySnapshot === 'function') {
+      targetScene.restoreHistorySnapshot({
+        category: parsed.category || 'all',
+        achievementId: parsed.id || null,
       });
     }
   } else if (parsed.sceneName === 'DataAIHub') {

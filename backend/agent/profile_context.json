@@ -9,7 +9,9 @@
       "Bellingham, WA",
       "Bozeman, MT",
       "Berlin, DE (English Dept. internship)",
-      "Pittsburgh, PA"
+      "Pittsburgh, PA",
+      "Seattle, WA (Priority Relocation Hub)",
+      "San Francisco Bay Area, CA (Priority Relocation Hub)"
     ]
   },
   "contact": {
@@ -37,7 +39,7 @@
       "Confluent Cloud (Kafka)",
       "FastAPI",
       "confluent-kafka",
-      "Pydantic v2 zero-PII schema validation",
+      "Pydantic v2 zero-PII schema validation (full-site scenes + sub_route)",
       "slowapi per-IP rate limiting"
     ],
     "cloud_and_storage": [
@@ -49,17 +51,18 @@
       "Distributed ETL & SQL"
     ],
     "ai_and_agentic": [
-      "Gemini function calling (gemini-2.5-flash)",
+      "Gemini function calling (gemini-flash-latest) with active 3D context awareness",
       "AST-validated read-only BigQuery Text-to-SQL (sqlglot)",
-      "Deterministic symbolic NL command compiler (LocalSymbolicAgent)",
-      "Zhou-Huang-Scholkopf Hypergraph Personalized PageRank"
+      "Deterministic symbolic NL command compiler (LocalSymbolicAgent) & 3D Tutor/Quiz",
+      "Zhou-Huang-Scholkopf Hypergraph Personalized PageRank with live crowd sub-route weights",
+      "Opt-in in-browser DuckDB-WASM & Pyodide live execution sandboxes"
     ],
     "languages_and_tooling": [
       "Python",
       "SQL",
       "JavaScript / React",
       "Three.js & GSAP",
-      "Web Audio API",
+      "Web Audio API (3D Synth / DJ Deck & Canonical Soundproofs)",
       "Docker",
       "GitHub Actions CI/CD",
       "Firebase Hosting"
@@ -72,48 +75,66 @@
     },
     {
       "area": "3D & Shaders",
-      "summary": "Three.js interactive environments, WebGPU/WGSL shader experiments, and YAML-driven procedural 3D pipelines in Blender."
+      "summary": "Three.js interactive environments, 8 bespoke render aesthetics, 3D Holographic Live Agent avatar, WebGPU/WGSL shader experiments, and YAML-driven procedural 3D pipelines in Blender."
     },
     {
       "area": "Math & Visualization",
-      "summary": "Custom React + SVG and Three.js 3D visualization tooling for combinatorial topology and T0 hypergraphs (exact extremal invariants, Conjectures Lab, Visual Proofs Atlas, Acoustic Loom)."
+      "summary": "25-hub Unified 3D Data Structures & Mathematical Audiovisualization Suite (/structures) plus full T0 Hypergraph Researcher Workbench and 84-lab 3D Data & AI Encyclopedia (/data-ai)."
     }
   ],
   "projects": [
     {
-      "name": "Zero-Idle-Cost Live Clickstream Pipeline ($0/month idle)",
-      "scene": "?scene=visitors",
-      "summary": "Three.js frontend -> FastAPI Producer (Cloud Run Service, slowapi 30/min) -> Confluent Cloud Kafka (portfolio-clickstream, 3 partitions keyed by session_id) -> bounded Python Consumer (Cloud Run Job triggered by Cloud Scheduler) -> dual sinks: Firestore hot path for live 3D constellation arcs + BigQuery partitioned/clustered cold path (hyperspace-393119.portfolio_analytics.clickstream_events)."
-    },
-    {
-      "name": "Cloud Run Gemini Portfolio Guide & BigQuery Telemetry Analyst",
-      "scene": "?scene=visitors",
-      "summary": "Standalone scale-to-zero FastAPI Cloud Run agent wired into the ⌘K CommandNavigatorHUD with Gemini function calling, AST-validated read-only BigQuery SQL guardrails (50 MB max bytes billed cap), grounded bio retrieval, and 3D scene piloting."
-    },
-    {
-      "name": "3D Hypergraph Researcher Workbench (13 Live Scenes)",
-      "scene": "?scene=hypergraphs",
-      "summary": "T0 hypergraph encyclopedia with exact combinatorial invariants (nu, tau, nu*=tau*, Konig gap, Property B, Helly, Conformality, Balancedness, GYO alpha-acyclicity, VC-dimension, |Aut(H)|, Nerve Betti numbers), Conjectures Lab + Counterexample Hunter, Visual Proofs Atlas, Boolean Query Sieve, Acoustic Loom (M <-> M^T), and 1:1 canonical deep links."
-    },
-    {
       "name": "Interactive 3D Data & AI Encyclopedia (/data-ai)",
       "scene": "/data-ai",
-      "summary": "3-level 3D Senior Data & AI Engineering Encyclopedia (/data-ai -> /data-ai/<group> -> /data-ai/<group>/<topic>) with 14 domain groups, 84 mapped topics, Basic/Intermediate/Advanced step-through SQL & Python simulators, bespoke 3D execution traces, 3D system architecture blueprints, Predict/Fix challenges, Sound Proof Acoustic Loom bridge, and 100% 8-locale lazy packs."
+      "summary": "3-level 3D Senior Data & AI Engineering Encyclopedia (/data-ai -> /data-ai/<group> -> /data-ai/<group>/<topic>) with all 14 domain groups and 84 bespoke 3D labs live (SQL Internals, Data Modeling, Distributed Compute, Streaming, Orchestration, Classical ML, Optimization, Deep Learning, Transformers, RAG, Agents, Post-Training, LLM Inference, Production MLOps), opt-in DuckDB-WASM & Pyodide in-browser execution, 3D Architecture Blueprints, SoundProof Loom bridge, and 100% 8-locale parity."
+    },
+    {
+      "name": "Unified 3D Data Structures & Mathematical Audiovisualization Suite (/structures)",
+      "scene": "/structures",
+      "summary": "25 live 3D mathematical & CS hubs across 8 categories (Hypergraphs, Numbers 0-C, Sets & Posets, Lists & Code, Time & Intervals, 3D Data Cubes, 3D ggplot, Trees, Graphs, 4D-6D Polytopes, Geographies, Groups, Topology & Betti Filtrations, Complex Analysis/ODEs, Automata/Petri/Qubits, Rings/Categories, Hyperbolic Geometry, Matroids, Turing/Neural, Stochastic/Info, Cellular/Fractals, Logic/Lattices, Game Theory/LP, Crypto/Lattices, Octrees/Bloom/HLL) with Cross-Structure Operations, typed Relation Graph, and Canonical Soundproofs."
+    },
+    {
+      "name": "Zero-Idle-Cost Full-Site Live Clickstream Pipeline ($0/month idle)",
+      "scene": "?scene=visitors",
+      "summary": "Three.js frontend -> FastAPI Producer (Cloud Run Service, slowapi 30/min) -> Confluent Cloud Kafka (portfolio-clickstream, 3 partitions keyed by session_id) -> bounded Python Consumer (Cloud Run Job triggered by Cloud Scheduler) -> dual sinks: Firestore hot path for full-site 21-scene 4-cluster 3D constellation arcs + BigQuery partitioned/clustered cold path with sub_route analytics, paired with interactive 9V · 6E 3D Systems Architecture."
+    },
+    {
+      "name": "Cloud Run Gemini Portfolio Guide, 3D Holographic Avatar & BigQuery Analyst",
+      "scene": "?scene=visitors&arch=1",
+      "summary": "Standalone scale-to-zero FastAPI Cloud Run agent wired into ⌘K CommandNavigatorHUD and the 3D Holographic Live Agent Avatar with active 3D scene context awareness, full site-control tools, 3D-reactive Tutor/Quiz mode, AST-validated read-only BigQuery SQL guardrails (50 MB cap), and grounded profile retrieval."
+    },
+    {
+      "name": "3D Games Hub, Puzzle Constellation & Silicate / Underfluid Vertical Slice",
+      "scene": "/games",
+      "summary": "Playable 3D Games Hub (/games) featuring the 12-stage 3D Hypergraph Puzzle Constellation (/games/puzzles) and the isolated Silicate / Underfluid playable 3D vertical slice prototype."
+    },
+    {
+      "name": "3D Hypergraph Researcher Workbench & Circular Hall of Achievements",
+      "scene": "?scene=hypergraphs",
+      "summary": "T0 hypergraph encyclopedia with exact invariants (nu, tau, nu*=tau*, Konig gap, Property B, Helly, Conformality, Balancedness, GYO acyclicity, VC-dim, |Aut(H)|, Nerve Betti numbers), Conjectures Lab + Counterexample Hunter, Visual Proofs Atlas, Boolean Query Sieve, Acoustic Loom (M <-> M^T), Operations Engine, Relation Cube, Favorites Vault, and Circular 3D Hall of Achievements (/achievements)."
     }
   ],
   "scenes": [
-    { "name": "Home", "query": "", "description": "3D Projects/Profile hyperedge portals & Droste fractal self-portal" },
-    { "name": "About", "query": "?scene=about", "description": "Interactive orbital experience, Data & AI stack, creative tech, and coordinates" },
-    { "name": "Contact", "query": "?scene=contact", "description": "Direct Signal contact hub (email, LinkedIn, GitHub, availability)" },
-    { "name": "Visitors", "query": "?scene=visitors", "description": "Live visitor constellation & interactive 7-node 3D Kafka/Cloud Run/BigQuery architecture" },
-    { "name": "Hypergraphs", "query": "?scene=hypergraphs", "description": "T0 hypergraph encyclopedia, exact invariants, 3D witnesses, and Web Audio synth" },
-    { "name": "Conjectures", "query": "?scene=conjectures", "description": "Frankl, Ryser, Property B, Sunflower, Reconstruction lab & Counterexample Hunter" },
-    { "name": "VisualProofs", "query": "?scene=proofs", "description": "Animated 3D proofs (Berge-Gilmore, LP Sandwich, GYO Database Acyclicity)" },
-    { "name": "PropertyGallery", "query": "?scene=gallery", "description": "Compound Boolean Query Sieve & n=4 slices 3D lattice" },
-    { "name": "SoundProof", "query": "?scene=soundproof", "description": "Acoustic Loom 90-degree geometric time-pitch duality" },
-    { "name": "History", "query": "?scene=history", "description": "3D session navigation timeline and golden agent trace hyperedges" },
-    { "name": "DataAIHub", "query": "/data-ai", "description": "3D Data & AI Encyclopedia Hub across 14 domain groups and 84 mapped topics" },
-    { "name": "DataAIGroup", "query": "/data-ai/sql-query-internals", "description": "3D Topic Group constellation with Basic/Intermediate/Advanced tracks and related portals" },
-    { "name": "DataAITopic", "query": "/data-ai/sql-query-internals/joins-execution-plans", "description": "Bespoke 3D step-through SQL/Python trace, 3D Architecture Blueprint, Sound Proof Loom bridge & challenges" }
+    { "name": "Home", "query": "", "description": "Left/Right disjoint 3D PROFILE & PROJECTS hyperedges with 6 bespoke 3D miniatures and Droste fractal self-portal" },
+    { "name": "About", "query": "?scene=about", "description": "Interactive 3D GeoJSON career globe with great-circle arcs, synchronized career timeline, Data & AI stack, and creative engineering" },
+    { "name": "Contact", "query": "?scene=contact", "description": "Articulated 3D Parabolic Satellite Dish / Orbital Signal Beacon with cursor gimbal tracking, RF transmission beam, and direct contact channels" },
+    { "name": "Visitors", "query": "?scene=visitors", "description": "Full-site 21-scene 4-cluster live clickstream constellation & interactive 9V · 6E 3D Kafka/Cloud Run/BigQuery/Gemini architecture (?scene=visitors&arch=1)" },
+    { "name": "Structures", "query": "/structures", "description": "Unified 25-hub 3D Data Structures & Mathematical Audiovisualization Constellation across 8 categories with Cross-Structure Operations & Soundproofs" },
+    { "name": "DataAIHub", "query": "/data-ai", "description": "3D Data & AI Encyclopedia Hub across all 14 domain groups and 84 executable DuckDB/Pyodide labs" },
+    { "name": "DataAIGroup", "query": "/data-ai/sql-query-internals", "description": "3D Topic Group constellation with Basic/Intermediate/Advanced tracks and related-topics hypergraph portals" },
+    { "name": "DataAITopic", "query": "/data-ai/sql-query-internals/joins-execution-plans", "description": "Bespoke 3D step-through SQL/Python trace, 3D Architecture Blueprint, opt-in DuckDB/Pyodide sandbox, SoundProof Loom bridge & Quiz Me mode" },
+    { "name": "Games", "query": "/games", "description": "3D Games Hub hypergraph featuring playable hypergraph puzzles and interactive projects" },
+    { "name": "PuzzleHub", "query": "/games/puzzles", "description": "12-stage 3D Hypergraph Reconstruction Puzzle Constellation across 4 complexity tiers" },
+    { "name": "Hypergraphs", "query": "?scene=hypergraphs", "description": "T0 hypergraph encyclopedia, exact invariants, live 3D witnesses, Web Audio synth, and 3D Quiz Me mode" },
+    { "name": "SoundProof", "query": "?scene=soundproof", "description": "Acoustic Loom 90-degree geometric time-pitch duality (M <-> M^T) and 3D Interactive Synth / DJ Deck" },
+    { "name": "HypergraphOps", "query": "?scene=ops", "description": "Combinatorial Algebra Operations Engine (Direct Sum, Cartesian, Tensor, Composition, Unary Tr(H))" },
+    { "name": "RelationCube", "query": "?scene=cube", "description": "3D (D / O / S) Relation Cube hypergraph housing all 8 binary relation classes" },
+    { "name": "PropertyGallery", "query": "?scene=gallery", "description": "Compound Boolean Query Sieve & bounded n=4 slices 3D lattice" },
+    { "name": "Conjectures", "query": "?scene=conjectures", "description": "Frankl, Ryser, Property B, Sunflower, Reconstruction lab & autonomous Counterexample Hunter" },
+    { "name": "VisualProofs", "query": "?scene=proofs", "description": "Animated 3D theorem walkthroughs (Berge-Gilmore, LP Sandwich, GYO Database Acyclicity) & Glossary" },
+    { "name": "Favorites", "query": "?scene=favorites", "description": "3D Quasicrystal Vault storing bookmarked hypergraphs, uploaded databases & operation results" },
+    { "name": "SiteAtlas", "query": "?scene=atlas", "description": "Interactive 3D living roadmap & temporal Site Atlas (Past, Present, Future) with 1-click teleport" },
+    { "name": "History", "query": "?scene=history", "description": "Non-destructive branching 3D DAG session navigation timeline with 3D scene labels and golden agent traces" },
+    { "name": "AchievementsHall", "query": "/achievements", "description": "Circular 3D Trophy Rotunda showcasing all 50 portfolio achievements across 6 galleries with 1-click teleport to unlock" }
   ]
 }

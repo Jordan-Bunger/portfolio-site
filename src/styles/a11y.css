@@ -404,3 +404,59 @@
   outline: 2px solid #38bdf8;
   outline-offset: 2px;
 }
+
+
+/* P10.6 Collapsible Grouped A11y Portal Directory & Filter Input */
+.a11y-portal-filter {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  background: rgba(15, 23, 42, 0.72);
+  color: inherit;
+  font-size: 0.76rem;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.a11y-directory-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.a11y-portal-group {
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.42);
+  padding: 6px 8px;
+}
+
+.a11y-portal-group__summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  list-style: none;
+  padding: 2px 2px 4px;
+}
+
+.a11y-portal-group__count {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.66rem;
+  opacity: 0.75;
+}
+
+body[data-aesthetic='atelier-light'] .a11y-portal-filter,
+body[data-aesthetic='risograph'] .a11y-portal-filter,
+body[data-aesthetic='atelier-light'] .a11y-portal-group,
+body[data-aesthetic='risograph'] .a11y-portal-group {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(15, 23, 42, 0.24);
+  color: #0f172a;
+}

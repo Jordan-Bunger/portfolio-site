@@ -46,6 +46,14 @@ CLIENT_TOOL_NAMES: frozenset[str] = frozenset(
         "start_guided_tour",
         "hunt_counterexample",
         "steer_soundtrack",
+        "set_aesthetic",
+        "set_spacetime",
+        "set_locale",
+        "open_structure",
+        "open_data_ai_topic",
+        "jump_about_stop",
+        "open_achievements",
+        "start_tutor_quiz",
     }
 )
 
@@ -106,6 +114,7 @@ def build_tool_declarations(
                 f"Execute a validated read-only BigQuery Standard SQL SELECT query against `{fq_table}` "
                 "for custom analytical questions not covered by query_bigquery_stats. "
                 "Columns: event_id (STRING), session_id (STRING), from_scene (STRING), to_scene (STRING), "
+                "sub_route (STRING, optional canonical path/slug), "
                 "event_type (STRING: 'scene_enter'|'mesh_hover'), timestamp (TIMESTAMP), is_synthetic (BOOL), "
                 "kafka_partition (INT64), kafka_offset (INT64). "
                 "MUST be a single SELECT/CTE query with a WHERE filter on `timestamp` (e.g. DATE(timestamp) >= DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)) and LIMIT <= 100."
@@ -265,6 +274,124 @@ def build_tool_declarations(
             },
         },
         STEER_SOUNDTRACK_TOOL_DECLARATION,
+        {
+            "name": "set_aesthetic",
+            "description": (
+                "Switch the site-wide 3D visual render aesthetic ('midnight', 'neon-mesh', "
+                "'atelier-light', 'monochrome-noir', 'synthwave', 'blueprint', 'bioluminescent', 'risograph')."
+            ),
+            "parameters": {
+                "type": "OBJECT",
+                "properties": {
+                    "aestheticId": {"type": "STRING"},
+                },
+                "required": ["aestheticId"],
+            },
+        },
+        {
+            "name": "set_spacetime",
+            "description": (
+                "Control 3D Spacetime camera & time physics (freeze/reverse/normal timeScale, "
+                "camera mode 'orbit'|'auto-orbit'|'fly', or resetCamera)."
+            ),
+            "parameters": {
+                "type": "OBJECT",
+                "properties": {
+                    "timeScale": {"type": "NUMBER"},
+                    "mode": {"type": "STRING"},
+                    "resetCamera": {"type": "BOOLEAN"},
+                },
+            },
+        },
+        {
+            "name": "set_locale",
+            "description": (
+                "Switch the site-wide interface & 3D label language ('en', 'de', 'es', 'fr', 'pt-BR', 'ja', 'zh-Hans', 'ko')."
+            ),
+            "parameters": {
+                "type": "OBJECT",
+                "properties": {
+                    "locale": {"type": "STRING"},
+                },
+                "required": ["locale"],
+            },
+        },
+        {
+            "name": "open_structure",
+            "description": (
+                "Open any of the 25 3D Data Structures hubs in /structures (e.g. 'graphs', 'polytopes', "
+                "'topology', 'automata', 'data-cubes', 'ggplot', 'hyperbolic-geometry', 'turing-neural') "
+                "with optional presetId or tab ('inspect'|'soundproof'|'interop'|'ops')."
+            ),
+            "parameters": {
+                "type": "OBJECT",
+                "properties": {
+                    "structureId": {"type": "STRING"},
+                    "presetId": {"type": "STRING"},
+                    "tab": {"type": "STRING"},
+                },
+                "required": ["structureId"],
+            },
+        },
+        {
+            "name": "open_data_ai_topic",
+            "description": (
+                "Open any Data & AI Encyclopedia group or interactive 3D lab (e.g. groupId='sql-query-internals', "
+                "topicId='joins-execution-plans', optional tier='basic'|'intermediate'|'advanced', "
+                "viewMode='trace'|'arch', tab='code'|'params'|'challenge'|'sandbox'|'links')."
+            ),
+            "parameters": {
+                "type": "OBJECT",
+                "properties": {
+                    "groupId": {"type": "STRING"},
+                    "topicId": {"type": "STRING"},
+                    "tier": {"type": "STRING"},
+                    "viewMode": {"type": "STRING"},
+                    "tab": {"type": "STRING"},
+                },
+            },
+        },
+        {
+            "name": "jump_about_stop",
+            "description": (
+                "Fly the About 3D GeoJSON Career Globe directly to a career stop "
+                "('bellingham', 'bozeman', 'berlin', 'pittsburgh', 'seattle', 'bay-area')."
+            ),
+            "parameters": {
+                "type": "OBJECT",
+                "properties": {
+                    "stopId": {"type": "STRING"},
+                },
+                "required": ["stopId"],
+            },
+        },
+        {
+            "name": "open_achievements",
+            "description": (
+                "Open the Circular 3D Hall of Achievements (/achievements), optionally filtering by category "
+                "or focusing a specific achievementId."
+            ),
+            "parameters": {
+                "type": "OBJECT",
+                "properties": {
+                    "category": {"type": "STRING"},
+                    "achievementId": {"type": "STRING"},
+                },
+            },
+        },
+        {
+            "name": "start_tutor_quiz",
+            "description": (
+                "Launch a live 3D-reactive 3-question interactive Tutor Quiz tailored to the active scene "
+                "(domain: 'auto'|'data-ai'|'hypergraphs'|'systems')."
+            ),
+            "parameters": {
+                "type": "OBJECT",
+                "properties": {
+                    "domain": {"type": "STRING"},
+                },
+            },
+        },
     ]
 
 

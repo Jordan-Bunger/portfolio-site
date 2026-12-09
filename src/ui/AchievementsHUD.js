@@ -7,8 +7,9 @@ import { achievements } from '../services/achievements.js';
 import { a11yService, createFocusTrap } from '../services/a11yService.js';
 
 export class AchievementsHUD {
-  constructor({ onOpen = null } = {}) {
+  constructor({ onOpen = null, onEnterHall = null } = {}) {
     this.onOpen = typeof onOpen === 'function' ? onOpen : null;
+    this.onEnterHall = typeof onEnterHall === 'function' ? onEnterHall : null;
     this.isOpen = false;
     this.filter = 'all'; // 'all' | 'unlocked' | 'locked'
     this._toastQueue = [];
@@ -51,12 +52,18 @@ export class AchievementsHUD {
 
       <div class="ach-progress-wrap">
         <div class="ach-progress-meta">
-          <span data-ach-summary>0 / 47 Unlocked</span>
+          <span data-ach-summary>0 / 50 Unlocked</span>
           <strong data-ach-pct>0%</strong>
         </div>
         <div class="ach-progress-track">
           <div class="ach-progress-fill" data-ach-bar style="width:0%"></div>
         </div>
+        <button
+          type="button"
+          class="st-pill-btn"
+          data-ach-enter-hall
+          style="margin-top:8px;width:100%;justify-content:center;border-color:rgba(251,191,36,0.55);color:#fde68a;"
+        >🏛 Enter 3D Hall of Achievements →</button>
       </div>
 
       <div class="ach-filters">
@@ -92,6 +99,12 @@ export class AchievementsHUD {
         });
         this._render(achievements.getSnapshot());
       });
+    });
+
+    this.popoverEl.querySelector('[data-ach-enter-hall]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.setOpen(false);
+      this.onEnterHall?.();
     });
 
     this.popoverEl.querySelector('[data-ach-reset]')?.addEventListener('click', (e) => {

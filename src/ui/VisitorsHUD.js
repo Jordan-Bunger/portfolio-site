@@ -1,12 +1,6 @@
 import '../styles/visitors-hud.css';
 import { subscribeLocale, t } from '../services/i18n.js';
-
-const SCENE_COLORS = {
-  Home: '#88ccff',
-  About: '#cc66bb',
-  Contact: '#4499ff',
-  Visitors: '#00e5ff',
-};
+import { SCENE_CLUSTERS } from '../services/visitorStream.js';
 
 const NARROW_VIEWPORT_BREAKPOINT = 1080;
 
@@ -191,20 +185,25 @@ export class VisitorsHUD {
           </div>
 
           <div class="visitors-telemetry__section">
-            <span class="visitors-telemetry__label">Presence by Space</span>
+            <span class="visitors-telemetry__label">Presence by Cluster (21 Scenes)</span>
             <div class="visitors-scene-counts">
-              ${Object.entries(SCENE_COLORS)
-                .map(
-                  ([name, color]) => `
+              ${SCENE_CLUSTERS.map(
+                (cluster) => `
                   <div class="visitors-scene-pill">
                     <span class="visitors-scene-pill__name">
-                      <span class="visitors-scene-pill__dot" style="background:${color};box-shadow:0 0 6px ${color};"></span>
-                      ${name}
+                      <span class="visitors-scene-pill__dot" style="background:${cluster.accent};box-shadow:0 0 6px ${cluster.accent};"></span>
+                      ${cluster.label}
                     </span>
-                    <span class="visitors-scene-pill__count" data-scene-count="${name}">0</span>
+                    <span class="visitors-scene-pill__count" data-cluster-count="${cluster.id}">0</span>
                   </div>`
-                )
-                .join('')}
+              ).join('')}
+            </div>
+          </div>
+
+          <div class="visitors-telemetry__section">
+            <span class="visitors-telemetry__label">Active Sub-Routes</span>
+            <div class="visitors-subroutes" data-subroutes-list>
+              <span class="visitors-telemetry__label" style="opacity:0.7;">Waiting for traffic…</span>
             </div>
           </div>
 
@@ -244,7 +243,7 @@ export class VisitorsHUD {
           ).join('')}
         </div>
         <div class="visitors-schema-box">
-          <strong>Schema:</strong> { session_id, from_scene, to_scene, event_type, partition, offset, timestamp, is_self }
+          <strong>Schema:</strong> { session_id, from_scene, to_scene, sub_route, event_type, partition, offset, timestamp, is_self }
         </div>
       </aside>
     `;
@@ -272,12 +271,13 @@ export class VisitorsHUD {
       this.root.querySelector(`[data-self-tag="${p}"]`)
     );
 
-    this.sceneCountEls = {};
-    for (const sceneName of Object.keys(SCENE_COLORS)) {
-      this.sceneCountEls[sceneName] = this.root.querySelector(
-        `[data-scene-count="${sceneName}"]`
+    this.clusterCountEls = {};
+    for (const cluster of SCENE_CLUSTERS) {
+      this.clusterCountEls[cluster.id] = this.root.querySelector(
+        `[data-cluster-count="${cluster.id}"]`
       );
     }
+    this.subRoutesEl = this.root.querySelector('[data-subroutes-list]');
 
     this.toggleArchBtn = this.root.querySelector('[data-action="toggle-arch"]');
     this.closeArchBtn = this.root.querySelector('[data-action="close-arch"]');
@@ -468,9 +468,31 @@ export class VisitorsHUD {
       }
     });
 
-    for (const [sceneName, count] of Object.entries(telemetry.activeByScene)) {
-      if (this.sceneCountEls[sceneName]) {
-        this.sceneCountEls[sceneName].textContent = String(count);
+    const byScene = telemetry.activeByScene || {};
+    for (const cluster of SCENE_CLUSTERS) {
+      const el = this.clusterCountEls[cluster.id];
+      if (!el) continue;
+      let sum = 0;
+      for (const sc of cluster.scenes) {
+        sum += Number(byScene[sc] || 0);
+      }
+      el.textContent = String(sum);
+    }
+
+    if (this.subRoutesEl) {
+      const routes = (telemetry.topSubRoutes || []).slice(0, 4);
+      if (routes.length === 0) {
+        this.subRoutesEl.innerHTML = `<span class="visitors-telemetry__label" style="opacity:0.65;">Full-site stream active</span>`;
+      } else {
+        this.subRoutesEl.innerHTML = routes
+          .map(
+            (r) =>
+              `<div class="visitors-scene-pill" style="font-size:0.68rem;">
+                <span class="visitors-scene-pill__name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:168px;" title="${String(r.sub_route).replace(/"/g, '&quot;')}">${String(r.sub_route).replace(/</g, '&lt;')}</span>
+                <span class="visitors-scene-pill__count">${Number(r.count) || 0}</span>
+              </div>`
+          )
+          .join('');
       }
     }
   }

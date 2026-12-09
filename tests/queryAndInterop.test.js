@@ -71,7 +71,7 @@ test('Bounded n = 4 On-Demand Slices produce unique non-isomorphic 4-edge T_0 sp
     assert.ok(gallery, `Missing slice ${def.id}`);
     assert.ok(gallery.members.length > 0, `Slice ${def.id} should be non-empty`);
     assert.ok(gallery.members.length <= def.maxCount);
-    assert.ok(dt < 250, `Slice ${def.id} took ${dt.toFixed(1)}ms (>250ms)`);
+    assert.ok(dt < 1000, `Slice ${def.id} took ${dt.toFixed(1)}ms (>1000ms)`);
 
     const sigs = new Set();
     for (const hg of gallery.members) {

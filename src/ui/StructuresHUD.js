@@ -56,6 +56,7 @@ function escapeHtml(str) {
 export class StructuresHUD {
   constructor({
     onEnterHub,
+    onEnterTypeHub,
     onSelectStructure,
     onSelectPreset,
     onParamChange,
@@ -75,6 +76,7 @@ export class StructuresHUD {
     onLayoutChange,
   } = {}) {
     this.onEnterHub = onEnterHub;
+    this.onEnterTypeHub = onEnterTypeHub;
     this.onSelectStructure = onSelectStructure;
     this.onSelectPreset = onSelectPreset;
     this.onParamChange = onParamChange;
@@ -296,6 +298,21 @@ export class StructuresHUD {
       }),
     ].join('');
 
+    const typeHubPill =
+      this.viewMode !== 'hub' && this.plugin
+        ? `
+      <button
+        type="button"
+        class="structures-pack-pill"
+        style="--pack-accent:${escapeHtml(this.plugin.accent || '#38bdf8')}"
+        data-enter-type-hub="${escapeHtml(this.plugin.id)}"
+        title="Open ${escapeHtml(this.plugin.name)} 3D Type Hub"
+      >
+        <span>◈</span>
+        <span>${escapeHtml(this.plugin.shortName || this.plugin.name)} Hub</span>
+      </button>`
+        : '';
+
     const hubPill = `
       <button
         type="button"
@@ -307,7 +324,7 @@ export class StructuresHUD {
         <span>✦</span>
         <span>3D Hub</span>
         <span class="structures-pack-pill__badge">${livePlugins.length}</span>
-      </button>`;
+      </button>${typeHubPill}`;
 
     const livePills = filteredPlugins
       .map((p) => {
@@ -1021,6 +1038,11 @@ export class StructuresHUD {
     this.root.querySelector('[data-enter-hub]')?.addEventListener('click', (e) => {
       e.stopPropagation();
       this.onEnterHub?.();
+    });
+
+    this.root.querySelector('[data-enter-type-hub]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.onEnterTypeHub?.(e.currentTarget?.dataset?.enterTypeHub || this.plugin?.id);
     });
 
     this.root.querySelectorAll('[data-select-structure]').forEach((btn) => {

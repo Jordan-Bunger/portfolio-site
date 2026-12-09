@@ -17,8 +17,8 @@ import {
 } from '../src/services/deepLinkRouter.js';
 import { resolveBreadcrumbState } from '../src/math/siteHierarchy.js';
 
-test('P10.4: Every achievement in the 50-entry Codex has a valid canonical targetScene & canonicalQuery', () => {
-  assert.equal(ACHIEVEMENT_CATALOG.length, 50, `Expected 50 achievements, got ${ACHIEVEMENT_CATALOG.length}`);
+test('P10.4: Every achievement in the Codex (50+ entries) has a valid canonical targetScene & canonicalQuery', () => {
+  assert.ok(ACHIEVEMENT_CATALOG.length >= 55, `Expected >= 55 achievements, got ${ACHIEVEMENT_CATALOG.length}`);
   assert.equal(MAIN_PORTAL_SCENES.size, 6);
   assert.ok(ALL_SCENES.has('AchievementsHall'));
 

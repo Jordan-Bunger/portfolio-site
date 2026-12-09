@@ -19,7 +19,7 @@ Three.js tri-biome action-RPG vertical slice featuring seamless Underfluid, Volc
 | Helper Drone Squad Combo Burst | `L3` or `LB + RB` | `V` |
 | Spatial Lock-On | `R3` | `Tab` or `Middle Click` |
 | Interact / Attune / Field-Repair Drone | `X` | `R` |
-| Field Codex (Encyclopedia) | — | `J` |
+| Field Codex (Encyclopedia) | `LB + View` | `J` |
 | Loadout, Hybrid Evolution & Crafting | `View / Back` | `I` |
 | Pause & Options Menu | `Menu / Start` | `Esc` or `P` |
 | Quick Options | — | `O` |

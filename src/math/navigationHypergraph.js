@@ -246,6 +246,33 @@ export const NAV_NODES = [
     tags: ['puzzles', 'puzzle', 'constellation', 'ladder', 'challenge', 'reconstruct', 'game'],
   },
   {
+    id: 'silicate-underfluid',
+    sceneName: 'SilicateUnderfluid',
+    title: 'Silicate // Underfluid (3D Action RPG)',
+    shortDesc: 'Tri-biome bio-tech action RPG with standalone 15-step Level 0 Calibration Chamber',
+    query: '/games/silicate-underfluid',
+    accent: '#22d3ee',
+    tags: ['silicate', 'underfluid', 'game', 'rpg', 'action', 'level 0', 'tutorial', 'demo'],
+  },
+  {
+    id: 'arcade',
+    sceneName: 'Arcade',
+    title: 'Math & CS Arcade + Daily Gauntlet',
+    shortDesc: 'DFA Builder, Game of Life Challenges, Nash Equilibrium Duel & Daily Timed Gauntlet',
+    query: '/games/dfa-builder',
+    accent: '#38bdf8',
+    tags: ['arcade', 'dfa', 'game of life', 'cellular', 'nash', 'daily', 'gauntlet', 'games'],
+  },
+  {
+    id: 'structure-type-hub',
+    sceneName: 'StructureTypeHub',
+    title: 'Per-Type 3D Structure Hub',
+    shortDesc: 'Intermediate 3D preset, operations & typed relation hub for every structure type',
+    query: '/structures/hypergraph',
+    accent: '#38bdf8',
+    tags: ['structure hub', 'type hub', 'presets', 'structures', 'relations'],
+  },
+  {
     id: 'data-ai',
     sceneName: 'DataAIHub',
     title: '3D Data & AI Encyclopedia',
@@ -369,7 +396,7 @@ export const NAV_HYPEREDGES = [
     id: 'trail-duality',
     name: 'Duality Trail',
     weight: 1.5,
-    members: ['structures', 'struct-topology', 'hypergraphs', 'soundproof', 'proof-berge', 'ops-transversal', 'hg-non-helly'],
+    members: ['structures', 'structure-type-hub', 'struct-topology', 'hypergraphs', 'soundproof', 'proof-berge', 'ops-transversal', 'hg-non-helly'],
   },
   {
     id: 'trail-extremal',
@@ -405,7 +432,7 @@ export const NAV_HYPEREDGES = [
     id: 'trail-games',
     name: 'Interactive Games & Puzzles',
     weight: 1.2,
-    members: ['games', 'puzzle-hub', 'achievements-hall', 'hypergraphs', 'soundproof', 'favorites'],
+    members: ['games', 'puzzle-hub', 'silicate-underfluid', 'arcade', 'achievements-hall', 'hypergraphs', 'soundproof', 'favorites'],
   },
   {
     id: 'trail-data-ai',
@@ -509,6 +536,9 @@ export function resolveCurrentNavNodeId(sceneName, snap = null) {
   if (sceneName === 'History') return 'history';
   if (sceneName === 'SiteAtlas') return 'atlas';
   if (sceneName === 'AchievementsHall') return 'achievements-hall';
+  if (sceneName === 'StructureTypeHub') return 'structure-type-hub';
+  if (sceneName === 'SilicateUnderfluid') return 'silicate-underfluid';
+  if (sceneName === 'Arcade') return 'arcade';
   if (sceneName === 'Games') return 'games';
   if (sceneName === 'PuzzleHub') return 'puzzle-hub';
   if (sceneName === 'DataAIHub') return 'data-ai';

@@ -78,6 +78,14 @@ const SCENE_METADATA = {
     description: 'Click the 3D structure to play canonical sound \u00b7 Switch presets or open the Full T\u2080 Workbench',
     accent: '#38bdf8',
   },
+  StructureTypeHub: {
+    eyebrow: '04A // STRUCTURE TYPE HUB',
+    title: 'STRUCTURE HUB',
+    subtitle: 'Per-type 3D hub of curated presets, operations, Soundproof loom & typed relations',
+    subtitleMono: false,
+    description: 'Hover a 3D preset to preview live \u00b7 Click again to enter the interactive Lab',
+    accent: '#38bdf8',
+  },
   Hypergraphs: {
     eyebrow: '04 // HYPERGRAPHS',
     title: 'HYPERGRAPHS',
@@ -172,6 +180,22 @@ const SCENE_METADATA = {
     subtitle: '12-stage 3D Hypergraph Reconstruction Constellation across 4 complexity tiers',
     subtitleMono: false,
     description: 'Click any 3D hypergraph stage to launch directly into Puzzle Mode',
+    accent: '#22d3ee',
+  },
+  Arcade: {
+    eyebrow: '05B // MATH & CS ARCADE',
+    title: 'ARCADE',
+    subtitle: 'DFA Builder, Game of Life Challenges, Nash Equilibrium Duel & Daily Timed Gauntlet',
+    subtitleMono: false,
+    description: 'Interact directly in 3D space or via controls \u00b7 Beat the daily UTC gauntlet',
+    accent: '#38bdf8',
+  },
+  SilicateUnderfluid: {
+    eyebrow: '05C // PLAYABLE 3D ACTION RPG',
+    title: 'SILICATE // UNDERFLUID',
+    subtitle: 'Tri-biome 3D bio-tech action RPG with standalone 15-step Level 0 calibration',
+    subtitleMono: false,
+    description: 'Full-screen playable vertical slice · Press Esc / P for Pause & Return to Games Hub',
     accent: '#22d3ee',
   },
   DataAIHub: {
@@ -522,6 +546,17 @@ export class SceneManager {
     if (!normalized) {
       this.goHome();
       return;
+    }
+    if (
+      normalized === '/games/silicate-underfluid' ||
+      normalized === '/demo' ||
+      normalized.includes('scene=silicate-underfluid') ||
+      normalized.includes('scene=silicate')
+    ) {
+      if (typeof this.onLazyLaunchScene === 'function') {
+        this.onLazyLaunchScene('SilicateUnderfluid');
+        return;
+      }
     }
     const target = resolveInitialDeepLink(normalized, this.sceneRegistry);
     if (target) {

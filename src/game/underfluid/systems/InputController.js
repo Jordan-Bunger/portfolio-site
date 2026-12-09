@@ -147,6 +147,9 @@ export class InputController {
       }
 
       if (e.button === 0) {
+        this._draggingLook = true;
+        this._lastMouseX = e.clientX;
+        this._lastMouseY = e.clientY;
         this._actions.lightAttack = true;
       } else if (e.button === 2) {
         this._draggingLook = true;
@@ -160,7 +163,7 @@ export class InputController {
     };
 
     this._onMouseUp = (e) => {
-      if (e.button === 2) this._draggingLook = false;
+      if (e.button === 0 || e.button === 2) this._draggingLook = false;
     };
 
     this._onMouseMove = (e) => {
@@ -412,7 +415,11 @@ export class InputController {
       }
       if (justPressed(8)) {
         this.activeDevice = 'gamepad';
-        actions.toggleLoadout = true;
+        if (btnDown(4)) {
+          actions.toggleCodex = true;
+        } else {
+          actions.toggleLoadout = true;
+        }
       }
       if (justPressed(9)) {
         this.activeDevice = 'gamepad';

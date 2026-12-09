@@ -646,7 +646,7 @@ export class HelperDroneSquad {
             d.fireCooldown = 2.4;
             this._spawnDroneBolt(d.position, primaryTarget, Math.round(d.power * 0.8), d.colorHex, false);
           }
-        } else if (d.id === 'siphon') {
+        } else if (d.id === 'siphon' && player) {
           // Find lowest-HP% ally (player or active drone)
           let healTargetPos = null;
           let lowestPct = player.integrity / Math.max(1, player.maxIntegrity);

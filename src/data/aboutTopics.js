@@ -19,16 +19,16 @@ export const ABOUT_TOPICS = [
     hoverFreq: NOTE_FREQUENCIES.ABOUT_NODES[0],
     bullets: [
       {
-        lead: 'Highmark Health:',
-        html: 'Progressed across 9 roles&mdash;from Engineer to Consultant, Manager, and back to hands-on IC Data Engineer&mdash;building enterprise data pipelines and analytics products.',
+        lead: 'Highmark Health (Pittsburgh):',
+        html: 'Progressed across 9 roles&mdash;from Engineer to Consultant, Manager, and back to hands-on IC Data &amp; AI Engineer&mdash;building enterprise data pipelines and analytics products.',
+      },
+      {
+        lead: 'athenahealth (Boston):',
+        html: 'Business Intelligence Analyst (2015&ndash;2018) developing healthcare data products and enterprise reporting workflows.',
       },
       {
         lead: 'Montana State University:',
-        html: 'Statistical Consultant (experimental design &amp; clinical studies) and Graduate Teaching Assistant in Statistics &amp; Calculus.',
-      },
-      {
-        lead: 'Core Focus:',
-        html: 'Translating messy systems into reliable, production-grade data and AI infrastructure.',
+        html: 'M.S. Statistics (2015); Statistical Consultant (2014&ndash;2015, biology &amp; medicine) and Graduate Teaching Assistant in Statistics &amp; Calculus.',
       },
     ],
   },
@@ -98,7 +98,7 @@ export const ABOUT_TOPICS = [
     bullets: [
       {
         lead: 'Path:',
-        html: 'Bellingham, WA &rarr; Bozeman, MT &rarr; Berlin, DE (English Dept. internship) &rarr; Pittsburgh, PA.',
+        html: 'Oakland &rarr; Bellingham (K&ndash;12, WWU) &rarr; Redlands &rarr; Berlin (Humboldt-Universit&auml;t) &rarr; Bozeman (MSU) &rarr; Boston (athenahealth) &rarr; Pittsburgh (Highmark Health).',
       },
       {
         lead: 'Next Chapter:',

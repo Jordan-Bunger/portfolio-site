@@ -15,6 +15,7 @@ import { P7_SYNTH_DECK_MESSAGES } from './p7SynthDeck.js';
 import { P8_STRUCTURES_MESSAGES } from './p8Structures.js';
 import { ABOUT_GLOBE_MESSAGES } from './aboutGlobe.js';
 import { P9_DATA_AI_MESSAGES } from './p9DataAI.js';
+import { P11_LOCALE_MESSAGES } from './p11Pack.js';
 
 export const SUPPORTED_LOCALES = Object.freeze([
   { code: 'en', shortLabel: 'EN', nativeName: 'English', dir: 'ltr' },
@@ -969,6 +970,7 @@ export const LOCALE_MESSAGES = Object.freeze(
         ...(P8_STRUCTURES_MESSAGES[code] || {}),
         ...(ABOUT_GLOBE_MESSAGES[code] || {}),
         ...(P9_DATA_AI_MESSAGES[code] || {}),
+        ...(P11_LOCALE_MESSAGES[code] || {}),
       }),
     ])
   )

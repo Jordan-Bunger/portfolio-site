@@ -36,11 +36,11 @@ export function computeRotundaLayout(catalog) {
   // Allocate proportional angular sectors (with minimum sector width so small categories breathe)
   const nonEmptyCats = HALL_CATEGORIES.filter((c) => (byCategory.get(c.id)?.length || 0) > 0);
   const totalWeighted = nonEmptyCats.reduce(
-    (sum, c) => sum + Math.max(3, byCategory.get(c.id).length),
+    (sum, c) => sum + Math.max(4, byCategory.get(c.id).length),
     0
   );
 
-  const sectorGap = 0.16; // radians gap between gallery sectors
+  const sectorGap = 0.14; // radians gap between gallery sectors
   const usableArc = Math.PI * 2 - sectorGap * nonEmptyCats.length;
   let angleCursor = -Math.PI * 0.5; // start directly in front/top of camera
 
@@ -49,15 +49,15 @@ export function computeRotundaLayout(catalog) {
 
   for (const cat of nonEmptyCats) {
     const items = byCategory.get(cat.id);
-    const weight = Math.max(3, items.length);
+    const weight = Math.max(4, items.length);
     const arcSpan = (weight / totalWeighted) * usableArc;
     const startAngle = angleCursor;
     const endAngle = startAngle + arcSpan;
     const midAngle = (startAngle + endAngle) * 0.5;
     angleCursor = endAngle + sectorGap;
 
-    const innerRadius = 4.75;
-    const outerRadius = 5.95;
+    const innerRadius = 5.45;
+    const outerRadius = 6.75;
 
     sectors.push({
       ...cat,
@@ -65,11 +65,11 @@ export function computeRotundaLayout(catalog) {
       endAngle,
       midAngle,
       count: items.length,
-      archPosition: [Math.cos(midAngle) * 5.35, 2.25, Math.sin(midAngle) * 5.35],
+      archPosition: [Math.cos(midAngle) * 6.1, 2.25, Math.sin(midAngle) * 6.1],
     });
 
-    // Split categories with > 3 items across two concentric amphitheater tiers for crisp spacing
-    const useTwoTiers = items.length > 3;
+    // Split categories with > 2 items across two concentric amphitheater tiers for crisp spacing
+    const useTwoTiers = items.length > 2;
     const innerCount = useTwoTiers ? Math.ceil(items.length / 2) : items.length;
     const outerCount = useTwoTiers ? items.length - innerCount : 0;
 

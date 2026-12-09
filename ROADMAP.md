@@ -25,7 +25,7 @@ flowchart LR
   P90["P9.0 · Shipped Locally\n3D Arch Fix · Agent Nav Fix ·\nSilicate Aesthetic Isolation"]
   P9["P9 · Shipped Locally\nInteractive 3D Data & AI\nEncyclopedia (84/84 + WASM)"]
   P10["P10 · Shipped Locally\nHome & Contact 3D Overhaul ·\nFull-Site Visitors · 3D Achievements Hall ·\nAgent v2 · A11y & Atlas Guard · History DAG"]
-  P11["P11 · Hubs, Games & About\n25 Structure Type Hubs ·\nSilicate Public + Level 0 Tutorial ·\nAbout Lived/Visited Globe"]
+  P11["P11 · Shipped Locally\n25 Structure Type Hubs ·\nSilicate Public + Level 0 + Arcade ·\nAbout Lived/Visited & US/CA Globe"]
   BACKLOG["Creative Backlog\nGeoJSON Globe (Shipped) ·\nWebGPURenderer/TSL · PDF/Blender"]
 
   PAST --> P0P8 --> P90 --> P9 --> P10 --> P11
@@ -164,8 +164,8 @@ Promote playable interactive projects into a dedicated `/games` 3D hub inside th
 - [x] **P4.3 — 3D Hypergraph Puzzle Constellation (`PuzzleHubScene` + `puzzleLadder.js`)** *(completed locally)*
   - Extracted the shared 12-stage progressive ladder and `localStorage` persistence store into pure-JS [`src/data/puzzleLadder.js`](src/data/puzzleLadder.js) shared with [`HypergraphHUD.js`](src/ui/HypergraphHUD.js).
   - Built [`src/scenes/PuzzleHubScene.js`](src/scenes/PuzzleHubScene.js) and [`src/ui/PuzzleHubHUD.js`](src/ui/PuzzleHubHUD.js) grouping all 12 stages across 4 PCA 3D tier envelopes (Foundations, Binary Relations, 3-Edge Structures, Extremal & Venn Mastery) with solved/strict/recommended visual states, 1-click stage launch into [`HypergraphScene.js`](src/scenes/HypergraphScene.js), and direct return links.
-- [ ] **P4.4 — Silicate / Underfluid Vertical Slice Public Unveiling *(Tracked in P9.0.3 & P11.2)***
-  - Transition **Silicate / Underfluid** from its unlisted `/demo` prototype into a public playable 3D portal on `/games` at canonical route `/games/silicate-underfluid` (with `/demo` redirecting cleanly into it), isolated from portfolio render aesthetics (P9.0.3) and preceded by a dedicated standalone Level 0 one-control-at-a-time tutorial (P11.2).
+- [x] **P4.4 — Silicate / Underfluid Vertical Slice Public Unveiling *(Completed Locally in P11.2)***
+  - Transitioned **Silicate / Underfluid** from its unlisted `/demo` prototype into a public playable 3D portal on `/games` at canonical route `/games/silicate-underfluid` (removing `noindex`, keeping `/demo` as a clean redirect alias), isolated from portfolio render aesthetics (P9.0.3) and preceded by a dedicated standalone 15-step Level 0 Calibration Chamber tutorial (P11.2).
 
 ### P5 — Spatial Hypergraph Breadcrumbs & Accessibility (a11y)
 Make the 3D hypergraphical portfolio effortless to orient in, keyboard-navigable, and inclusive across assistive technologies and motion preferences.
@@ -289,17 +289,19 @@ Elevate the visual identity of core scenes, unlock true site-wide analytics & PP
 - [x] **P10.7 — `HistoryScene` 3D Scene-Name Labels & Non-Destructive Visit Log** *(completed locally)*
   - Upgraded [`src/services/navigationHistory.js`](src/services/navigationHistory.js) with a non-destructive branching Visit DAG (`visitNodes`, `activeNodeId`, `jumpToNode`) preserving all prior trails when navigating after stepping Back, and upgraded [`src/scenes/HistoryScene.js`](src/scenes/HistoryScene.js) + [`src/ui/HistoryHUD.js`](src/ui/HistoryHUD.js) with crisp localized sub-bloom `THREE.Sprite` scene-name labels on every visited node, distinct polyhedra ([`src/scenes/components/historyPolyhedra.js`](src/scenes/components/historyPolyhedra.js)), and curved 3D branch-fork splines.
 
-### P11 — Structures Per-Type 3D Hubs, Games Hub Expansion & About Globe History
+### P11 — Structures Per-Type 3D Hubs, Games Hub Expansion & About Globe History *(Completed Locally)*
 Deepen exploration inside the Structures and Games hubs and expand the `About` GeoJSON Globe into a rich lived-and-visited personal geography.
 
-- [ ] **P11.1 — Per-Type 3D Hub Scenes for Every Structure (`/structures/<type>`)**
-  - Add a dedicated intermediate **3D Type Hub Scene** for each of the 25 structure types under the 8-category `/structures` Hub, laying out all curated presets, unary/binary operations, Soundproof previews, and cross-structure relation jump portals in 3D space before entering the interactive Lab/Workbench.
-- [ ] **P11.2 — Games Hub Public Unveiling (`Silicate / Underfluid`), Standalone Level 0 Tutorial & Arcade Expansion**
-  - Replace the sealed `CLASSIFIED // PROTOTYPE 02` slot in [`src/scenes/GamesScene.js`](src/scenes/GamesScene.js) with a live playable 3D portal for **Silicate / Underfluid** at canonical route **`/games/silicate-underfluid`** (removing `noindex`, keeping `/demo` as a clean permanent redirect alias).
-  - Refactor `TutorialGuide` into a **dedicated standalone Level 0** that plays before the main levels, introducing every movement, combat, camera, and interaction key/button strictly one-at-a-time in sequence.
-  - Expand `/games` with **playable Math & CS mini-games** built atop existing P8 engines (e.g., Automaton/DFA Builder, Game of Life / Cellular Automata Challenges, Nash Equilibrium Duel) plus a **Daily / Timed Challenge Mode** with local streak, score, and best-time telemetry on `GamesHUD`.
-- [ ] **P11.3 — Expanded `About` 3D GeoJSON Globe: Detailed History, Lived vs. Visited Locations & Timeline *(Awaiting User Location Details)***
-  - Extend [`src/data/aboutJourney.js`](src/data/aboutJourney.js), [`src/scenes/AboutScene.js`](src/scenes/AboutScene.js), and [`src/ui/AboutHUD.js`](src/ui/AboutHUD.js) with a richer chronological history and visually distinct **Lived** vs. **Visited** 3D pins, layer filter toggles, and geodesic arcs across the 3D GeoJSON Globe once full lived/visited locations and timeline milestones are supplied.
+- [x] **P11.1 — Per-Type 3D Hub Scenes for Every Structure (`/structures/<type>`)** *(completed locally)*
+  - Built pure-JS layout builder [`src/math/structureTypeHub.js`](src/math/structureTypeHub.js), parameterized [`src/scenes/StructureTypeHubScene.js`](src/scenes/StructureTypeHubScene.js), and progressive-disclosure [`src/ui/StructureTypeHubHUD.js`](src/ui/StructureTypeHubHUD.js) registered in [`src/SceneManager.js`](src/SceneManager.js) and [`src/services/deepLinkRouter.js`](src/services/deepLinkRouter.js) (`/structures/<type>` → Type Hub, `/structures/<type>/<preset>` → Lab, preserving `/structures?type=...` backward compatibility).
+  - Each of the 25 type hubs stages a live central 3D specimen preview that morphs on preset hover/selection, surrounded by clickable preset portals, Unary/Binary operation beacons, Soundproof Acoustic Loom bridge, typed Cross-Structure Relation portals, and (on `/structures/hypergraph`) direct Hypergraph Researcher Workbench portals.
+- [x] **P11.2 — Games Hub Public Unveiling (`Silicate / Underfluid`), Standalone Level 0 Tutorial & Arcade Expansion** *(completed locally)*
+  - Unveiled **Silicate / Underfluid** publicly on [`src/scenes/GamesScene.js`](src/scenes/GamesScene.js) & [`src/ui/GamesHUD.js`](src/ui/GamesHUD.js) at canonical route **`/games/silicate-underfluid`** (retiring `CLASSIFIED // PROTOTYPE 02`, removing `noindex`, keeping `/demo` as a clean redirect alias, preserving lazy code-splitting & P9.0.3 full-screen aesthetic isolation, and syncing across SiteAtlas, A11yMenu, Visitors telemetry, Achievements & Agent).
+  - Refactored [`TutorialGuide.js`](src/game/underfluid/systems/TutorialGuide.js) and built isolated [`Level0TutorialRealm.js`](src/game/underfluid/systems/Level0TutorialRealm.js) introducing all **15 README controls strictly one-at-a-time** with cumulative unlocking (plus Xbox `LB + View` Codex binding for 100% controller completion), auto-launched on New Game with Skip & Title-Screen Replay options.
+  - Expanded `/games` to a **5-node 3D constellation** (`Hypergraph Puzzles`, `Silicate // Underfluid`, `DFA Builder`, `Game of Life Challenges`, `Nash Equilibrium Duel`) backed by pure-JS [`src/math/arcade/arcadeEngines.js`](src/math/arcade/arcadeEngines.js) (18 handcrafted progressive stages) + unified [`ArcadeScene.js`](src/scenes/ArcadeScene.js) / [`ArcadeHUD.js`](src/ui/ArcadeHUD.js) and a deterministic UTC-seeded **3-Stage Daily Timed Gauntlet** (`/games/daily-challenge`) with `localStorage` streak, best-score, and best-time telemetry on `GamesHUD`.
+- [x] **P11.3 — Expanded `About` 3D GeoJSON Globe: Detailed History, Lived vs. Visited Locations, US/Canada Choropleth & Timeline** *(completed locally)*
+  - Expanded [`src/data/aboutJourney.js`](src/data/aboutJourney.js), [`src/scenes/AboutScene.js`](src/scenes/AboutScene.js), and [`src/ui/AboutHUD.js`](src/ui/AboutHUD.js) with the complete **14-chapter chronological Lived timeline** (`Oakland 1989 → Bellingham K–12 → Redlands → Berlin Humboldt-Universität → Bellingham WWU → Phoenix → Las Vegas → Bozeman MSU → Walnut Creek → Boston athenahealth → Pittsburgh Highmark Health`) across 10 deduplicated physical 3D city pins + 2 cyan Priority Hubs (`Seattle`, `Bay Area`) + 10 distinct Visited destination pins with opt-in chronological **`Trip Arcs`** radiating from whichever Lived chapter was active at the time of each trip.
+  - Added embedded RFC 7946 [`src/data/northAmericaRegionsGeoJson.js`](src/data/northAmericaRegionsGeoJson.js) rendering interactive 3D spherical choropleth patches for all **50 US States (`37 visited / 13 unvisited`, incl. `7 lived`)** and **13 Canadian Provinces & Territories (`3 visited: BC, NS, NL / 10 unvisited`)** with `All · Lived · Visited · Hubs` filter pills, clickable state/province inspection, expandable coverage atlas, 100% 8-locale parity ([`src/data/locales/p11Pack.js`](src/data/locales/p11Pack.js)), 55-entry Achievements Codex, and [`tests/p11PhaseEleven.test.js`](tests/p11PhaseEleven.test.js).
 
 ---
 

@@ -740,3 +740,112 @@
     pointer-events: none;
   }
 }
+
+/* ==========================================================================
+   P11.3 Globe Layer Filter Pills, Region Status & US/Canada Coverage Drawer
+   ========================================================================== */
+.about-timeline__layers {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.about-layer-pill {
+  padding: 0.22rem 0.48rem;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.about-layer-pill.is-active {
+  border-color: rgba(52, 211, 153, 0.72);
+  background: rgba(16, 185, 129, 0.2);
+  color: #ffffff;
+}
+
+.about-region-toast {
+  padding: 0.34rem 0.62rem;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  background: rgba(15, 23, 42, 0.76);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: #e2e8f0;
+}
+
+.about-region-badge.is-lived { color: #f472b6; font-weight: 700; }
+.about-region-badge.is-visited { color: #34d399; font-weight: 700; }
+.about-region-badge.is-unvisited { color: #94a3b8; font-weight: 700; }
+
+.about-coverage-drawer {
+  padding: 0.56rem 0.72rem;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(8, 12, 26, 0.9);
+  max-height: 190px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.about-cov-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.65rem;
+}
+
+.about-cov-head {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #38bdf8;
+  margin-bottom: 0.24rem;
+}
+
+.about-cov-row {
+  font-size: 0.66rem;
+  line-height: 1.45;
+  color: #e2e8f0;
+  margin-bottom: 0.2rem;
+}
+
+.about-cov-row.is-dim {
+  color: #94a3b8;
+}
+
+.about-cov-trips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.24rem;
+  margin-top: 0.34rem;
+}
+
+:root[data-aesthetic='atelier-light'] .about-layer-pill,
+:root[data-aesthetic='risograph'] .about-layer-pill,
+:root[data-aesthetic='atelier-light'] .about-region-toast,
+:root[data-aesthetic='risograph'] .about-region-toast,
+:root[data-aesthetic='atelier-light'] .about-coverage-drawer,
+:root[data-aesthetic='risograph'] .about-coverage-drawer {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(15, 23, 42, 0.28);
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .about-layer-pill.is-active,
+:root[data-aesthetic='risograph'] .about-layer-pill.is-active {
+  background: rgba(5, 150, 105, 0.16);
+  border-color: #047857;
+  color: #064e3b;
+}
+
+:root[data-aesthetic='atelier-light'] .about-cov-row,
+:root[data-aesthetic='risograph'] .about-cov-row {
+  color: #1e293b;
+}
+

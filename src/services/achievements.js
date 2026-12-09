@@ -495,6 +495,51 @@ export const ACHIEVEMENT_CATALOG = [
     target: 5,
   },
   {
+    id: 'type-hub-explorer',
+    category: 'Combinatorics',
+    tier: 'common',
+    icon: '◈',
+    title: 'Type Hub Cartographer',
+    desc: 'Inspect presets, ops, and relations inside at least 3 per-type 3D Structure Hubs (/structures/<type>).',
+    target: 3,
+  },
+  {
+    id: 'silicate-initiate',
+    category: 'Exploration',
+    tier: 'rare',
+    icon: '✧',
+    title: 'Silicate Initiate',
+    desc: 'Complete all 15 one-at-a-time control drills inside the standalone Level 0 Calibration Chamber in Silicate // Underfluid.',
+    target: 1,
+  },
+  {
+    id: 'arcade-tactician',
+    category: 'Combinatorics',
+    tier: 'rare',
+    icon: '⚡',
+    title: 'Arcade Tactician',
+    desc: 'Solve challenges across the Math & CS Arcade (DFA Builder, Game of Life, or Nash Equilibrium Duel).',
+    target: 3,
+  },
+  {
+    id: 'daily-gauntlet-runner',
+    category: 'Mastery',
+    tier: 'epic',
+    icon: '🔥',
+    title: 'Daily Gauntlet Runner',
+    desc: 'Clear the 3-stage UTC Daily Timed Gauntlet (DFA → Cellular → Nash).',
+    target: 1,
+  },
+  {
+    id: 'global-cartographer',
+    category: 'Exploration',
+    tier: 'common',
+    icon: '🌎',
+    title: 'Global Cartographer',
+    desc: 'Explore a visited international destination pin on the expanded About 3D GeoJSON Globe.',
+    target: 1,
+  },
+  {
     id: 'completionist',
     category: 'Mastery',
     tier: 'mythic',
@@ -560,6 +605,11 @@ export const ACHIEVEMENT_ROUTE_MAP = Object.freeze({
   'socratic-scholar': { targetScene: 'DataAITopic', canonicalQuery: '/data-ai/transformers-attention/scaled-dot-product-attention' },
   'spacetime-pilot': { targetScene: 'Home', canonicalQuery: '' },
   chameleon: { targetScene: 'Home', canonicalQuery: '' },
+  'type-hub-explorer': { targetScene: 'StructureTypeHub', canonicalQuery: '/structures/hypergraph' },
+  'silicate-initiate': { targetScene: 'SilicateUnderfluid', canonicalQuery: '/games/silicate-underfluid' },
+  'arcade-tactician': { targetScene: 'Arcade', canonicalQuery: '/games/dfa-builder' },
+  'daily-gauntlet-runner': { targetScene: 'Arcade', canonicalQuery: '/games/daily-challenge' },
+  'global-cartographer': { targetScene: 'About', canonicalQuery: '?scene=about' },
   completionist: { targetScene: 'AchievementsHall', canonicalQuery: '/achievements' },
 });
 
@@ -872,6 +922,40 @@ class AchievementsService {
       }
       this._notifyAll();
     }
+  }
+
+  recordAboutVisitedPlace(placeId) {
+    if (!placeId) return;
+    this._unlock('global-cartographer');
+  }
+
+  recordTypeHubVisited(structureId) {
+    if (!structureId) return;
+    if (!Array.isArray(this.store.visitedTypeHubs)) {
+      this.store.visitedTypeHubs = [];
+    }
+    if (!this.store.visitedTypeHubs.includes(structureId)) {
+      this.store.visitedTypeHubs.push(structureId);
+      saveStore(this.store);
+      if (this.store.visitedTypeHubs.length >= 3) {
+        this._unlock('type-hub-explorer');
+      }
+      this._notifyAll();
+    }
+  }
+
+  recordSilicateLevel0Complete() {
+    this._unlock('silicate-initiate');
+  }
+
+  recordArcadeSolve(_mode, snap) {
+    if ((snap?.counts?.totalSolved || 0) >= 3) {
+      this._unlock('arcade-tactician');
+    }
+  }
+
+  recordDailyGauntletComplete() {
+    this._unlock('daily-gauntlet-runner');
   }
 
   recordStructureHubVisited(structureId) {

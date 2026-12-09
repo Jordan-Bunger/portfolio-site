@@ -17,6 +17,8 @@ export const CORE_PORTALS = Object.freeze([
   { sceneName: 'VisitorsArch', labelKey: 'crumb.visitorsArch', fallback: '3D Architecture (9V·6E)', query: '?scene=visitors&arch=1', glyph: '⬢', accent: '#34d399' },
   { sceneName: 'Games', labelKey: 'crumb.games', fallback: 'Games Hub', query: '/games', glyph: '◆', accent: '#34d399' },
   { sceneName: 'PuzzleHub', labelKey: 'crumb.puzzleHub', fallback: 'Puzzle Hub', query: '/games/puzzles', glyph: '❖', accent: '#22d3ee' },
+  { sceneName: 'SilicateUnderfluid', labelKey: 'crumb.silicateUnderfluid', fallback: 'Silicate // Underfluid (Action RPG)', query: '/games/silicate-underfluid', glyph: '✧', accent: '#22d3ee' },
+  { sceneName: 'Arcade', labelKey: 'crumb.arcade', fallback: 'Math & CS Arcade + Daily Gauntlet', query: '/games/dfa-builder', glyph: '⚡', accent: '#38bdf8' },
   { sceneName: 'AchievementsHall', labelKey: 'crumb.achievementsHall', fallback: 'Hall of Achievements', query: '/achievements', glyph: '🏛', accent: '#fbbf24' },
 ]);
 
@@ -82,11 +84,11 @@ export function buildStructurePortals() {
   ];
   for (const plugin of structureRegistry.list()) {
     portals.push({
-      sceneName: 'Structures',
+      sceneName: 'StructureTypeHub',
       structureId: plugin.id,
       labelKey: null,
       fallback: plugin.shortName || plugin.name || plugin.id,
-      query: `/structures?type=${encodeURIComponent(plugin.id)}`,
+      query: `/structures/${encodeURIComponent(plugin.id)}`,
       glyph: '◇',
       accent: plugin.accent || '#38bdf8',
     });

@@ -1282,7 +1282,14 @@ export class SliceHUD {
           this.tutEyebrow.textContent = `TUTORIAL · STEP ${tutorialSnap.stepIndex + 1}/${tutorialSnap.total}`;
           this.tutTitle.textContent = tutorialSnap.step.title;
           this.tutInstruction.textContent = tutorialSnap.step.instruction;
-          this.tutHint.textContent = tutorialSnap.step.hint;
+          const sp = tutorialSnap.subProgress;
+          if (sp && 'beacon' in sp) {
+            this.tutHint.textContent = `Beacon [${sp.beacon ? '✓' : '○'}] · Droste Portal [${sp.portal ? '✓' : '○'}] — ${tutorialSnap.step.hint}`;
+          } else if (sp && 'loadout' in sp) {
+            this.tutHint.textContent = `Loadout [${sp.loadout ? '✓' : '○'}] · Pause Menu [${sp.pause ? '✓' : '○'}] — ${tutorialSnap.step.hint}`;
+          } else {
+            this.tutHint.textContent = tutorialSnap.step.hint;
+          }
         }
       }
     }

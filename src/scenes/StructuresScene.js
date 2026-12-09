@@ -38,6 +38,7 @@ export class StructuresScene {
   constructor(width, height) {
     this.sceneName = 'Structures';
     this.parentScene = null;
+    this.typeHubScene = null;
     this.hypergraphScene = null;
     this.soundProofScene = null;
     this.onNavigate = null;
@@ -121,7 +122,14 @@ export class StructuresScene {
 
     this.hud = new StructuresHUD({
       onEnterHub: () => this.enterHub(),
-      onSelectStructure: (id, opts) => this.selectStructure(id, opts || {}),
+      onEnterTypeHub: (id) => this.openTypeHub(id || this.activePlugin?.id),
+      onSelectStructure: (id, opts) => {
+        if (this.viewMode === 'hub' && this.typeHubScene && !opts?.presetId && !opts?.forceLab) {
+          this.openTypeHub(id);
+        } else {
+          this.selectStructure(id, opts || {});
+        }
+      },
       onSelectPreset: (presetId) => this.selectPreset(presetId),
       onParamChange: (paramId, value, opts) => this.setParam(paramId, value, opts || {}),
       onPluginAction: (action, arg) => this.handlePluginAction(action, arg),
@@ -335,6 +343,20 @@ export class StructuresScene {
     this._rebuildModel();
     this._syncHUD();
     if (!silent) this._emitSnapshot();
+  }
+
+  openTypeHub(structureId) {
+    const targetId = structureId || this.activePlugin?.id || HYPERGRAPH_PLUGIN_ID;
+    if (this.typeHubScene && this.onNavigate) {
+      this.typeHubScene.setStructureType(targetId, {
+        presetId:
+          this.activePlugin?.id === targetId ? this.activeInstance?.presetId || null : null,
+        silent: true,
+      });
+      this.onNavigate(this.typeHubScene);
+      return;
+    }
+    this.selectStructure(targetId);
   }
 
   selectStructure(structureId, { presetId = null, params = null, silent = false } = {}) {
@@ -841,7 +863,7 @@ export class StructuresScene {
         if (targetId) {
           audioEngine.unlock();
           audioEngine.playNote(NOTE_FREQUENCIES.PORTAL, { fromGesture: true });
-          this.selectStructure(targetId);
+          this.openTypeHub(targetId);
           return;
         }
       }

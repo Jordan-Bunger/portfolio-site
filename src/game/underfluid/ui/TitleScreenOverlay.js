@@ -27,6 +27,7 @@ export class TitleScreenOverlay {
   constructor({
     onContinue,
     onNewGame,
+    onStartTutorial,
     onLoadSlot,
     onDeleteSlot,
     onOpenCodex,
@@ -40,6 +41,7 @@ export class TitleScreenOverlay {
     this.callbacks = {
       onContinue,
       onNewGame,
+      onStartTutorial,
       onLoadSlot,
       onDeleteSlot,
       onOpenCodex,
@@ -177,7 +179,7 @@ export class TitleScreenOverlay {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.16em;color:#5eead4;">
           <span style="display:inline-block;width:7px;height:7px;border-radius:999px;background:#34d399;box-shadow:0 0 10px #34d399;"></span>
-          <span>PLAYABLE VERTICAL SLICE &middot; UNLISTED PREVIEW</span>
+          <span>PLAYABLE 3D VERTICAL SLICE &middot; /GAMES/SILICATE-UNDERFLUID</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <button type="button" data-action="toggle-music" style="cursor:pointer;padding:6px 12px;border-radius:999px;border:1px solid ${
@@ -188,7 +190,7 @@ export class TitleScreenOverlay {
             ${this.musicActive ? '&#9834; THEME MUSIC: ON' : '&#9834; ENABLE THEME MUSIC'}
           </button>
           <button type="button" data-action="exit-portfolio" style="cursor:pointer;padding:6px 12px;border-radius:999px;border:1px solid rgba(148,163,184,0.38);background:rgba(4,18,29,0.72);backdrop-filter:blur(8px);color:#cbd5e1;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.08em;">
-            &larr; PORTFOLIO
+            &larr; GAMES HUB
           </button>
         </div>
       </div>
@@ -224,8 +226,13 @@ export class TitleScreenOverlay {
                 ? 'rgba(4,18,29,0.78)'
                 : 'linear-gradient(135deg,rgba(6,182,212,0.34),rgba(16,185,129,0.32))'
             };color:#f0fdfa;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:0.12em;">
-              <span>&#10022; ${continueSlot ? 'NEW EXPEDITION' : 'PLAY DEMO'}</span>
-              <span style="font-size:10px;color:#7dd3fc;font-weight:500;">SAFE SANCTUARY START</span>
+              <span>&#10022; ${continueSlot ? 'NEW EXPEDITION' : 'PLAY SILICATE'}</span>
+              <span style="font-size:10px;color:#7dd3fc;font-weight:500;">STARTS IN LEVEL 0</span>
+            </button>
+
+            <button type="button" data-action="start-tutorial" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:9px 16px;border-radius:9px;border:1px solid rgba(52,211,153,0.52);background:rgba(6,78,59,0.34);color:#a7f3d0;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;">
+              <span>&#9672; LEVEL 0 TUTORIAL</span>
+              <span style="font-size:9px;color:#6ee7b7;font-weight:500;">15-STEP CALIBRATION</span>
             </button>
 
             <button type="button" data-action="cycle-difficulty" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-radius:9px;border:1px solid rgba(251,146,60,0.45);background:rgba(30,18,12,0.58);color:#fed7aa;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:0.08em;">
@@ -280,6 +287,9 @@ export class TitleScreenOverlay {
     });
     this.root.querySelector('[data-action="new-game"]')?.addEventListener('click', () => {
       this.callbacks.onNewGame?.();
+    });
+    this.root.querySelector('[data-action="start-tutorial"]')?.addEventListener('click', () => {
+      this.callbacks.onStartTutorial?.();
     });
     this.root.querySelectorAll('[data-action="toggle-load"]').forEach((btn) => {
       btn.addEventListener('click', () => {

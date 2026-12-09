@@ -6,10 +6,15 @@
     "status": "Open to hands-on Data, AI, and Software Engineering roles in tech & games.",
     "locations": "Open to Remote or US Relocation (Priority: Seattle, Bay Area, Pittsburgh)",
     "journey": [
-      "Bellingham, WA",
-      "Bozeman, MT",
-      "Berlin, DE (English Dept. internship)",
-      "Pittsburgh, PA",
+      "Oakland, CA (Born 1989)",
+      "Bellingham, WA (K-12 Sehome High School & Western Washington University B.S. Sociology 2011)",
+      "Redlands, CA (University of Redlands 2007-2009)",
+      "Berlin, Germany (Humboldt-Universitaet zu Berlin study abroad 2009-2010)",
+      "Phoenix, AZ & Las Vegas, NV (2012)",
+      "Bozeman, MT (Montana State University M.S. Statistics 2015, GTA & Statistical Consultant)",
+      "Walnut Creek, CA (Spring 2015)",
+      "Boston, MA (athenahealth Business Intelligence Analyst 2015-2018)",
+      "Pittsburgh, PA (Highmark Health 9 roles in Data & AI Engineering 2018-Present)",
       "Seattle, WA (Priority Relocation Hub)",
       "San Francisco Bay Area, CA (Priority Relocation Hub)"
     ]
@@ -23,15 +28,15 @@
   "experience": [
     {
       "organization": "Highmark Health",
-      "summary": "Progressed across 9 roles—from Engineer to Consultant, Manager, and back to hands-on IC Data Engineer—building enterprise data pipelines and analytics products."
+      "summary": "Progressed across 9 roles—from Engineer to Consultant, Manager, and back to hands-on IC Data & AI Engineer—building enterprise data pipelines and analytics products in Pittsburgh, PA (2018-Present)."
+    },
+    {
+      "organization": "athenahealth",
+      "summary": "Business Intelligence Analyst in Boston, MA (2015-2018) building healthcare analytics and enterprise reporting pipelines."
     },
     {
       "organization": "Montana State University",
-      "summary": "Statistical Consultant (experimental design & clinical studies) and Graduate Teaching Assistant in Statistics & Calculus."
-    },
-    {
-      "organization": "Core Engineering Focus",
-      "summary": "Translating messy systems into reliable, production-grade data and AI infrastructure."
+      "summary": "M.S. Statistics (2015); Statistical Consultant (2014-2015, biology & medicine) and Graduate Teaching Assistant in Statistics & Calculus."
     }
   ],
   "stack": {
@@ -120,11 +125,14 @@
     { "name": "Contact", "query": "?scene=contact", "description": "Articulated 3D Parabolic Satellite Dish / Orbital Signal Beacon with cursor gimbal tracking, RF transmission beam, and direct contact channels" },
     { "name": "Visitors", "query": "?scene=visitors", "description": "Full-site 21-scene 4-cluster live clickstream constellation & interactive 9V · 6E 3D Kafka/Cloud Run/BigQuery/Gemini architecture (?scene=visitors&arch=1)" },
     { "name": "Structures", "query": "/structures", "description": "Unified 25-hub 3D Data Structures & Mathematical Audiovisualization Constellation across 8 categories with Cross-Structure Operations & Soundproofs" },
+    { "name": "StructureTypeHub", "query": "/structures/hypergraph", "description": "Dedicated per-type 3D Structure Hub for every one of the 25 structures featuring live specimen preview, preset portals, operations & typed relations" },
     { "name": "DataAIHub", "query": "/data-ai", "description": "3D Data & AI Encyclopedia Hub across all 14 domain groups and 84 executable DuckDB/Pyodide labs" },
     { "name": "DataAIGroup", "query": "/data-ai/sql-query-internals", "description": "3D Topic Group constellation with Basic/Intermediate/Advanced tracks and related-topics hypergraph portals" },
     { "name": "DataAITopic", "query": "/data-ai/sql-query-internals/joins-execution-plans", "description": "Bespoke 3D step-through SQL/Python trace, 3D Architecture Blueprint, opt-in DuckDB/Pyodide sandbox, SoundProof Loom bridge & Quiz Me mode" },
-    { "name": "Games", "query": "/games", "description": "3D Games Hub hypergraph featuring playable hypergraph puzzles and interactive projects" },
+    { "name": "Games", "query": "/games", "description": "5-node 3D Games Hub constellation featuring Hypergraph Puzzles, Silicate // Underfluid, DFA Builder, Game of Life Challenges, Nash Duel & Daily Timed Gauntlet" },
     { "name": "PuzzleHub", "query": "/games/puzzles", "description": "12-stage 3D Hypergraph Reconstruction Puzzle Constellation across 4 complexity tiers" },
+    { "name": "Arcade", "query": "/games/dfa-builder", "description": "Interactive 3D Math & CS Arcade hosting DFA Builder, Game of Life Challenges, Nash Equilibrium Duel (18 stages) & Daily Timed Gauntlet" },
+    { "name": "SilicateUnderfluid", "query": "/games/silicate-underfluid", "description": "Publicly unveiled tri-biome 3D bio-tech action RPG vertical slice featuring a standalone 15-step Level 0 Calibration Chamber" },
     { "name": "Hypergraphs", "query": "?scene=hypergraphs", "description": "T0 hypergraph encyclopedia, exact invariants, live 3D witnesses, Web Audio synth, and 3D Quiz Me mode" },
     { "name": "SoundProof", "query": "?scene=soundproof", "description": "Acoustic Loom 90-degree geometric time-pitch duality (M <-> M^T) and 3D Interactive Synth / DJ Deck" },
     { "name": "HypergraphOps", "query": "?scene=ops", "description": "Combinatorial Algebra Operations Engine (Direct Sum, Cartesian, Tensor, Composition, Unary Tr(H))" },

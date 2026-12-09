@@ -5,8 +5,11 @@ import { AboutHUD } from '../ui/AboutHUD.js';
 import { ABOUT_TOPICS } from '../data/aboutTopics.js';
 import { WORLD_GEOJSON, extractGeoJsonLineSegments } from '../data/worldGeoJson.js';
 import {
+  ABOUT_CITY_PINS,
   ABOUT_JOURNEY_DATA,
   ABOUT_JOURNEY_STOPS,
+  ABOUT_TRIP_ARCS,
+  ABOUT_VISITED_PLACES,
   GLOBE_RADIUS,
   computeGlobeFocusOrientation,
   getIncomingLegForStopIndex,
@@ -14,6 +17,11 @@ import {
   getStopIndexById,
   getStopSurfacePosition,
 } from '../data/aboutJourney.js';
+import {
+  NORTH_AMERICA_REGIONS_GEOJSON,
+  getNorthAmericaCoverageStats,
+  triangulateRegionOnSphere,
+} from '../data/northAmericaRegionsGeoJson.js';
 import { latLonTo3D } from '../math/structures/geographiesPlugin.js';
 import { audioEngine, NOTE_FREQUENCIES } from '../services/audioEngine.js';
 import { achievements } from '../services/achievements.js';
@@ -348,15 +356,29 @@ export class AboutScene {
 
     this.pinNodes = [];
     this.pinHitTargets = [];
+    this.visitedPinNodes = [];
+    this.visitedHitTargets = [];
+    this.tripArcEntries = [];
+    this.choroplethEntries = [];
+    this.choroplethHitTargets = [];
     this.journeyArcs = [];
     this._disposables = [];
+
+    // P11.3 layer filter state
+    this.pinFilter = 'all'; // 'all' | 'lived' | 'visited' | 'hub'
+    this.showChoropleth = true;
+    this.showTripArcs = false;
+    this.selectedVisitedId = null;
+    this.selectedRegionId = null;
 
     this._aestheticId = getCurrentAestheticId();
 
     this._buildAmbientStars();
     this._buildGeoJsonGlobe();
+    this._buildNorthAmericaChoropleth();
     this._buildJourneyArcs();
     this._buildGeographicPins();
+    this._buildVisitedPinsAndTripArcs();
 
     this.backButton = new BackButton(this.scene, {
       position: new THREE.Vector3(0, -2.9, 0),
@@ -373,6 +395,10 @@ export class AboutScene {
       onSelectTopic: (topicIndex) => this.selectTopic(topicIndex),
       onToggleAutoplay: () => this.toggleAutoplay(),
       onTimelineToggle: () => this.updateResponsiveFraming(true),
+      onSetLayerFilter: (filter) => this.setLayerFilter(filter),
+      onToggleChoropleth: () => this.toggleChoropleth(),
+      onToggleTripArcs: () => this.toggleTripArcs(),
+      onSelectVisited: (id) => this.selectVisitedPlace(id),
     });
 
     // Interaction, slerp & autoplay state
@@ -631,6 +657,185 @@ export class AboutScene {
     });
   }
 
+  _buildNorthAmericaChoropleth() {
+    this.choroplethGroup = new THREE.Group();
+    this.globeSpinGroup.add(this.choroplethGroup);
+
+    for (const feat of NORTH_AMERICA_REGIONS_GEOJSON.features) {
+      const ring = feat.geometry?.coordinates?.[0];
+      if (!ring) continue;
+      const verts = triangulateRegionOnSphere(ring, SPHERE_RADIUS * 1.0045);
+      if (verts.length === 0) continue;
+
+      const geo = this._trackDisposable(new THREE.BufferGeometry());
+      geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+      geo.computeVertexNormals();
+
+      const status = feat.properties.status;
+      const baseColor =
+        status === 'lived' ? 0xec4899 : status === 'visited' ? 0x10b981 : 0x475569;
+      const baseOpacity = status === 'lived' ? 0.44 : status === 'visited' ? 0.34 : 0.1;
+
+      const mat = this._trackDisposable(
+        new THREE.MeshBasicMaterial({
+          color: baseColor,
+          transparent: true,
+          opacity: baseOpacity,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })
+      );
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.userData = {
+        regionProps: feat.properties,
+        isAestheticDecor: true,
+      };
+      this.choroplethGroup.add(mesh);
+      this.choroplethHitTargets.push(mesh);
+      this.choroplethEntries.push({
+        props: feat.properties,
+        mesh,
+        mat,
+      });
+    }
+  }
+
+  _buildVisitedPinsAndTripArcs() {
+    this.visitedPinsGroup = new THREE.Group();
+    this.globeSpinGroup.add(this.visitedPinsGroup);
+
+    this.tripArcsGroup = new THREE.Group();
+    this.tripArcsGroup.visible = this.showTripArcs;
+    this.globeSpinGroup.add(this.tripArcsGroup);
+
+    const ringGeo = this._trackDisposable(new THREE.TorusGeometry(0.056, 0.015, 8, 24));
+    const coreGeo = this._trackDisposable(new THREE.SphereGeometry(0.032, 10, 8));
+    const hitGeo = this._trackDisposable(new THREE.SphereGeometry(0.17, 10, 8));
+    const hitMat = this._trackDisposable(
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+
+    const palette = this._getPalette();
+
+    ABOUT_VISITED_PLACES.forEach((place, idx) => {
+      const surfaceArr = getStopSurfacePosition(place, SPHERE_RADIUS);
+      const surfacePos = new THREE.Vector3(surfaceArr[0], surfaceArr[1], surfaceArr[2]);
+      const normalDir = surfacePos.clone().normalize();
+      const tipPos = normalDir.clone().multiplyScalar(SPHERE_RADIUS + 0.115);
+
+      const assembly = new THREE.Group();
+      this.visitedPinsGroup.add(assembly);
+
+      const stemMat = this._trackDisposable(
+        new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.72 })
+      );
+      const stem = new THREE.Line(
+        this._trackDisposable(new THREE.BufferGeometry().setFromPoints([surfacePos, tipPos])),
+        stemMat
+      );
+      stem.userData.isAestheticDecor = true;
+      assembly.add(stem);
+
+      const headGroup = new THREE.Group();
+      headGroup.position.copy(tipPos);
+      assembly.add(headGroup);
+
+      const ringMat = this._trackDisposable(
+        new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.9 })
+      );
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.lookAt(normalDir.clone().multiplyScalar(SPHERE_RADIUS * 2));
+      ring.userData.isAestheticDecor = true;
+      headGroup.add(ring);
+
+      const coreMat = this._trackDisposable(
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.92 })
+      );
+      const core = new THREE.Mesh(coreGeo, coreMat);
+      core.userData.isAestheticDecor = true;
+      headGroup.add(core);
+
+      const hit = new THREE.Mesh(hitGeo, hitMat);
+      hit.userData = { visitedId: place.id, isInteractable: true };
+      headGroup.add(hit);
+      this.visitedHitTargets.push(hit);
+
+      let labelSprite = null;
+      let labelMat = null;
+      if (typeof document !== 'undefined') {
+        const canvas = document.createElement('canvas');
+        canvas.width = 280;
+        canvas.height = 70;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.clearRect(0, 0, 280, 70);
+          ctx.beginPath();
+          ctx.roundRect(12, 10, 256, 50, 25);
+          ctx.fillStyle = palette.spriteBg;
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.7)';
+          ctx.stroke();
+          ctx.font = '700 24px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#34d399';
+          ctx.fillText(`✦ ${place.shortLabel}`, 140, 36, 232);
+        }
+        const tex = this._trackDisposable(new THREE.CanvasTexture(canvas));
+        tex.colorSpace = THREE.SRGBColorSpace;
+        labelMat = this._trackDisposable(
+          new THREE.SpriteMaterial({
+            map: tex,
+            color: new THREE.Color(...palette.spriteTint),
+            transparent: true,
+            opacity: 0.88,
+            depthWrite: false,
+          })
+        );
+        labelSprite = new THREE.Sprite(labelMat);
+        labelSprite.position.copy(normalDir).multiplyScalar(SPHERE_RADIUS + 0.24);
+        labelSprite.scale.set(0.56, 0.14, 1);
+        labelSprite.raycast = () => {};
+        labelSprite.userData.isAestheticDecor = true;
+        assembly.add(labelSprite);
+      }
+
+      this.visitedPinNodes.push({
+        index: idx,
+        place,
+        assembly,
+        headGroup,
+        ringMat,
+        coreMat,
+        stemMat,
+        labelSprite,
+        labelMat,
+      });
+    });
+
+    // Opt-in chronological Trip Arcs radiating from whichever Lived chapter was active
+    ABOUT_TRIP_ARCS.forEach((arcData) => {
+      const pts = arcData.points.map(([x, y, z]) => new THREE.Vector3(x, y, z));
+      const geo = this._trackDisposable(new THREE.BufferGeometry().setFromPoints(pts));
+      const mat = this._trackDisposable(
+        new THREE.LineDashedMaterial({
+          color: 0x34d399,
+          dashSize: 0.08,
+          gapSize: 0.055,
+          transparent: true,
+          opacity: 0.7,
+        })
+      );
+      const line = new THREE.Line(geo, mat);
+      line.computeLineDistances();
+      line.raycast = () => {};
+      line.userData.isAestheticDecor = true;
+      this.tripArcsGroup.add(line);
+      this.tripArcEntries.push({ arcData, line, mat });
+    });
+  }
+
   _buildGeographicPins() {
     const surfaceRingGeo = this._trackDisposable(new THREE.RingGeometry(0.03, 0.052, 20));
     const chapterHeadGeo = this._trackDisposable(new THREE.OctahedronGeometry(0.068, 0));
@@ -648,8 +853,10 @@ export class AboutScene {
 
     const palette = this._getPalette();
 
-    ABOUT_JOURNEY_STOPS.forEach((stop, index) => {
-      const tuning = PIN_LAYOUT_TUNING[stop.id] || {
+    ABOUT_CITY_PINS.forEach((cityPin, pinIdx) => {
+      const stop = cityPin.primaryStop;
+      const index = cityPin.primaryStopIndex;
+      const tuning = PIN_LAYOUT_TUNING[stop.cityKey] || PIN_LAYOUT_TUNING[stop.id] || {
         stemHeight: 0.17,
         labelTangentLat: 0.1,
         labelTangentLon: 0,
@@ -746,7 +953,13 @@ export class AboutScene {
 
       // Forgiving invisible hit sphere
       const hitTarget = new THREE.Mesh(hitGeo, hitMat);
-      hitTarget.userData = { pinIndex: index, stopId: stop.id, isInteractable: true };
+      hitTarget.userData = {
+        pinNodeIndex: pinIdx,
+        pinIndex: index,
+        stopIndices: cityPin.stopIndices,
+        stopId: stop.id,
+        isInteractable: true,
+      };
       headGroup.add(hitTarget);
       this.pinHitTargets.push(hitTarget);
 
@@ -793,7 +1006,10 @@ export class AboutScene {
       }
 
       this.pinNodes.push({
+        pinNodeIndex: pinIdx,
         index,
+        stopIndices: cityPin.stopIndices,
+        cityKey: cityPin.cityKey,
         stop,
         isHub,
         normalDir,
@@ -867,16 +1083,99 @@ export class AboutScene {
       }
     }
 
+    // Apply 8-aesthetic choropleth colors (high-contrast on Light & Risograph)
+    for (const entry of this.choroplethEntries) {
+      const st = entry.props.status;
+      const isSelected = entry.props.id === this.selectedRegionId;
+      if (isLight) {
+        entry.mat.color.setHex(
+          st === 'lived' ? 0xbe123c : st === 'visited' ? 0x047857 : 0x94a3b8
+        );
+        entry.mat.opacity = isSelected ? 0.72 : st === 'lived' ? 0.5 : st === 'visited' ? 0.38 : 0.14;
+      } else {
+        entry.mat.color.setHex(
+          st === 'lived' ? p.chapterPin : st === 'visited' ? 0x10b981 : 0x334155
+        );
+        entry.mat.opacity = isSelected ? 0.75 : st === 'lived' ? 0.44 : st === 'visited' ? 0.34 : 0.1;
+      }
+    }
+
     this._refreshSpritesForThemeOrLocale();
+  }
+
+  setLayerFilter(filter) {
+    const clean = ['all', 'lived', 'visited', 'hub'].includes(filter) ? filter : 'all';
+    this.pinFilter = clean;
+    for (const pin of this.pinNodes) {
+      const show =
+        clean === 'all' || (clean === 'hub' && pin.isHub) || (clean === 'lived' && !pin.isHub);
+      pin.assembly.visible = show;
+    }
+    if (this.visitedPinsGroup) {
+      this.visitedPinsGroup.visible = clean === 'all' || clean === 'visited';
+    }
+    for (const arc of this.journeyArcs) {
+      arc.line.visible = clean === 'all' || (clean === 'lived' && !arc.isHub) || (clean === 'hub' && arc.isHub);
+      arc.pulseMesh.visible = arc.line.visible;
+    }
+    this.hud.setLayerState?.({
+      pinFilter: this.pinFilter,
+      showChoropleth: this.showChoropleth,
+      showTripArcs: this.showTripArcs,
+    });
+  }
+
+  toggleChoropleth() {
+    this.showChoropleth = !this.showChoropleth;
+    if (this.choroplethGroup) this.choroplethGroup.visible = this.showChoropleth;
+    this.hud.setLayerState?.({
+      pinFilter: this.pinFilter,
+      showChoropleth: this.showChoropleth,
+      showTripArcs: this.showTripArcs,
+    });
+  }
+
+  toggleTripArcs() {
+    this.showTripArcs = !this.showTripArcs;
+    if (this.tripArcsGroup) this.tripArcsGroup.visible = this.showTripArcs;
+    this.hud.setLayerState?.({
+      pinFilter: this.pinFilter,
+      showChoropleth: this.showChoropleth,
+      showTripArcs: this.showTripArcs,
+    });
+  }
+
+  selectVisitedPlace(visitedId) {
+    const place = ABOUT_VISITED_PLACES.find((p) => p.id === visitedId);
+    if (!place) return;
+    this.selectedVisitedId = place.id;
+    this.selectedRegionId = null;
+    this.stopAutoplay();
+    audioEngine.unlock();
+    audioEngine.playNote(NOTE_FREQUENCIES.PORTAL, { fromGesture: true });
+    this._focusStopOrientation(place, true);
+    this.hud.showVisitedPlace?.(place);
+    this.updateResponsiveFraming(true);
+    achievements.recordAboutVisitedPlace?.(place.id);
+  }
+
+  selectRegion(props) {
+    if (!props) return;
+    this.selectedRegionId = props.id;
+    this._applyGlobeAestheticPalette();
+    audioEngine.unlock();
+    audioEngine.playNote(NOTE_FREQUENCIES.ABOUT_NODES[0], { fromGesture: true });
+    this.hud.showRegionStatus?.(props, getNorthAmericaCoverageStats());
   }
 
   _refreshSpritesForThemeOrLocale() {
     const p = this._getPalette();
     for (const pin of this.pinNodes) {
       if (!pin.labelCanvas || !pin.labelTexture) continue;
+      const isSelected = pin.stopIndices.includes(this.selectedStopIndex);
       drawStopSpriteCanvas(pin.labelCanvas, pin.stop, p, {
-        active: pin.index === this.selectedStopIndex,
-        hovered: pin.index === this.hoveredPinIndex,
+        active: isSelected,
+        hovered: pin.pinNodeIndex === this.hoveredPinIndex,
       });
       pin.labelTexture.needsUpdate = true;
     }
@@ -971,7 +1270,7 @@ export class AboutScene {
     { openHud = true, syncTopic = true, fromAutoplay = false, silent = false } = {}
   ) {
     if (!this.isSceneActive || this._isTransitioning) return;
-    const count = this.pinNodes.length;
+    const count = ABOUT_JOURNEY_STOPS.length;
     if (count === 0) return;
 
     if (!fromAutoplay && this.isAutoplaying) {
@@ -979,14 +1278,15 @@ export class AboutScene {
     }
 
     const normalizedIndex = ((index % count) + count) % count;
-    const pin = this.pinNodes[normalizedIndex];
-    if (!pin) return;
+    const stop = ABOUT_JOURNEY_STOPS[normalizedIndex];
+    if (!stop) return;
 
     const changed = this.selectedStopIndex !== normalizedIndex;
     this.selectedStopIndex = normalizedIndex;
+    this.selectedVisitedId = null;
 
     if (syncTopic) {
-      const linkedIdx = ABOUT_TOPICS.findIndex((tp) => tp.id === pin.stop.linkedTopicId);
+      const linkedIdx = ABOUT_TOPICS.findIndex((tp) => tp.id === stop.linkedTopicId);
       if (linkedIdx >= 0) {
         this.selectedTopicIndex = linkedIdx;
       }
@@ -994,12 +1294,12 @@ export class AboutScene {
 
     if (changed && !silent) {
       const freq =
-        NOTE_FREQUENCIES.ABOUT_NODES[pin.stop.noteIndex % NOTE_FREQUENCIES.ABOUT_NODES.length] ||
+        NOTE_FREQUENCIES.ABOUT_NODES[stop.noteIndex % NOTE_FREQUENCIES.ABOUT_NODES.length] ||
         NOTE_FREQUENCIES.ABOUT;
       audioEngine.playNote(freq);
     }
 
-    achievements.recordAboutStopVisited?.(pin.stop.id);
+    achievements.recordAboutStopVisited?.(stop.id);
 
     if (openHud) {
       this.hud.showStopAndTopic(normalizedIndex, this.selectedTopicIndex);
@@ -1008,7 +1308,7 @@ export class AboutScene {
     }
 
     this._refreshSpritesForThemeOrLocale();
-    this._focusStopOrientation(pin.stop, true);
+    this._focusStopOrientation(stop, true);
     this.updateResponsiveFraming(true);
     this._emitSnapshot();
 
@@ -1019,12 +1319,12 @@ export class AboutScene {
       t(
         'aboutGlobe.a11yStopFocused',
         {
-          place: pin.stop.fullLabel,
-          order: pin.stop.order,
+          place: stop.fullLabel,
+          order: stop.order,
           total: ABOUT_JOURNEY_STOPS.length,
           leg: legMsg,
         },
-        `Focused ${pin.stop.fullLabel} (${pin.stop.order} of ${ABOUT_JOURNEY_STOPS.length})${legMsg}`
+        `Focused ${stop.fullLabel} (${stop.order} of ${ABOUT_JOURNEY_STOPS.length})${legMsg}`
       )
     );
   }
@@ -1287,9 +1587,9 @@ export class AboutScene {
     if (this.isSceneActive) {
       this.updateResponsiveFraming(false);
       if (this.selectedStopIndex !== -1) {
-        const activePin = this.pinNodes[this.selectedStopIndex];
-        if (activePin) {
-          this._focusStopOrientation(activePin.stop, false);
+        const activeStop = ABOUT_JOURNEY_STOPS[this.selectedStopIndex];
+        if (activeStop) {
+          this._focusStopOrientation(activeStop, false);
         }
       }
       this.backButton.updateLabelPosition(this.camera);
@@ -1338,12 +1638,41 @@ export class AboutScene {
       return;
     }
 
-    const hits = raycaster.intersectObjects(this.pinHitTargets, false);
+    // 1. Lived / Hub city pins (repeat clicks on multi-chapter cities like Bellingham cycle through chapters)
+    const visibleCityTargets = this.pinHitTargets.filter((tObj) => tObj.parent?.parent?.visible !== false);
+    const hits = raycaster.intersectObjects(visibleCityTargets, false);
     if (hits.length > 0) {
-      const pinIndex = hits[0].object.userData?.pinIndex;
-      if (Number.isInteger(pinIndex)) {
-        this.selectStop(pinIndex);
+      const ud = hits[0].object.userData || {};
+      const indices = Array.isArray(ud.stopIndices) && ud.stopIndices.length ? ud.stopIndices : [ud.pinIndex];
+      const curPos = indices.indexOf(this.selectedStopIndex);
+      const nextStopIdx = curPos >= 0 ? indices[(curPos + 1) % indices.length] : indices[0];
+      if (Number.isInteger(nextStopIdx)) {
+        this.selectStop(nextStopIdx);
         return;
+      }
+    }
+
+    // 2. Visited international & regional pins
+    if (this.visitedPinsGroup?.visible && this.visitedHitTargets.length) {
+      const vHits = raycaster.intersectObjects(this.visitedHitTargets, false);
+      if (vHits.length > 0) {
+        const visitedId = vHits[0].object.userData?.visitedId;
+        if (visitedId) {
+          this.selectVisitedPlace(visitedId);
+          return;
+        }
+      }
+    }
+
+    // 3. US State / Canadian Province choropleth inspection
+    if (this.showChoropleth && this.choroplethHitTargets.length) {
+      const rHits = raycaster.intersectObjects(this.choroplethHitTargets, false);
+      if (rHits.length > 0) {
+        const props = rHits[0].object.userData?.regionProps;
+        if (props) {
+          this.selectRegion(props);
+          return;
+        }
       }
     }
 
@@ -1360,9 +1689,10 @@ export class AboutScene {
 
     let nextHovered = -1;
     if (isActive && !this._isTransitioning && !this.backButton.hovered && raycaster) {
-      const hits = raycaster.intersectObjects(this.pinHitTargets, false);
+      const visibleTargets = this.pinHitTargets.filter((tObj) => tObj.parent?.parent?.visible !== false);
+      const hits = raycaster.intersectObjects(visibleTargets, false);
       if (hits.length > 0) {
-        const hitIndex = hits[0].object.userData?.pinIndex;
+        const hitIndex = hits[0].object.userData?.pinNodeIndex;
         if (Number.isInteger(hitIndex)) {
           nextHovered = hitIndex;
         }
@@ -1393,8 +1723,8 @@ export class AboutScene {
 
     const blendStep = Math.min(1, dt * 10);
     for (const pin of this.pinNodes) {
-      const isHovered = pin.index === this.hoveredPinIndex;
-      const isSelected = pin.index === this.selectedStopIndex;
+      const isHovered = pin.pinNodeIndex === this.hoveredPinIndex;
+      const isSelected = pin.stopIndices.includes(this.selectedStopIndex);
 
       pin.hoverBlend += ((isHovered ? 1 : 0) - pin.hoverBlend) * blendStep;
       pin.activeBlend += ((isSelected ? 1 : 0) - pin.activeBlend) * blendStep;
@@ -1487,7 +1817,7 @@ export class AboutScene {
       this._autoplayTimer += uiDt;
       if (this._autoplayTimer >= AUTOPLAY_INTERVAL_SEC) {
         this._autoplayTimer = 0;
-        const nextIdx = (this.selectedStopIndex + 1) % this.pinNodes.length;
+        const nextIdx = (this.selectedStopIndex + 1) % ABOUT_JOURNEY_STOPS.length;
         this.selectStop(nextIdx, { fromAutoplay: true, openHud: true });
       }
     }

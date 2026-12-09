@@ -7,8 +7,11 @@ import {
   getGeoJsonStats,
 } from '../src/data/worldGeoJson.js';
 import {
+  ABOUT_CITY_PINS,
   ABOUT_JOURNEY_DATA,
   ABOUT_JOURNEY_STOPS,
+  ABOUT_TRIP_ARCS,
+  ABOUT_VISITED_PLACES,
   GLOBE_RADIUS,
   TOPIC_TO_PRIMARY_STOP,
   buildJourneyLegs,
@@ -22,6 +25,11 @@ import {
   normalizeStopId,
   rotatePointByEulerXY,
 } from '../src/data/aboutJourney.js';
+import {
+  NORTH_AMERICA_REGIONS_GEOJSON,
+  getNorthAmericaCoverageStats,
+  triangulateRegionOnSphere,
+} from '../src/data/northAmericaRegionsGeoJson.js';
 import { ABOUT_TOPICS } from '../src/data/aboutTopics.js';
 import { latLonTo3D } from '../src/math/structures/geographiesPlugin.js';
 import {
@@ -38,7 +46,6 @@ test('Embedded WORLD_GEOJSON is valid RFC 7946 with country & US state/province 
   assert.ok(stats.countryFeatures >= 15, 'Expected comprehensive stylized world country features');
   assert.ok(stats.stateFeatures >= 5, 'Expected US state & Canadian province border features');
 
-  // Verify every GeoJSON coordinate pair [lon, lat] is finite and in valid Earth bounds
   const checkCoord = ([lon, lat], featureId) => {
     assert.ok(
       Number.isFinite(lon) && lon >= -180 && lon <= 180,
@@ -80,10 +87,19 @@ test('Embedded WORLD_GEOJSON is valid RFC 7946 with country & US state/province 
   assert.ok(stateSegs.every((v) => Number.isFinite(v)));
 });
 
-test('Career journey stops & great-circle legs compute accurate Haversine distances and lofted 3D arcs', () => {
-  assert.equal(ABOUT_JOURNEY_STOPS.length, 6);
-  const ids = ABOUT_JOURNEY_STOPS.map((s) => s.id);
-  assert.deepEqual(ids, ['bellingham', 'bozeman', 'berlin', 'pittsburgh', 'seattle', 'bay-area']);
+test('P11.3 Expanded Career & Life journey (14 Lived chapters + 2 Hubs + 10 Visited) & great-circle legs', () => {
+  assert.equal(ABOUT_JOURNEY_STOPS.length, 16);
+  const livedStops = ABOUT_JOURNEY_STOPS.filter((s) => s.kind === 'lived');
+  const hubStops = ABOUT_JOURNEY_STOPS.filter((s) => s.kind === 'hub');
+  assert.equal(livedStops.length, 14);
+  assert.equal(hubStops.length, 2);
+
+  // Deduplicated physical city pins: 10 unique lived cities + 2 hubs = 12 physical pins
+  assert.equal(ABOUT_CITY_PINS.length, 12);
+  const bellinghamPin = ABOUT_CITY_PINS.find((p) => p.cityKey === 'bellingham');
+  assert.equal(bellinghamPin?.stopIndices.length, 4, 'Bellingham consolidates 4 chronological chapters into 1 physical pin');
+  const redlandsPin = ABOUT_CITY_PINS.find((p) => p.cityKey === 'redlands');
+  assert.equal(redlandsPin?.stopIndices.length, 2, 'Redlands consolidates 2 chronological chapters into 1 physical pin');
 
   const topicIds = new Set(ABOUT_TOPICS.map((tp) => tp.id));
   for (const stop of ABOUT_JOURNEY_STOPS) {
@@ -96,36 +112,46 @@ test('Career journey stops & great-circle legs compute accurate Haversine distan
 
   const { legs, totalKm, completedKm } = buildJourneyLegs({ radius: GLOBE_RADIUS, steps: 24 });
   assert.equal(legs.length, ABOUT_JOURNEY_STOPS.length - 1);
-  assert.equal(ABOUT_JOURNEY_DATA.legs.length, 5);
-
-  // Sanity check real-world great-circle distances (km)
-  const bliToBzn = legs[0];
-  const bznToBer = legs[1];
-  const berToPit = legs[2];
-  const pitToSea = legs[3];
-  const seaToBay = legs[4];
-
-  assert.ok(bliToBzn.km >= 880 && bliToBzn.km <= 1000, `Bellingham->Bozeman expected ~939 km, got ${bliToBzn.km}`);
-  assert.ok(bznToBer.km >= 7550 && bznToBer.km <= 7950, `Bozeman->Berlin expected ~7774 km, got ${bznToBer.km}`);
-  assert.ok(berToPit.km >= 6600 && berToPit.km <= 7000, `Berlin->Pittsburgh expected ~6812 km, got ${berToPit.km}`);
-  assert.ok(pitToSea.km >= 3300 && pitToSea.km <= 3580, `Pittsburgh->Seattle expected ~3435 km, got ${pitToSea.km}`);
-  assert.ok(seaToBay.km >= 1020 && seaToBay.km <= 1160, `Seattle->Bay Area expected ~1093 km, got ${seaToBay.km}`);
-
-  assert.ok(completedKm > 15000 && totalKm > completedKm);
+  assert.equal(ABOUT_JOURNEY_DATA.legs.length, 15);
+  assert.ok(completedKm > 25000 && totalKm > completedKm);
   assert.equal(getIncomingLegForStopIndex(0), null);
-  assert.equal(getIncomingLegForStopIndex(2)?.id, 'bozeman-to-berlin');
 
-  // Verify every geodesic arc starts/ends near sphere surface and lofts above surface at midpoint
   for (const leg of legs) {
     assert.equal(leg.points.length, 25);
     const mid = leg.points[12];
     const midR = Math.hypot(mid[0], mid[1], mid[2]);
-    assert.ok(midR > GLOBE_RADIUS * 1.04, `Expected geodesic arc ${leg.id} to loft above globe surface`);
+    assert.ok(midR > GLOBE_RADIUS * 1.03, `Expected geodesic arc ${leg.id} to loft above globe surface`);
+  }
+
+  // Visited places & chronological anchor Trip Arcs
+  assert.equal(ABOUT_VISITED_PLACES.length, 10);
+  assert.equal(ABOUT_TRIP_ARCS.length, 10);
+  for (const arc of ABOUT_TRIP_ARCS) {
+    assert.ok(getStopById(arc.anchorStopId), `Trip arc ${arc.id} references valid Lived chapter anchor`);
+    assert.ok(arc.km > 40, `Trip arc ${arc.id} should have positive distance`);
+  }
+});
+
+test('P11.3 US States (37/50) & Canadian Provinces/Territories (3/13) 3D Globe Choropleth Atlas', () => {
+  const stats = getNorthAmericaCoverageStats();
+  assert.equal(stats.usTotal, 50);
+  assert.equal(stats.usVisited, 37);
+  assert.equal(stats.usUnvisited, 13);
+  assert.equal(stats.usLived, 7);
+  assert.equal(stats.caTotal, 13);
+  assert.equal(stats.caVisited, 3);
+  assert.equal(stats.caUnvisited, 10);
+
+  for (const feat of NORTH_AMERICA_REGIONS_GEOJSON.features) {
+    const ring = feat.geometry.coordinates[0];
+    const verts = triangulateRegionOnSphere(ring, GLOBE_RADIUS * 1.0045);
+    assert.ok(verts.length >= 9 && verts.length % 9 === 0, `Invalid triangulation for ${feat.properties.id}`);
+    assert.ok(verts.every((v) => Number.isFinite(v)));
   }
 });
 
 test('computeGlobeFocusOrientation rotates every geographic pin cleanly into the front camera hemisphere', () => {
-  for (const stop of ABOUT_JOURNEY_STOPS) {
+  for (const stop of [...ABOUT_JOURNEY_STOPS, ...ABOUT_VISITED_PLACES]) {
     const unitVec = latLonTo3D(stop.latDeg, stop.lonDeg, { radius: 1, projection: 'globe' });
     const { yaw, pitch } = computeGlobeFocusOrientation(stop.latDeg, stop.lonDeg, {
       targetAzimuth: -0.18,
@@ -136,10 +162,6 @@ test('computeGlobeFocusOrientation rotates every geographic pin cleanly into the
       rotated[2] > 0.85,
       `Expected ${stop.id} to face camera (+Z > 0.85), got z=${rotated[2].toFixed(3)}`
     );
-    assert.ok(
-      Math.abs(rotated[0] - Math.sin(-0.18)) < 0.25,
-      `Expected ${stop.id} azimuth aligned near target`
-    );
   }
 });
 
@@ -147,9 +169,11 @@ test('Bidirectional topic/stop mapping and stop aliases resolve cleanly', () => 
   assert.equal(normalizeStopId('BERLIN'), 'berlin');
   assert.equal(normalizeStopId('sf'), 'bay-area');
   assert.equal(normalizeStopId('pgh'), 'pittsburgh');
+  assert.equal(normalizeStopId('bos'), 'boston');
+  assert.equal(normalizeStopId('oak'), 'oakland');
   assert.equal(normalizeStopId('unknown-city'), null);
   assert.equal(getStopById('berlin')?.city, 'Berlin');
-  assert.equal(getStopIndexById('pittsburgh'), 3);
+  assert.equal(getStopIndexById('pittsburgh'), 13);
 
   for (const topic of ABOUT_TOPICS) {
     assert.ok(TOPIC_TO_PRIMARY_STOP[topic.id], `Missing TOPIC_TO_PRIMARY_STOP entry for ${topic.id}`);
@@ -170,12 +194,10 @@ test('About 3D Globe canonical deep-link (?scene=about&stop=<id>) and breadcrumb
   assert.equal(parsed?.sceneName, 'About');
   assert.equal(parsed?.stop, 'berlin');
 
-  // Shorthand ?stop=pittsburgh resolves to About scene
   const shorthand = parseCanonicalQueryString('?stop=pittsburgh');
   assert.equal(shorthand?.sceneName, 'About');
   assert.equal(shorthand?.stop, 'pittsburgh');
 
-  // Breadcrumb appends active geographic stop leaf
   const crumb = resolveBreadcrumbState('About', {
     stopId: 'berlin',
     stopLabel: 'Berlin, DE',

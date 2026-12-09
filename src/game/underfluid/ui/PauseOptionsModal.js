@@ -30,6 +30,7 @@ function formatSavedTime(iso) {
 export class PauseOptionsModal {
   constructor({
     onResume,
+    onDeployLevel1,
     onReturnToTitle,
     onExitToPortfolio,
     onOptionsChange,
@@ -54,6 +55,7 @@ export class PauseOptionsModal {
   } = {}) {
     this.callbacks = {
       onResume,
+      onDeployLevel1,
       onReturnToTitle,
       onExitToPortfolio,
       onOptionsChange,
@@ -408,9 +410,20 @@ export class PauseOptionsModal {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid rgba(94,234,212,0.2);background:rgba(4,14,24,0.82);">
         <div>
           <div style="font-size:10px;letter-spacing:0.18em;color:#5eead4;">SILICATE // UNDERFLUID</div>
-          <div style="font-size:15px;font-weight:700;color:#f0fdfa;margin-top:2px;">${this.fromTitle ? 'OPTIONS &amp; SAVES' : 'PAUSED // OPTIONS'}</div>
+          <div style="font-size:15px;font-weight:700;color:#f0fdfa;margin-top:2px;">${
+            this.fromTitle
+              ? 'OPTIONS &amp; SAVES'
+              : snap.inTutorial
+              ? 'LEVEL 0 // CALIBRATION PAUSED'
+              : 'PAUSED // OPTIONS'
+          }</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${
+            snap.inTutorial && !this.fromTitle
+              ? `<button type="button" data-action="deploy-level1" style="cursor:pointer;padding:7px 14px;border-radius:8px;border:1px solid rgba(52,211,153,0.9);background:linear-gradient(135deg,rgba(16,185,129,0.42),rgba(13,148,136,0.42));color:#ffffff;font-family:inherit;font-size:11px;font-weight:700;box-shadow:0 0 16px rgba(16,185,129,0.28);">&#9654; DEPLOY TO LEVEL 1</button>`
+              : ''
+          }
           <button type="button" data-action="resume" style="cursor:pointer;padding:7px 14px;border-radius:8px;border:1px solid rgba(94,234,212,0.8);background:rgba(13,148,136,0.34);color:#ffffff;font-family:inherit;font-size:11px;font-weight:700;">
             ${this.fromTitle ? '&larr; BACK TO TITLE' : '&#9654; RESUME [ESC]'}
           </button>
@@ -465,6 +478,11 @@ export class PauseOptionsModal {
   }
 
   _bindEvents() {
+    this.card.querySelector('[data-action="deploy-level1"]')?.addEventListener('click', () => {
+      this.isOpen = false;
+      this.root.style.display = 'none';
+      this.callbacks.onDeployLevel1?.();
+    });
     this.card.querySelector('[data-action="resume"]')?.addEventListener('click', () => this.close());
     this.card.querySelector('[data-action="to-title"]')?.addEventListener('click', () => {
       this.isOpen = false;

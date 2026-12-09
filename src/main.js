@@ -11,6 +11,7 @@ import { AboutScene } from './scenes/AboutScene.js';
 import { ContactScene } from './scenes/ContactScene.js';
 import { VisitorsScene } from './scenes/VisitorsScene.js';
 import { StructuresScene } from './scenes/StructuresScene.js';
+import { StructureTypeHubScene } from './scenes/StructureTypeHubScene.js';
 import { HypergraphScene } from './scenes/HypergraphScene.js';
 import { SoundProofScene } from './scenes/SoundProofScene.js';
 import { HypergraphOpsScene } from './scenes/HypergraphOpsScene.js';
@@ -23,6 +24,7 @@ import { HistoryScene } from './scenes/HistoryScene.js';
 import { SiteAtlasScene } from './scenes/SiteAtlasScene.js';
 import { GamesScene } from './scenes/GamesScene.js';
 import { PuzzleHubScene } from './scenes/PuzzleHubScene.js';
+import { ArcadeScene } from './scenes/ArcadeScene.js';
 import { DataAIHubScene } from './scenes/DataAIHubScene.js';
 import { DataAIGroupScene } from './scenes/DataAIGroupScene.js';
 import { DataAITopicScene } from './scenes/DataAITopicScene.js';
@@ -69,6 +71,7 @@ const aboutScene = new AboutScene(width, height);
 const contactScene = new ContactScene(width, height);
 const visitorsScene = new VisitorsScene(width, height);
 const structuresScene = new StructuresScene(width, height);
+const structureTypeHubScene = new StructureTypeHubScene(width, height);
 const hypergraphScene = new HypergraphScene(width, height);
 const soundProofScene = new SoundProofScene(width, height);
 const opsScene = new HypergraphOpsScene(width, height);
@@ -81,6 +84,7 @@ const historyScene = new HistoryScene(width, height);
 const siteAtlasScene = new SiteAtlasScene(width, height);
 const gamesScene = new GamesScene(width, height);
 const puzzleHubScene = new PuzzleHubScene(width, height);
+const arcadeScene = new ArcadeScene(width, height);
 const dataAIHubScene = new DataAIHubScene(width, height);
 const dataAIGroupScene = new DataAIGroupScene(width, height);
 const dataAITopicScene = new DataAITopicScene(width, height);
@@ -103,6 +107,7 @@ aboutScene.sceneName = 'About';
 contactScene.sceneName = 'Contact';
 visitorsScene.sceneName = 'Visitors';
 structuresScene.sceneName = 'Structures';
+structureTypeHubScene.sceneName = 'StructureTypeHub';
 hypergraphScene.sceneName = 'Hypergraphs';
 soundProofScene.sceneName = 'SoundProof';
 opsScene.sceneName = 'HypergraphOps';
@@ -115,6 +120,7 @@ historyScene.sceneName = 'History';
 siteAtlasScene.sceneName = 'SiteAtlas';
 gamesScene.sceneName = 'Games';
 puzzleHubScene.sceneName = 'PuzzleHub';
+arcadeScene.sceneName = 'Arcade';
 dataAIHubScene.sceneName = 'DataAIHub';
 dataAIGroupScene.sceneName = 'DataAIGroup';
 dataAITopicScene.sceneName = 'DataAITopic';
@@ -126,6 +132,7 @@ aboutScene.parentScene = homeScene;
 contactScene.parentScene = homeScene;
 visitorsScene.parentScene = homeScene;
 structuresScene.parentScene = homeScene;
+structureTypeHubScene.parentScene = structuresScene;
 hypergraphScene.parentScene = structuresScene;
 soundProofScene.parentScene = homeScene;
 opsScene.parentScene = homeScene;
@@ -138,6 +145,7 @@ historyScene.parentScene = homeScene;
 siteAtlasScene.parentScene = homeScene;
 gamesScene.parentScene = homeScene;
 puzzleHubScene.parentScene = gamesScene;
+arcadeScene.parentScene = gamesScene;
 dataAIHubScene.parentScene = homeScene;
 dataAIGroupScene.parentScene = dataAIHubScene;
 dataAITopicScene.parentScene = dataAIGroupScene;
@@ -156,11 +164,18 @@ const bindSnapshotSync = (sceneInst) => {
   };
 };
 
+structuresScene.typeHubScene = structureTypeHubScene;
 structuresScene.hypergraphScene = hypergraphScene;
 structuresScene.soundProofScene = soundProofScene;
 structuresScene.onNavigate = navigate;
 structuresScene.onNavigateQuery = (q) => sceneManager.navigateByCanonicalQuery(q);
 bindSnapshotSync(structuresScene);
+
+structureTypeHubScene.structuresScene = structuresScene;
+structureTypeHubScene.soundProofScene = soundProofScene;
+structureTypeHubScene.onNavigate = navigate;
+structureTypeHubScene.onNavigateQuery = (q) => sceneManager.navigateByCanonicalQuery(q);
+bindSnapshotSync(structureTypeHubScene);
 
 hypergraphScene.soundProofScene = soundProofScene;
 hypergraphScene.opsScene = opsScene;
@@ -175,10 +190,16 @@ hypergraphScene.onNavigate = navigate;
 bindSnapshotSync(hypergraphScene);
 
 gamesScene.puzzleHubScene = puzzleHubScene;
+gamesScene.arcadeScene = arcadeScene;
+gamesScene.onLaunchSilicate = () => launchSilicateUnderfluid();
 gamesScene.onNavigate = navigate;
 gamesScene.onCameraFocus = (pos, look, dur) =>
   sceneManager.spacetime.focusCamera(pos, look, dur);
 bindSnapshotSync(gamesScene);
+
+arcadeScene.gamesScene = gamesScene;
+arcadeScene.onNavigate = navigate;
+bindSnapshotSync(arcadeScene);
 
 puzzleHubScene.gamesScene = gamesScene;
 puzzleHubScene.hypergraphScene = hypergraphScene;
@@ -272,6 +293,7 @@ const allScenes = [
   contactScene,
   visitorsScene,
   structuresScene,
+  structureTypeHubScene,
   hypergraphScene,
   soundProofScene,
   opsScene,
@@ -284,6 +306,7 @@ const allScenes = [
   siteAtlasScene,
   gamesScene,
   puzzleHubScene,
+  arcadeScene,
   dataAIHubScene,
   dataAIGroupScene,
   dataAITopicScene,
@@ -304,37 +327,41 @@ siteAtlasScene.onCameraFocus = (pos, look, dur) =>
   sceneManager.spacetime.focusCamera(pos, look, dur);
 bindSnapshotSync(siteAtlasScene);
 
-// Unlisted playable vertical slice launcher (/demo) — dynamically code-split into its own chunk
-let unlistedDemoInstance = null;
-async function launchUnlistedDemo() {
-  if (!unlistedDemoInstance) {
+// Public playable vertical slice launcher (/games/silicate-underfluid, /demo redirect) — lazy code-split chunk
+let silicateInstance = null;
+async function launchSilicateUnderfluid() {
+  if (!silicateInstance) {
     const mod = await import('./game/underfluid/index.js');
     const factory = mod.createUnderfluidDemoScene;
     if (typeof factory !== 'function') return;
-    unlistedDemoInstance = factory({
+    silicateInstance = factory({
       width: window.innerWidth,
       height: window.innerHeight,
       onExitToGames: () => {
         sceneManager.setGraphicsQuality('balanced');
         sceneManager.setBloomStrength(0.65);
-        if (window.history?.replaceState) {
-          window.history.replaceState(null, '', '/');
-        }
-        sceneManager.navigateTo(homeScene);
+        sceneManager.navigateTo(gamesScene);
       },
       onSetBloomStrength: (strength) => sceneManager.setBloomStrength(strength),
       onSetGraphicsQuality: (quality) => sceneManager.setGraphicsQuality(quality),
     });
-    unlistedDemoInstance.parentScene = homeScene;
-    unlistedDemoInstance.isUnlistedScene = true;
-    unlistedDemoInstance.unlistedTitle = 'SILICATE // UNDERFLUID — Playable Vertical Slice';
+    silicateInstance.sceneName = 'SilicateUnderfluid';
+    silicateInstance.parentScene = gamesScene;
+    silicateInstance.isUnlistedScene = false;
+    sceneRegistry.SilicateUnderfluid = silicateInstance;
   }
   if (window.history?.replaceState) {
-    window.history.replaceState(null, '', '/demo');
+    window.history.replaceState(null, '', '/games/silicate-underfluid');
   }
-  sceneManager.setScene(unlistedDemoInstance, undefined, undefined, { recordHistory: false });
+  sceneManager.setScene(silicateInstance);
   sceneManager.onWindowResize();
 }
+
+sceneManager.onLazyLaunchScene = (sceneName) => {
+  if (sceneName === 'SilicateUnderfluid') {
+    launchSilicateUnderfluid();
+  }
+};
 
 // Dev-only isolated prototype launcher (100% tree-shaken to 0 bytes in production builds)
 let privateProtoInstance = null;
@@ -372,11 +399,17 @@ navigatorTools.bind({ sceneManager, sceneRegistry, tourAgent });
 // 3. Start clickstream service and enter initial scene (honoring clean pathnames & canonical deep-links!)
 visitorStream.start();
 const initialPath = normalizePathname(window.location.pathname).toLowerCase();
-if (initialPath === '/demo' || initialPath.startsWith('/demo/')) {
-  // Inject noindex synchronously before async chunk settles so crawlers never index /demo
-  sceneManager._syncUnlistedDocumentMeta(true, 'SILICATE // UNDERFLUID — Playable Vertical Slice');
-  sceneManager.setScene(homeScene, undefined, undefined, { recordHistory: false });
-  launchUnlistedDemo();
+if (
+  initialPath === '/demo' ||
+  initialPath.startsWith('/demo/') ||
+  initialPath === '/games/silicate-underfluid'
+) {
+  // Publicly unveiled at /games/silicate-underfluid (/demo cleanly redirects without noindex)
+  if (window.history?.replaceState) {
+    window.history.replaceState(null, '', '/games/silicate-underfluid');
+  }
+  sceneManager.setScene(gamesScene, undefined, undefined, { recordHistory: false });
+  launchSilicateUnderfluid();
 } else if (PRIVATE_PROTOTYPE_ENABLED && PRIVATE_PROTOTYPE_ROUTE && initialPath === PRIVATE_PROTOTYPE_ROUTE) {
   sceneManager.setScene(gamesScene);
   launchPrivatePrototype();

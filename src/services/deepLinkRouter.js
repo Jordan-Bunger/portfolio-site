@@ -42,6 +42,8 @@ const SCENE_SLUG_TO_NAME = {
   visitors: 'Visitors',
   structures: 'Structures',
   science: 'Structures',
+  'structure-type-hub': 'StructureTypeHub',
+  'structures-type': 'StructureTypeHub',
   hypergraphs: 'Hypergraphs',
   soundproof: 'SoundProof',
   ops: 'HypergraphOps',
@@ -55,6 +57,15 @@ const SCENE_SLUG_TO_NAME = {
   games: 'Games',
   puzzles: 'PuzzleHub',
   'puzzle-hub': 'PuzzleHub',
+  arcade: 'Arcade',
+  'dfa-builder': 'Arcade',
+  'cellular-challenges': 'Arcade',
+  'nash-duel': 'Arcade',
+  'daily-challenge': 'Arcade',
+  'silicate-underfluid': 'SilicateUnderfluid',
+  silicate: 'SilicateUnderfluid',
+  underfluid: 'SilicateUnderfluid',
+  demo: 'SilicateUnderfluid',
   'data-ai': 'DataAIHub',
   dataai: 'DataAIHub',
   'data-ai-group': 'DataAIGroup',
@@ -70,6 +81,7 @@ const SCENE_NAME_TO_SLUG = {
   Contact: 'contact',
   Visitors: 'visitors',
   Structures: 'structures',
+  StructureTypeHub: 'structure-type-hub',
   Hypergraphs: 'hypergraphs',
   SoundProof: 'soundproof',
   HypergraphOps: 'ops',
@@ -82,6 +94,8 @@ const SCENE_NAME_TO_SLUG = {
   SiteAtlas: 'atlas',
   Games: 'games',
   PuzzleHub: 'puzzles',
+  Arcade: 'arcade',
+  SilicateUnderfluid: 'silicate-underfluid',
   DataAIHub: 'data-ai',
   DataAIGroup: 'data-ai-group',
   DataAITopic: 'data-ai-topic',
@@ -92,6 +106,12 @@ const CLEAN_PATH_TO_SCENE = {
   '/structures': 'Structures',
   '/games': 'Games',
   '/games/puzzles': 'PuzzleHub',
+  '/games/silicate-underfluid': 'SilicateUnderfluid',
+  '/demo': 'SilicateUnderfluid',
+  '/games/dfa-builder': 'Arcade',
+  '/games/cellular-challenges': 'Arcade',
+  '/games/nash-duel': 'Arcade',
+  '/games/daily-challenge': 'Arcade',
   '/data-ai': 'DataAIHub',
   '/achievements': 'AchievementsHall',
 };
@@ -100,6 +120,8 @@ const SCENE_TO_CLEAN_PATH = {
   Structures: '/structures',
   Games: '/games',
   PuzzleHub: '/games/puzzles',
+  SilicateUnderfluid: '/games/silicate-underfluid',
+  Arcade: '/games/dfa-builder',
   DataAIHub: '/data-ai',
   AchievementsHall: '/achievements',
 };
@@ -144,11 +166,15 @@ export function buildCanonicalQueryString(sceneName, snap = null) {
     if (snap?.viewMode === 'hub') {
       return '';
     }
-    if (snap?.structureId && (snap.structureId !== 'hypergraph' || snap?.viewMode === 'lab')) {
-      p.set('type', snap.structureId);
-    }
-    if (snap?.presetId && snap.presetId !== 'e2-overlapping') {
-      p.set('preset', snap.presetId);
+    // When clean `/structures/<type>/<preset>` path is serialized in buildCanonicalUrl, omit duplicate type/preset params
+    const usesCleanLabPath = snap?.viewMode === 'lab' && Boolean(snap?.structureId && snap?.presetId);
+    if (!usesCleanLabPath) {
+      if (snap?.structureId && (snap.structureId !== 'hypergraph' || snap?.viewMode === 'lab')) {
+        p.set('type', snap.structureId);
+      }
+      if (snap?.presetId && snap.presetId !== 'e2-overlapping') {
+        p.set('preset', snap.presetId);
+      }
     }
     if (snap?.tab && snap.tab !== 'inspect') {
       p.set('tab', snap.tab);
@@ -158,6 +184,26 @@ export function buildCanonicalQueryString(sceneName, snap = null) {
     }
     const qs = p.toString();
     return qs ? `?${qs}` : '';
+  }
+
+  if (sceneName === 'StructureTypeHub') {
+    if (snap?.presetId) {
+      p.set('preset', snap.presetId);
+    }
+    const qs = p.toString();
+    return qs ? `?${qs}` : '';
+  }
+
+  if (sceneName === 'Arcade') {
+    if (Number.isInteger(snap?.stageIndex) && snap.stageIndex > 0 && snap?.mode !== 'daily-challenge') {
+      p.set('stage', String(snap.stageIndex + 1));
+    }
+    const qs = p.toString();
+    return qs ? `?${qs}` : '';
+  }
+
+  if (sceneName === 'SilicateUnderfluid') {
+    return '';
   }
 
   if (sceneName === 'Games') {
@@ -340,6 +386,23 @@ export function buildCanonicalQueryString(sceneName, snap = null) {
  */
 export function buildCanonicalUrl(sceneName, snap = null) {
   if (!sceneName || sceneName === 'Home') return '/';
+  if (sceneName === 'StructureTypeHub') {
+    const typeId = snap?.structureId || 'hypergraph';
+    const query = buildCanonicalQueryString(sceneName, snap);
+    return `/structures/${encodeURIComponent(typeId)}${query}`;
+  }
+  if (sceneName === 'Structures' && snap?.viewMode === 'lab' && snap?.structureId && snap?.presetId) {
+    const query = buildCanonicalQueryString(sceneName, snap);
+    return `/structures/${encodeURIComponent(snap.structureId)}/${encodeURIComponent(snap.presetId)}${query}`;
+  }
+  if (sceneName === 'Arcade') {
+    const mode =
+      ['dfa-builder', 'cellular-challenges', 'nash-duel', 'daily-challenge'].includes(snap?.mode)
+        ? snap.mode
+        : 'dfa-builder';
+    const query = buildCanonicalQueryString(sceneName, snap);
+    return `/games/${mode}${query}`;
+  }
   if (sceneName === 'DataAIGroup') {
     const g = snap?.groupId || 'sql-query-internals';
     const query = buildCanonicalQueryString(sceneName, snap);
@@ -410,6 +473,30 @@ export function parseCanonicalQueryString(inputStr, pathnameOverride = '') {
   let pathSceneName = CLEAN_PATH_TO_SCENE[normPath] || null;
   let pathGroupId = null;
   let pathTopicId = null;
+  let pathStructureType = null;
+  let pathStructurePreset = null;
+  let pathArcadeMode = null;
+
+  if (
+    normPath === '/games/dfa-builder' ||
+    normPath === '/games/cellular-challenges' ||
+    normPath === '/games/nash-duel' ||
+    normPath === '/games/daily-challenge'
+  ) {
+    pathArcadeMode = normPath.slice('/games/'.length);
+  }
+
+  if (!pathSceneName && normPath.startsWith('/structures/')) {
+    const segs = normPath.slice('/structures/'.length).split('/').filter(Boolean);
+    if (segs.length === 1) {
+      pathSceneName = 'StructureTypeHub';
+      pathStructureType = decodeURIComponent(segs[0]);
+    } else if (segs.length >= 2) {
+      pathSceneName = 'Structures';
+      pathStructureType = decodeURIComponent(segs[0]);
+      pathStructurePreset = decodeURIComponent(segs[1]);
+    }
+  }
 
   if (!pathSceneName && normPath.startsWith('/data-ai/')) {
     const segs = normPath.slice('/data-ai/'.length).split('/').filter(Boolean);
@@ -465,13 +552,13 @@ export function parseCanonicalQueryString(inputStr, pathnameOverride = '') {
     overlay: p.get('overlay') || null,
     conjecture: p.get('conjecture') || null,
     presetId,
-    rawPreset: p.get('preset') || null,
-    type: p.get('type') || null,
+    rawPreset: pathStructurePreset || p.get('preset') || null,
+    type: pathStructureType || p.get('type') || null,
     tab: p.get('tab') || null,
     twin: p.get('twin') === '1' || p.get('twin') === 'true',
     proof: p.get('proof') || null,
     step: p.has('step') ? Math.max(0, Number(p.get('step')) - 1) : 0,
-    mode: p.get('mode') || null,
+    mode: pathArcadeMode || p.get('mode') || null,
     cyclic: p.get('cyclic') === '1' || p.get('cyclic') === 'true',
     op: p.get('op') || null,
     operands: p.get('operands') ? p.get('operands').split(',').filter(Boolean) : null,
@@ -523,6 +610,27 @@ export function resolveInitialDeepLink(searchOrPath, registry, pathnameOverride 
 
   const targetScene = registry[parsed.sceneName];
   if (!targetScene) return registry.Home || null;
+
+  if (parsed.sceneName === 'StructureTypeHub') {
+    if (typeof targetScene.restoreHistorySnapshot === 'function') {
+      targetScene.restoreHistorySnapshot({
+        structureId: parsed.type || 'hypergraph',
+        presetId: parsed.rawPreset || null,
+      });
+    }
+    return targetScene;
+  }
+
+  if (parsed.sceneName === 'Arcade') {
+    if (typeof targetScene.restoreHistorySnapshot === 'function') {
+      const stageIdx = parsed.stage ? Math.max(0, Number(parsed.stage) - 1) : 0;
+      targetScene.restoreHistorySnapshot({
+        mode: parsed.mode || 'dfa-builder',
+        stageIndex: Number.isFinite(stageIdx) ? stageIdx : 0,
+      });
+    }
+    return targetScene;
+  }
 
   if (parsed.sceneName === 'Structures') {
     if (typeof targetScene.restoreHistorySnapshot === 'function') {

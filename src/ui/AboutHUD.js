@@ -1,8 +1,14 @@
 import '../styles/about-hud.css';
 import {
+  ABOUT_VISITED_PLACES,
   formatLatLon,
   getIncomingLegForStopIndex,
+  getStopById,
 } from '../data/aboutJourney.js';
+import {
+  NORTH_AMERICA_REGIONS_GEOJSON,
+  getNorthAmericaCoverageStats,
+} from '../data/northAmericaRegionsGeoJson.js';
 import { subscribeLocale, t } from '../services/i18n.js';
 
 const MOBILE_BREAKPOINT = 860;
@@ -20,6 +26,10 @@ export class AboutHUD {
       onSelectTopic,
       onToggleAutoplay,
       onTimelineToggle,
+      onSetLayerFilter,
+      onToggleChoropleth,
+      onToggleTripArcs,
+      onSelectVisited,
     } = {}
   ) {
     this.topics = Array.isArray(topics) ? topics : [];
@@ -33,6 +43,12 @@ export class AboutHUD {
     this.onSelectTopic = typeof onSelectTopic === 'function' ? onSelectTopic : null;
     this.onToggleAutoplay = typeof onToggleAutoplay === 'function' ? onToggleAutoplay : null;
     this.onTimelineToggle = typeof onTimelineToggle === 'function' ? onTimelineToggle : null;
+    this.onSetLayerFilter = typeof onSetLayerFilter === 'function' ? onSetLayerFilter : null;
+    this.onToggleChoropleth = typeof onToggleChoropleth === 'function' ? onToggleChoropleth : null;
+    this.onToggleTripArcs = typeof onToggleTripArcs === 'function' ? onToggleTripArcs : null;
+    this.onSelectVisited = typeof onSelectVisited === 'function' ? onSelectVisited : null;
+    this._layerState = { pinFilter: 'all', showChoropleth: true, showTripArcs: false };
+    this._coverageOpen = false;
 
     this.root = null;
     this.cardEl = null;
@@ -209,6 +225,16 @@ export class AboutHUD {
 
           <div class="about-timeline__telemetry" data-field="telemetry"></div>
 
+          <div class="about-timeline__layers" role="group" aria-label="Globe pin & map layers">
+            <button type="button" class="about-layer-pill is-active" data-layer-filter="all">${t('p11.about.filterAll', null, 'All')}</button>
+            <button type="button" class="about-layer-pill" data-layer-filter="lived">${t('p11.about.filterLived', null, 'Lived')}</button>
+            <button type="button" class="about-layer-pill" data-layer-filter="visited">${t('p11.about.filterVisited', null, 'Visited')}</button>
+            <button type="button" class="about-layer-pill" data-layer-filter="hub">${t('p11.about.filterHubs', null, 'Hubs')}</button>
+            <button type="button" class="about-layer-pill is-active" data-action="toggle-choropleth" title="Toggle US States (37/50) & Canada (3/13) shading">US/CA 37·3</button>
+            <button type="button" class="about-layer-pill" data-action="toggle-trip-arcs" title="Toggle chronological visited trip arcs">Trip Arcs</button>
+            <button type="button" class="about-layer-pill" data-action="toggle-coverage-drawer" title="View visited vs unvisited US states & Canadian provinces">Atlas ▾</button>
+          </div>
+
           <button
             type="button"
             class="about-timeline__collapse"
@@ -217,6 +243,9 @@ export class AboutHUD {
             title="${t('aboutGlobe.toggleTimeline', null, 'Toggle timeline')}"
           >${t('aboutGlobe.hideTimeline', null, 'Hide')}</button>
         </div>
+
+        <div class="about-region-toast" data-region-toast hidden></div>
+        <div class="about-coverage-drawer" data-coverage-drawer hidden></div>
 
         <div class="about-timeline__track-wrap" data-timeline-body>
           <div class="about-timeline__rail" aria-hidden="true">
@@ -249,6 +278,28 @@ export class AboutHUD {
     this.timelineStopButtons = Array.from(
       this.root.querySelectorAll('[data-action="select-timeline-stop"]')
     );
+    this.regionToastEl = this.root.querySelector('[data-region-toast]');
+    this.coverageDrawerEl = this.root.querySelector('[data-coverage-drawer]');
+
+    this.root.querySelectorAll('[data-layer-filter]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.onSetLayerFilter?.(btn.dataset.layerFilter);
+      });
+    });
+    this.root.querySelector('[data-action="toggle-choropleth"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.onToggleChoropleth?.();
+    });
+    this.root.querySelector('[data-action="toggle-trip-arcs"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.onToggleTripArcs?.();
+    });
+    this.root.querySelector('[data-action="toggle-coverage-drawer"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._coverageOpen = !this._coverageOpen;
+      this._renderCoverageDrawer();
+    });
 
     const closeBtn = this.root.querySelector('[data-action="close"]');
     const shareBtn = this.root.querySelector('[data-action="copy-stop-link"]');
@@ -570,6 +621,102 @@ export class AboutHUD {
 
   showTopic(topicIndex) {
     this.showStopAndTopic(this._activeStopIndex, topicIndex);
+  }
+
+  setLayerState(nextState = {}) {
+    this._layerState = { ...this._layerState, ...nextState };
+    if (!this.root) return;
+    this.root.querySelectorAll('[data-layer-filter]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.layerFilter === this._layerState.pinFilter);
+    });
+    this.root
+      .querySelector('[data-action="toggle-choropleth"]')
+      ?.classList.toggle('is-active', Boolean(this._layerState.showChoropleth));
+    this.root
+      .querySelector('[data-action="toggle-trip-arcs"]')
+      ?.classList.toggle('is-active', Boolean(this._layerState.showTripArcs));
+  }
+
+  showVisitedPlace(place) {
+    if (!place) return;
+    if (!this._mounted) this.mount();
+    this._open = true;
+    const anchor = getStopById(place.anchorStopId);
+    if (this.stopBannerEl) {
+      this.stopBannerEl.hidden = false;
+      this.stopBannerEl.innerHTML = `
+        <div class="about-stop-banner__top">
+          <span class="about-stop-banner__badge" style="color:#34d399;border-color:rgba(52,211,153,0.5);">✦ VISITED · ${place.yearLabel}</span>
+          <span class="about-stop-banner__coords">${formatLatLon(place.latDeg, place.lonDeg)}</span>
+        </div>
+        <div class="about-stop-banner__place">${place.fullLabel}</div>
+        <div class="about-stop-banner__role">Trip from: ${anchor?.fullLabel || 'Home Base'}</div>
+      `;
+    }
+    if (this.stopSummaryEl) {
+      this.stopSummaryEl.hidden = false;
+      this.stopSummaryEl.textContent = place.summary;
+    }
+    if (this.cardEl) {
+      this.cardEl.classList.add('is-open');
+      this.cardEl.setAttribute('aria-hidden', 'false');
+    }
+    document.body.classList.add('about-card-open');
+  }
+
+  showRegionStatus(props, stats = getNorthAmericaCoverageStats()) {
+    if (!this.regionToastEl || !props) return;
+    const badge =
+      props.status === 'lived'
+        ? 'LIVED'
+        : props.status === 'visited'
+          ? 'VISITED'
+          : 'NOT YET VISITED';
+    this.regionToastEl.hidden = false;
+    this.regionToastEl.innerHTML = `
+      <strong>${props.name} (${props.country})</strong> ·
+      <span class="about-region-badge is-${props.status}">${badge}</span> ·
+      <span>US ${stats.usVisited}/${stats.usTotal} · Canada ${stats.caVisited}/${stats.caTotal}</span>
+    `;
+  }
+
+  _renderCoverageDrawer() {
+    if (!this.coverageDrawerEl) return;
+    this.coverageDrawerEl.hidden = !this._coverageOpen;
+    if (!this._coverageOpen) return;
+    const stats = getNorthAmericaCoverageStats();
+    const feats = NORTH_AMERICA_REGIONS_GEOJSON.features;
+    const usVisited = feats.filter((f) => f.properties.country === 'US' && f.properties.visited).map((f) => f.properties.code);
+    const usUnvisited = feats.filter((f) => f.properties.country === 'US' && !f.properties.visited).map((f) => f.properties.code);
+    const caVisited = feats.filter((f) => f.properties.country === 'CA' && f.properties.visited).map((f) => f.properties.name);
+    const caUnvisited = feats.filter((f) => f.properties.country === 'CA' && !f.properties.visited).map((f) => f.properties.name);
+
+    this.coverageDrawerEl.innerHTML = `
+      <div class="about-cov-grid">
+        <div>
+          <div class="about-cov-head">🇺🇸 US States · ${stats.usVisited}/${stats.usTotal} Visited (${stats.usLived} Lived)</div>
+          <div class="about-cov-row"><strong>Visited:</strong> ${usVisited.join(', ')}</div>
+          <div class="about-cov-row is-dim"><strong>Not yet visited (${stats.usUnvisited}):</strong> ${usUnvisited.join(', ')}</div>
+        </div>
+        <div>
+          <div class="about-cov-head">🇨🇦 Canada · ${stats.caVisited}/${stats.caTotal} Visited · 🌎 International (${ABOUT_VISITED_PLACES.length} pins)</div>
+          <div class="about-cov-row"><strong>Visited Provinces:</strong> ${caVisited.join(', ')}</div>
+          <div class="about-cov-row is-dim"><strong>Not yet visited (${stats.caUnvisited}):</strong> ${caUnvisited.join(', ')}</div>
+          <div class="about-cov-trips">
+            ${ABOUT_VISITED_PLACES.map(
+              (pl) => `<button type="button" class="about-layer-pill" data-jump-visited="${pl.id}">✦ ${pl.shortLabel} (${pl.yearLabel})</button>`
+            ).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+
+    this.coverageDrawerEl.querySelectorAll('[data-jump-visited]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.onSelectVisited?.(btn.dataset.jumpVisited);
+      });
+    });
   }
 
   close() {

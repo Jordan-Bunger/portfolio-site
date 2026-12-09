@@ -35,6 +35,8 @@ import { TutorialGuide, NEXUS_VOICE_LINES } from './systems/TutorialGuide.js';
 import { CombatBot } from './systems/CombatBot.js';
 import { ProgressionStore, getDepthModifiers } from './systems/ProgressionStore.js';
 import { NexusRealm } from './systems/NexusRealm.js';
+import { Level0TutorialRealm } from './systems/Level0TutorialRealm.js';
+import { achievements } from '../../services/achievements.js';
 import { SkillLattice3D } from './systems/SkillLattice3D.js';
 import { SilicatePlayer } from './entities/SilicatePlayer.js';
 import { AlienFlora } from './entities/AlienFlora.js';
@@ -103,11 +105,11 @@ const NEXUS_BG_HEX = 0x051a2b;
 
 export class UnderfluidSliceScene {
   constructor({ width, height, onExitToGames, onSetBloomStrength, onSetGraphicsQuality } = {}) {
-    this.sceneName = 'Demo';
+    this.sceneName = 'SilicateUnderfluid';
     this.ownsInput = true;
     this.hidePortfolioChrome = true;
     this.isolatePortfolioAesthetic = true;
-    this.isUnlistedScene = true;
+    this.isUnlistedScene = false;
     this.onExitToGames = typeof onExitToGames === 'function' ? onExitToGames : null;
     this.onSetBloomStrength = typeof onSetBloomStrength === 'function' ? onSetBloomStrength : null;
     this.onSetGraphicsQuality = typeof onSetGraphicsQuality === 'function' ? onSetGraphicsQuality : null;
@@ -143,7 +145,7 @@ export class UnderfluidSliceScene {
     this.damageTakenScale = 1.0;
     this._parryCueCooldown = 0;
     this.paused = false;
-    this.activeRealm = 'world'; // 'world' | 'nexus'
+    this.activeRealm = 'world'; // 'tutorial' | 'world' | 'nexus'
     this.waypointModalOpen = false;
     this._conduitFractureActive = false;
     this._conduitFracturePos = new THREE.Vector3(0, -0.4, -44);
@@ -413,9 +415,12 @@ export class UnderfluidSliceScene {
     });
     this.worldRoot.add(this.portal.group);
 
-    // Isolated 3D Safe Zone (*The Crystalline Nexus*) + Interactive 3D Skill Lattice
+    // Isolated 3D Safe Zone (*The Crystalline Nexus*) + Standalone Level 0 Calibration Chamber
     this.nexusRealm = new NexusRealm();
     this.scene.add(this.nexusRealm.group);
+
+    this.level0Realm = new Level0TutorialRealm();
+    this.scene.add(this.level0Realm.group);
 
     this.skillLattice = new SkillLattice3D({
       progressionStore: this.progression,
@@ -492,12 +497,14 @@ export class UnderfluidSliceScene {
       onTriggerDroneCombo: () => this._triggerDroneCombo(),
       onSkipTutorial: () => {
         this.tutorial.skip();
-        this._onTutorialCompleted(true);
+        if (this.activeRealm === 'tutorial') {
+          this.exitLevel0ToWorld({ skipped: true });
+        } else {
+          this._onTutorialCompleted(true);
+        }
       },
       onRestartTutorial: () => {
-        this.tutorial.reset();
-        this.hud.flashBanner('TUTORIAL RESTARTED', 1200);
-        this._speakCurrentTutorialStep();
+        this.enterLevel0Tutorial();
       },
       onCycleBotMode: () => this._cycleBotMode(),
       onStopBotMode: () => this._restoreHumanControl(),
@@ -713,6 +720,13 @@ export class UnderfluidSliceScene {
         this.paused = false;
         this._syncModalInputFlag();
       },
+      onDeployLevel1: () => {
+        const wasComplete =
+          this.tutorial.completed ||
+          (this.tutorial.stepIndex >= 14 && this.tutorial._openedLoadout);
+        this.tutorial.skip();
+        this.exitLevel0ToWorld({ skipped: !wasComplete });
+      },
       onReturnToTitle: () => {
         this._saveCurrentProgress(false);
         this._showTitleScreen();
@@ -832,7 +846,11 @@ export class UnderfluidSliceScene {
         this.progression.resetProfile();
         this.player.shards = 0;
         this._syncActiveStatsToEntities();
-        this._beginPlayFromTitle({ freshSpawn: true });
+        this._beginPlayFromTitle({ freshSpawn: true, startInLevel0: true });
+      },
+      onStartTutorial: () => {
+        this.audio.playUiClick(true);
+        this._beginPlayFromTitle({ freshSpawn: false, startInLevel0: true });
       },
       onLoadSlot: (slot) => {
         this.audio.playUiClick(true);
@@ -964,6 +982,7 @@ export class UnderfluidSliceScene {
       saveSlots: this.progression.getSaveSlotSummaries(),
       botMode: this.bot.mode,
       codexRevealAll: this.codexRevealAll,
+      inTutorial: this.activeRealm === 'tutorial',
       tuning: this.tuning,
       telemetry: visitorStream.getDemoTelemetrySnapshot(),
     };
@@ -1052,18 +1071,29 @@ export class UnderfluidSliceScene {
     this.hud.flashBanner('THE FRACTURE CHASM (ZONE 2) · DESCEND TO THE ARBITRAL SANCTUM', 3000);
   }
 
-  _beginPlayFromTitle({ freshSpawn = false, watchAiDemo = false } = {}) {
+  _beginPlayFromTitle({ freshSpawn = false, watchAiDemo = false, startInLevel0 = false } = {}) {
     this.onTitleScreen = false;
     this.paused = false;
     this.titleScreen.hide();
     this.audio.stopTitleTheme();
     this.audio.startAmbience();
+
+    if (startInLevel0 && !watchAiDemo) {
+      this.enterLevel0Tutorial();
+      this.hud.show();
+      this.worldMarkers.hide();
+      this._syncModalInputFlag();
+      visitorStream.recordDemoEvent('demo_start', { force: true });
+      return;
+    }
+
     this.audio.setRealmMode(this.activeRealm);
 
     if (freshSpawn || watchAiDemo) {
       this.activeRealm = 'world';
       this.worldRoot.visible = true;
       this.nexusRealm.group.visible = false;
+      this.level0Realm.group.visible = false;
       this.physics.isNexusMode = false;
       this.physics.bossArenaLocked = false;
       this.environment.setBossArenaState({ locked: false, phase2: false });
@@ -1124,6 +1154,9 @@ export class UnderfluidSliceScene {
     if (!fromTitle) this.paused = true;
     this.pauseOptions.open(this._getPauseOptionsSnapshot(), { tab, fromTitle });
     this._syncModalInputFlag();
+    if (!fromTitle) {
+      this._recordTutorialProgress('pause');
+    }
   }
 
   _openCodexModal(initialEntryId = null) {
@@ -1136,6 +1169,7 @@ export class UnderfluidSliceScene {
       initialEntryId,
     });
     this._syncModalInputFlag();
+    this._recordTutorialProgress('codex');
   }
 
   _recordCodexEncounter(entity) {
@@ -1248,10 +1282,13 @@ export class UnderfluidSliceScene {
     if (this.loadoutDrawer.isOpen) {
       this.loadoutDrawer.close();
     } else {
+      if (this.codexModal?.isOpen) this.codexModal.close();
+      if (this.pauseOptions?.isOpen) this.pauseOptions.close();
       this.progression.setShards(this.player.shards);
       this.input.uiModalOpen = true;
       if (document.pointerLockElement) document.exitPointerLock?.();
       this.loadoutDrawer.open(this._getLoadoutSnapshot(), initialTab);
+      this._recordTutorialProgress('loadout');
     }
   }
 
@@ -1290,24 +1327,32 @@ export class UnderfluidSliceScene {
       this.droneSquad.setStance(explicitStance);
       this.audio.playDroneTelemetry(false);
       this.hud.flashBanner(`DRONE SQUAD STANCE: ${explicitStance.toUpperCase()}`, 1200);
+      this._recordTutorialProgress('droneStance');
       return;
     }
     const next = this.droneSquad.cycleStance();
     this.audio.playDroneTelemetry(false);
     this.hud.flashBanner(`DRONE SQUAD STANCE: ${next.label} · ${next.desc}`, 1500);
+    this._recordTutorialProgress('droneStance');
   }
 
   _triggerDroneCombo() {
     const res = this.droneSquad.triggerSquadCombo({
       player: this.player,
       playerPos: this.physics.position,
-      targets: this.activeRealm === 'nexus' ? [this.nexusRealm.dummy] : this.allCombatTargets,
+      targets:
+        this.activeRealm === 'tutorial'
+          ? [this.level0Realm.dummy]
+          : this.activeRealm === 'nexus'
+          ? [this.nexusRealm.dummy]
+          : this.allCombatTargets,
       lockedTarget: this.combat.lockedTarget,
       audio: this.audio,
       onBanner: (msg) => this.hud.flashBanner(msg, 2000),
     });
     if (res) {
       this.input.rumble({ duration: 170, weak: 0.5, strong: 0.72 });
+      this._recordTutorialProgress('droneBurst');
     }
   }
 
@@ -1327,6 +1372,7 @@ export class UnderfluidSliceScene {
     if (fired) {
       this.audio.playPiezoStrike(false);
       this.input.rumble({ duration: 55, weak: 0.2, strong: 0.15 });
+      this._recordTutorialProgress('rangedPulse');
     }
   }
 
@@ -1419,6 +1465,111 @@ export class UnderfluidSliceScene {
     }
   }
 
+  _recordTutorialProgress(type, payload = {}) {
+    if (this.activeRealm !== 'tutorial' && !this.tutorial.enabled) return false;
+    const advanced = this.tutorial.recordEvent(type, payload);
+    if (!advanced) return false;
+    this.audio.playShardPickup();
+    if (this.tutorial.completed) {
+      if (this.activeRealm === 'tutorial') {
+        this.exitLevel0ToWorld({ skipped: false });
+      } else {
+        this._onTutorialCompleted(false);
+      }
+    } else {
+      this._speakCurrentTutorialStep();
+    }
+    return true;
+  }
+
+  enterLevel0Tutorial() {
+    if (this.bot.mode !== 'human') this._restoreHumanControl();
+    this.tutorial.reset();
+    this.activeRealm = 'tutorial';
+    this.worldRoot.visible = false;
+    this.nexusRealm.group.visible = false;
+    this.level0Realm.group.visible = true;
+    this.pauseOptions?.close();
+    this.codexModal?.close();
+    this.loadoutDrawer?.close();
+    this.paused = false;
+    this.combat.clearLockOn();
+
+    this.scene.background.setHex(NEXUS_BG_HEX);
+    this.scene.fog.color.setHex(NEXUS_BG_HEX);
+    this.scene.fog.density = 0.012;
+
+    this.physics.bossArenaLocked = false;
+    this.physics.isNexusMode = true;
+    this.physics.position.copy(this.level0Realm.spawnPos);
+    this.physics.velocity.set(0, 0, 0);
+    this.cameraYaw = 0;
+    this.cameraPitch = 0.14;
+    this._camPos.set(
+      this.physics.position.x,
+      this.physics.position.y + Math.sin(this.cameraPitch) * 7.4 + 1.8,
+      this.physics.position.z + Math.cos(this.cameraPitch) * 7.4
+    );
+    this._camLook.copy(this.physics.position).add(new THREE.Vector3(0, 0.7, 0));
+    this.camera.position.copy(this._camPos);
+    this.camera.lookAt(this._camLook);
+    this.player.restoreFull();
+    this.player.resetTrails(this.physics.position);
+    this.droneSquad.setUnlockedDrones(['bulwark', 'striker', 'siphon']);
+    this.droneSquad.restoreAllFull(this.physics.position);
+
+    this.audio.setRealmMode('nexus');
+    this.audio.playAttune();
+    this.worldMarkers.hide();
+    this.hud.show();
+    this.hud.flashBanner('LEVEL 0 · CALIBRATION CHAMBER (15-STEP CONTROL SEQUENCE)', 2800);
+    this._syncModalInputFlag();
+    this._speakCurrentTutorialStep();
+  }
+
+  exitLevel0ToWorld({ skipped = false } = {}) {
+    this.level0Realm.group.visible = false;
+    this.nexusRealm.group.visible = false;
+    this.worldRoot.visible = true;
+    this.activeRealm = 'world';
+    this.physics.isNexusMode = false;
+    this.physics.bossArenaLocked = false;
+    this.pauseOptions?.close();
+    this.codexModal?.close();
+    this.loadoutDrawer?.close();
+    this.paused = false;
+
+    this.scene.background.setHex(WORLD_BG_HEX);
+    this.scene.fog.color.setHex(WORLD_BG_HEX);
+    this.scene.fog.density = this.tuning.fogDensity;
+
+    this.physics.position.set(SANCTUARY_SPAWN_POS.x, SANCTUARY_SPAWN_POS.y, SANCTUARY_SPAWN_POS.z);
+    this.physics.velocity.set(0, 0, 0);
+    this.cameraYaw = 0;
+    this.cameraPitch = 0.14;
+    this._camPos.set(
+      this.physics.position.x,
+      this.physics.position.y + Math.sin(this.cameraPitch) * 7.4 + 1.8,
+      this.physics.position.z + Math.cos(this.cameraPitch) * 7.4
+    );
+    this._camLook.copy(this.physics.position).add(new THREE.Vector3(0, 0.7, 0));
+    this.camera.position.copy(this._camPos);
+    this.camera.lookAt(this._camLook);
+    this.player.restoreFull();
+    this.player.resetTrails(this.physics.position);
+    this._syncProgressionWorldFlags();
+    this.droneSquad.restoreAllFull(this.physics.position);
+    this.combat.clearLockOn();
+
+    this.audio.setRealmMode('world');
+    this.worldMarkers.show();
+    this._syncModalInputFlag();
+    if (!skipped) {
+      achievements.recordSilicateLevel0Complete?.();
+    }
+    this._onTutorialCompleted(skipped);
+  }
+
   _onTutorialCompleted(skipped = false) {
     const newlyUnlocked = this.progression.unlockNexus();
     this.audio.playAttune();
@@ -1440,6 +1591,7 @@ export class UnderfluidSliceScene {
     if (this.bot.mode !== 'human') this._restoreHumanControl();
     this.activeRealm = 'nexus';
     this.worldRoot.visible = false;
+    this.level0Realm.group.visible = false;
     this.nexusRealm.group.visible = true;
     this._closeWaypointModal();
     this.skillLattice.close();
@@ -1697,15 +1849,17 @@ export class UnderfluidSliceScene {
     if (this.physics.triggerDash(wish)) {
       this.audio.playDash();
       this.input.rumble({ duration: 85, weak: 0.35, strong: 0.15 });
-      if (this.tutorial.recordEvent('dodge')) {
-        this.audio.playShardPickup();
-        this._speakCurrentTutorialStep();
-      }
+      this._recordTutorialProgress('dodge');
     }
   }
 
   _attemptAttack(heavy) {
-    const targets = this.activeRealm === 'nexus' ? [this.nexusRealm.dummy] : this.allCombatTargets;
+    const targets =
+      this.activeRealm === 'tutorial'
+        ? [this.level0Realm.dummy]
+        : this.activeRealm === 'nexus'
+        ? [this.nexusRealm.dummy]
+        : this.allCombatTargets;
     let aimTarget = this.combat.lockedTarget?.alive ? this.combat.lockedTarget : null;
 
     // Gentle soft-aim 3D assist when not locked on if a hostile is right in front (< 6m)
@@ -1747,9 +1901,10 @@ export class UnderfluidSliceScene {
         this.hud.flashBanner('DROSTE PLUNGE SLAM!', 1100);
       }
       this.audio.playComboStep(res.kind);
-      if (this.tutorial.recordEvent('attack', { comboStep: res.comboStep })) {
-        this.audio.playShardPickup();
-        this._speakCurrentTutorialStep();
+      if (heavy) {
+        this._recordTutorialProgress('heavyAttack');
+      } else {
+        this._recordTutorialProgress('attack', { comboStep: res.comboStep });
       }
     }
   }
@@ -1757,10 +1912,7 @@ export class UnderfluidSliceScene {
   _attemptParry() {
     if (this.player.startParry()) {
       this.audio.playFloraChime(1.65);
-      if (this.tutorial.recordEvent('parry')) {
-        this.audio.playShardPickup();
-        this._speakCurrentTutorialStep();
-      }
+      this._recordTutorialProgress('parry');
     }
   }
 
@@ -2123,24 +2275,39 @@ export class UnderfluidSliceScene {
         visitorStream.recordDemoEvent('demo_ai_spectate');
       }
     }
-    if (humanInput.actions.togglePause) {
+    const effectiveHumanInput =
+      this.activeRealm === 'tutorial' ? this.tutorial.filterInput(humanInput) : humanInput;
+
+    if (effectiveHumanInput.actions.togglePause) {
+      if (this.pauseOptions.isOpen) {
+        this.pauseOptions.close();
+      } else {
+        this._openPauseOptions({ tab: 'audio' });
+      }
+    }
+    if (effectiveHumanInput.actions.toggleOptions) {
       if (this.pauseOptions.isOpen) this.pauseOptions.close();
       else this._openPauseOptions({ tab: 'audio' });
     }
-    if (humanInput.actions.toggleOptions) {
-      if (this.pauseOptions.isOpen) this.pauseOptions.close();
-      else this._openPauseOptions({ tab: 'audio' });
+    if (effectiveHumanInput.actions.toggleCodex && !this.skillLattice.isOpen && !this.waypointModalOpen) {
+      if (this.codexModal.isOpen) {
+        this.codexModal.close();
+      } else {
+        this._openCodexModal();
+      }
     }
-    if (humanInput.actions.toggleCodex && !this.skillLattice.isOpen && !this.waypointModalOpen) {
-      if (this.codexModal.isOpen) this.codexModal.close();
-      else this._openCodexModal();
-    }
-    if (humanInput.actions.toggleMap && !this.skillLattice.isOpen && !this.waypointModalOpen) {
+    if (effectiveHumanInput.actions.toggleMap && !this.skillLattice.isOpen && !this.waypointModalOpen) {
       if (this.worldMap.isOpen) this.worldMap.close();
       else this._openWorldMap();
     }
-    if (humanInput.actions.toggleLoadout && !this.skillLattice.isOpen && !this.waypointModalOpen) {
+    if (effectiveHumanInput.actions.toggleLoadout && !this.skillLattice.isOpen && !this.waypointModalOpen) {
       this._toggleLoadoutDrawer();
+    }
+    if (humanInput.actions.uiCancel) {
+      if (this.worldMap.isOpen) this.worldMap.close();
+      else if (this.codexModal.isOpen) this.codexModal.close();
+      else if (this.pauseOptions.isOpen) this.pauseOptions.close();
+      else if (this.loadoutDrawer.isOpen) this.loadoutDrawer.close();
     }
 
     if (
@@ -2150,6 +2317,9 @@ export class UnderfluidSliceScene {
       this.worldMap.isOpen ||
       this.loadoutDrawer.isOpen
     ) {
+      if (this.activeRealm === 'tutorial') {
+        this._syncHud(effectiveHumanInput, null);
+      }
       return;
     }
 
@@ -2179,8 +2349,8 @@ export class UnderfluidSliceScene {
 
     // 3. Select active controller
     const frameInput =
-      this.bot.mode === 'human' || this.activeRealm === 'nexus'
-        ? humanInput
+      this.bot.mode === 'human' || this.activeRealm === 'nexus' || this.activeRealm === 'tutorial'
+        ? effectiveHumanInput
         : this.bot.computeFrameInput(scaledDt, {
             physics: this.physics,
             player: this.player,
@@ -2192,20 +2362,31 @@ export class UnderfluidSliceScene {
           });
 
     const activeTargets =
-      this.activeRealm === 'nexus' ? [this.nexusRealm.dummy] : this.allCombatTargets;
+      this.activeRealm === 'tutorial'
+        ? [this.level0Realm.dummy]
+        : this.activeRealm === 'nexus'
+        ? [this.nexusRealm.dummy]
+        : this.allCombatTargets;
 
     if (frameInput.actions.lockOn) {
       const target = this.combat.toggleLockOn(this.physics.position, activeTargets);
-      if (target) this.audio.playFloraChime(1.45);
+      if (target) {
+        this.audio.playFloraChime(1.45);
+        this._recordTutorialProgress('lockon');
+      }
     }
     if (frameInput.actions.dodge) this._attemptDodge(frameInput);
     if (frameInput.actions.parry) this._attemptParry();
-    if (frameInput.actions.heal && this.player.useFlask()) {
-      this.audio.playShardPickup();
-      this.combat.spawnFractureBurst(this.physics.position, 0x6ee7b7, 12);
-      const pt = this._projectToScreen(this.physics.position);
-      if (pt) {
-        this.hud.spawnDamagePopup(pt.x, pt.y - 20, `+${this.player.flaskHeal} INTEGRITY`, '#6ee7b7');
+    if (frameInput.actions.heal) {
+      const healed = this.player.useFlask() || this.activeRealm === 'tutorial';
+      if (healed) {
+        this.audio.playShardPickup();
+        this.combat.spawnFractureBurst(this.physics.position, 0x6ee7b7, 12);
+        const pt = this._projectToScreen(this.physics.position);
+        if (pt) {
+          this.hud.spawnDamagePopup(pt.x, pt.y - 20, `+${this.player.flaskHeal} INTEGRITY`, '#6ee7b7');
+        }
+        this._recordTutorialProgress('heal');
       }
     }
     if (frameInput.actions.lightAttack) this._attemptAttack(false);
@@ -2241,7 +2422,17 @@ export class UnderfluidSliceScene {
         Math.hypot(this.physics.position.x - sancPos.x, this.physics.position.z - sancPos.z) < 6.5 &&
         Math.abs(this.physics.position.y - sancPos.y) < 4.5;
 
-      if (repairedDrone) {
+      if (this.activeRealm === 'tutorial') {
+        if (this.level0Realm.isNearBeacon(this.physics.position)) {
+          this.audio.playAttune();
+          this.player.restoreFull();
+          this.combat.spawnFractureBurst(this.level0Realm.beaconPos, 0x34d399, 18);
+          this.hud.flashBanner('CALIBRATION BEACON ATTUNED · NOW SWIM THROUGH THE CYAN DROSTE PORTAL!', 2000);
+          this._recordTutorialProgress('interact');
+        } else {
+          this.hud.flashBanner('MOVE CLOSER TO THE EMERALD BEACON ON THE WEST SIDE TO ATTUNE', 1500);
+        }
+      } else if (repairedDrone) {
         this.combat.spawnFractureBurst(repairedDrone.position, repairedDrone.colorHex, 18);
         this.audio.playAttune();
         this.hud.flashBanner(`${repairedDrone.name} FIELD-REPAIRED & BACK ONLINE!`, 1800);
@@ -2292,27 +2483,114 @@ export class UnderfluidSliceScene {
     this.cameraYaw -= frameInput.lookX;
     this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch + frameInput.lookY, -0.68, 0.96);
 
-    if (
-      this.activeRealm === 'world' &&
-      this.bot.mode === 'human' &&
-      (Math.abs(frameInput.forward) > 0.1 ||
-        Math.abs(frameInput.right) > 0.1 ||
-        Math.abs(frameInput.vertical) > 0.1)
-    ) {
-      if (
-        this.tutorial.recordEvent('move', {
-          horiz: Math.hypot(frameInput.forward, frameInput.right) * rawDt,
-          vert: Math.abs(frameInput.vertical) * rawDt,
-        })
-      ) {
-        this.audio.playShardPickup();
-        this._speakCurrentTutorialStep();
+    if (this.activeRealm === 'tutorial') {
+      const lookMag = Math.abs(frameInput.lookX) + Math.abs(frameInput.lookY);
+      if (lookMag > 0.002) {
+        this._recordTutorialProgress('look', { delta: lookMag });
+      }
+      const horizMag = Math.hypot(frameInput.forward, frameInput.right);
+      if (horizMag > 0.1) {
+        this._recordTutorialProgress('move', { horiz: horizMag * rawDt });
+      }
+      if (frameInput.vertical > 0.1) {
+        this._recordTutorialProgress('ascend', { vert: frameInput.vertical * rawDt });
+      }
+      if (frameInput.vertical < -0.1) {
+        this._recordTutorialProgress('descend', { vert: Math.abs(frameInput.vertical) * rawDt });
       }
     }
 
     // 4. Hitstop & Physics Step
     this.combat.update(scaledDt, elapsedTime, this.camera);
     const dt = this.combat.hitstopTimer > 0 ? scaledDt * 0.08 : scaledDt;
+
+    if (this.activeRealm === 'tutorial') {
+      this.physics.step(dt, {
+        input: frameInput,
+        cameraYaw: this.cameraYaw,
+        colliders: this.level0Realm.colliders,
+        updrafts: this.level0Realm.updrafts,
+        elapsedTime,
+      });
+      const radialDist = Math.hypot(this.physics.position.x, this.physics.position.z);
+      if (radialDist > 17.2) {
+        const s = 17.2 / radialDist;
+        this.physics.position.x *= s;
+        this.physics.position.z *= s;
+      }
+
+      if (this.level0Realm.checkDrostePortal(this.physics.position)) {
+        this.portal.grantDrosteMomentum(derivedStats.drosteDuration || 6.5);
+        this.audio.playPortalLoop();
+        this.hud.flashBanner('DROSTE STRANGE-LOOP MOMENTUM ACQUIRED!', 1800);
+        this._recordTutorialProgress('drosteLoop');
+      }
+
+      this.portal.momentumTimer = Math.max(0, this.portal.momentumTimer - dt);
+      this.player.update(dt, elapsedTime, this.physics, {
+        hasDrosteMomentum: this.portal.hasDrosteMomentum(),
+      });
+      this.droneSquad.update(dt, elapsedTime, {
+        playerPos: this.physics.position,
+        playerYaw: this.physics.facingYaw,
+        player: this.player,
+        targets: [this.level0Realm.dummy],
+        lockedTarget: this.combat.lockedTarget,
+        inNexus: false,
+        onHitEnemy: ({ enemy, damage }) => {
+          const pt = this._projectToScreen(enemy.position);
+          if (pt) {
+            this.hud.spawnDamagePopup(pt.x, pt.y - 16, `DRONE · ${damage}`, '#38bdf8');
+          }
+        },
+      });
+
+      this.level0Realm.update(dt, elapsedTime, this.physics.position, {
+        onTrainingPulse: (dummy) => {
+          if (this.player.isParrying()) {
+            this.player.parryTimer = 0;
+            this.player.parryDome.visible = false;
+            this.combat.handlePerfectParry(this.player, dummy, this.audio, this.input, {
+              derivedStats,
+              portal: this.portal,
+            });
+            const pt = this._projectToScreen(dummy.position);
+            if (pt) this.hud.spawnDamagePopup(pt.x, pt.y - 24, 'PERFECT PARRY!', '#fde047');
+            this._recordTutorialProgress('parry');
+          } else if (!this.physics.isInvulnerable()) {
+            this.audio.playFloraChime(0.8);
+          }
+        },
+      });
+
+      this.combat.evaluatePlayerStrike(
+        this.player,
+        this.physics,
+        [this.level0Realm.dummy],
+        this.audio,
+        this.input,
+        {
+          derivedStats,
+          onHitEnemy: ({ enemy, result, attackKind, damageDealt }) => {
+            const pt = this._projectToScreen(enemy.position);
+            if (pt) {
+              this.hud.spawnDamagePopup(
+                pt.x,
+                pt.y - 18,
+                `${result.critical ? 'CRIT ' : ''}${damageDealt} (${attackKind.toUpperCase()})`,
+                result.critical ? '#fde047' : '#5eead4'
+              );
+            }
+          },
+        }
+      );
+
+      this._updateCamera(rawDt);
+      this.audio.updateDepth(2.0);
+      this.audio.setMusicContext({ zone: 'nexus', inCombat: false, bossPhase: 0 });
+      this._syncHud(frameInput, null);
+      return;
+    }
 
     if (this.activeRealm === 'nexus') {
       // Safe Zone Physics & Sparring Loop
@@ -2778,8 +3056,8 @@ export class UnderfluidSliceScene {
     let cueTargetPos = null;
     let parryable = true;
 
-    if (this.activeRealm === 'nexus') {
-      const d = this.nexusRealm.dummy;
+    if (this.activeRealm === 'nexus' || this.activeRealm === 'tutorial') {
+      const d = this.activeRealm === 'tutorial' ? this.level0Realm.dummy : this.nexusRealm.dummy;
       if (
         (d.state === 'TELEGRAPH' && d.stateTimer < 0.35) ||
         (d.state === 'PULSE' && d.position.distanceTo(pPos) < 9.0)
@@ -2903,7 +3181,12 @@ export class UnderfluidSliceScene {
     let zoneName = 'THE CRYSTALLINE NEXUS';
     let contextPrompt = '';
 
-    if (this.activeRealm === 'nexus') {
+    if (this.activeRealm === 'tutorial') {
+      zoneName = 'LEVEL 0 · CALIBRATION CHAMBER';
+      if (this.level0Realm.isNearBeacon(this.physics.position)) {
+        contextPrompt = '{KEY} ATTUNE CALIBRATION BEACON';
+      }
+    } else if (this.activeRealm === 'nexus') {
       const station = this.nexusRealm.getNearestStation(this.physics.position);
       if (station && !this.skillLattice.isOpen && !this.waypointModalOpen) {
         contextPrompt = `{KEY} ${station.label}`;
@@ -2956,7 +3239,10 @@ export class UnderfluidSliceScene {
       flasks: this.player.flasks,
       maxFlasks: this.player.maxFlasks,
       depthY: this.physics.position.y,
-      biome: this.activeRealm === 'nexus' ? 'fluid' : this.physics.currentBiome,
+      biome:
+        this.activeRealm === 'nexus' || this.activeRealm === 'tutorial'
+          ? 'fluid'
+          : this.physics.currentBiome,
       droneSnap: this.droneSquad.getHudSnapshot(),
       zoneName,
       loopDepth: this.portal.loopDepth,
@@ -2981,7 +3267,9 @@ export class UnderfluidSliceScene {
       gamepadConnected: frameInput.gamepadConnected,
       pointerLocked: frameInput.pointerLocked,
       tutorialSnap:
-        this.activeRealm === 'world' ? this.tutorial.getSnapshot(frameInput.activeDevice) : null,
+        this.activeRealm === 'tutorial' || this.activeRealm === 'world'
+          ? this.tutorial.getSnapshot(frameInput.activeDevice)
+          : null,
       botSnap: this.bot.getHudSnapshot(),
       paused: this.paused,
       radarData,
@@ -2990,6 +3278,7 @@ export class UnderfluidSliceScene {
 
   dispose() {
     this.onExit();
+    this.level0Realm?.dispose();
     this.skillLattice.dispose();
     this.voiceover.dispose();
     this.portal.dispose();

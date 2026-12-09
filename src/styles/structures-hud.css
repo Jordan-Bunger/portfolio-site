@@ -911,6 +911,336 @@
   color: #0f172a;
 }
 
+/* ==========================================================================
+   P11.1 Per-Type 3D Structure Hub HUD (.sth-*)
+   ========================================================================== */
+.sth-body {
+  padding: 0.78rem 0.85rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+.sth-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.sth-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.sth-cat-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sth-title {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.sth-desc {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+.sth-card {
+  padding: 0.68rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  background: rgba(15, 23, 42, 0.64);
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+}
+
+.sth-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.sth-badge {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 999px;
+  padding: 0.12rem 0.44rem;
+}
+
+.sth-mono {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: #94a3b8;
+}
+
+.sth-card__title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.sth-card__desc {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+
+.sth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+  margin-top: 0.22rem;
+}
+
+.sth-btn {
+  padding: 0.4rem 0.62rem;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f5f9;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.sth-btn:hover {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.6);
+}
+
+.sth-btn--primary {
+  flex: 1 1 auto;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(52, 211, 153, 0.22));
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #ffffff;
+}
+
+.sth-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+}
+
+.sth-section__label {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: #94a3b8;
+}
+
+.sth-preset-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.26rem;
+}
+
+.sth-preset-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.26rem;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(255, 255, 255, 0.03);
+  overflow: hidden;
+}
+
+.sth-preset-row.is-active {
+  border-color: rgba(56, 189, 248, 0.6);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.sth-preset-select {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.36rem 0.52rem;
+  background: transparent;
+  border: none;
+  color: #e2e8f0;
+  font-size: 0.73rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sth-preset-idx {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: #38bdf8;
+}
+
+.sth-preset-go {
+  padding: 0 0.58rem;
+  background: rgba(56, 189, 248, 0.14);
+  border: none;
+  border-left: 1px solid rgba(148, 163, 184, 0.2);
+  color: #7dd3fc;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sth-preset-go:hover {
+  background: rgba(56, 189, 248, 0.32);
+  color: #fff;
+}
+
+.sth-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.sth-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.5rem;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  cursor: pointer;
+}
+
+.sth-chip:hover {
+  border-color: rgba(56, 189, 248, 0.6);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.sth-chip__sym {
+  font-weight: 700;
+  color: #38bdf8;
+}
+
+.sth-chip--binary .sth-chip__sym {
+  color: #f59e0b;
+}
+
+.sth-rel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.sth-rel-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.36rem 0.54rem;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
+  font-size: 0.72rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sth-rel-btn:hover {
+  border-color: rgba(56, 189, 248, 0.58);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.sth-rel-kind {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  padding: 0.1rem 0.38rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+
+.sth-rel-target {
+  flex: 1;
+  font-weight: 600;
+}
+
+.sth-rel-arrow {
+  font-family: var(--font-mono);
+  color: #94a3b8;
+}
+
+:root[data-aesthetic='atelier-light'] .sth-title,
+:root[data-aesthetic='risograph'] .sth-title,
+:root[data-aesthetic='atelier-light'] .sth-card__title,
+:root[data-aesthetic='risograph'] .sth-card__title,
+:root[data-aesthetic='atelier-light'] .sth-preset-select,
+:root[data-aesthetic='risograph'] .sth-preset-select,
+:root[data-aesthetic='atelier-light'] .sth-chip,
+:root[data-aesthetic='risograph'] .sth-chip,
+:root[data-aesthetic='atelier-light'] .sth-rel-btn,
+:root[data-aesthetic='risograph'] .sth-rel-btn,
+:root[data-aesthetic='atelier-light'] .sth-btn,
+:root[data-aesthetic='risograph'] .sth-btn {
+  color: #0f172a;
+}
+
+:root[data-aesthetic='atelier-light'] .sth-desc,
+:root[data-aesthetic='risograph'] .sth-desc,
+:root[data-aesthetic='atelier-light'] .sth-card__desc,
+:root[data-aesthetic='risograph'] .sth-card__desc,
+:root[data-aesthetic='atelier-light'] .sth-eyebrow,
+:root[data-aesthetic='risograph'] .sth-eyebrow,
+:root[data-aesthetic='atelier-light'] .sth-section__label,
+:root[data-aesthetic='risograph'] .sth-section__label {
+  color: #334155;
+}
+
+:root[data-aesthetic='atelier-light'] .sth-card,
+:root[data-aesthetic='risograph'] .sth-card,
+:root[data-aesthetic='atelier-light'] .sth-preset-row,
+:root[data-aesthetic='risograph'] .sth-preset-row,
+:root[data-aesthetic='atelier-light'] .sth-chip,
+:root[data-aesthetic='risograph'] .sth-chip,
+:root[data-aesthetic='atelier-light'] .sth-rel-btn,
+:root[data-aesthetic='risograph'] .sth-rel-btn {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(15, 23, 42, 0.22);
+}
+
+:root[data-aesthetic='atelier-light'] .sth-btn--primary,
+:root[data-aesthetic='risograph'] .sth-btn--primary {
+  background: rgba(2, 132, 199, 0.16);
+  border-color: #0284c7;
+  color: #0f172a;
+}
+
 /* Mobile & narrow viewport bottom-sheet clearance */
 @media (max-width: 860px) {
   .structures-hud {

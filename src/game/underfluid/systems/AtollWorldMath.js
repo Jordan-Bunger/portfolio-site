@@ -9,26 +9,33 @@
  * and environmental force fields are deterministic and unit-testable.
  */
 
+import { LEVEL1_LANDMARKS, LEVEL2_TOPOLOGY } from '../data/levelTopology.js';
+import {
+  LEVEL1_DUNGEON_GRAPH,
+  LEVEL2_DUNGEON_GRAPH,
+  findNearestChamber,
+} from '../data/dungeonGraph.js';
+
 export const WATER_SURFACE_Y = 14.5;
 export const AIR_BIOME_Y = 30.0;
 export const WORLD_CEILING_Y = 88.0;
 export const WORLD_FLOOR_Y = -6.2;
 export const ZONE2_FLOOR_Y = -25.0;
-export const ZONE2_GATE_Z = -63.0;
+export const ZONE2_GATE_Z = LEVEL2_TOPOLOGY.gateZ;
 
 export const WORLD_BOUNDS = Object.freeze({
-  minX: -62.0,
-  maxX: 62.0,
-  minZ: -258.0,
+  minX: -96.0,
+  maxX: 96.0,
+  minZ: -764.0,
   maxZ: 54.0,
 });
 
 export const ZONE2_LANDMARKS = Object.freeze({
-  chasmGate: { x: 0, y: -1.5, z: -63.0, name: 'CATHEDRAL RIFT GATE' },
-  chasmEntrance: { x: 0, y: -3.5, z: -72.0, name: 'FRACTURE CHASM ENTRY' },
-  chasmCheckpoint: { x: 0, y: -18.5, z: -158.0, name: 'CHASM REST MONOLITH' },
-  chasmShortcut: { x: -7.5, y: -18.5, z: -158.0, name: 'DROSTE SHORTCUT TO SANCTUARY' },
-  arbitralSanctum: { x: 0, y: -16.5, z: -228.0, radius: 22.0, name: 'THE ARBITRAL SANCTUM' },
+  chasmGate: { x: 0, y: -1.5, z: LEVEL2_TOPOLOGY.gateZ, name: 'CATHEDRAL RIFT GATE' },
+  chasmEntrance: LEVEL2_TOPOLOGY.chasmEntrance,
+  chasmCheckpoint: LEVEL2_TOPOLOGY.chasmCheckpoint,
+  chasmShortcut: LEVEL2_TOPOLOGY.chasmShortcut,
+  arbitralSanctum: LEVEL2_TOPOLOGY.arbitralSanctum,
 });
 
 export function isInZone2(z) {
@@ -38,12 +45,13 @@ export function isInZone2(z) {
 /**
  * Returns the seabed floor Y at a given Z coordinate:
  * Zone 1 Basin stays at WORLD_FLOOR_Y (-6.2), while Zone 2 descends smoothly
- * down an abyssal trench ramp (z: -66 .. -145) to ZONE2_FLOOR_Y (-25.0)!
+ * down an abyssal trench ramp (z: -316 .. -528) to ZONE2_FLOOR_Y (-25.0)!
  */
 export function getZoneFloorY(z) {
-  if (z >= -66.0) return WORLD_FLOOR_Y;
-  if (z <= -145.0) return ZONE2_FLOOR_Y;
-  const t = (-66.0 - z) / (145.0 - 66.0);
+  if (z >= LEVEL2_TOPOLOGY.rampStartZ) return WORLD_FLOOR_Y;
+  if (z <= LEVEL2_TOPOLOGY.rampEndZ) return ZONE2_FLOOR_Y;
+  const span = LEVEL2_TOPOLOGY.rampStartZ - LEVEL2_TOPOLOGY.rampEndZ;
+  const t = (LEVEL2_TOPOLOGY.rampStartZ - z) / span;
   const smooth = t * t * (3 - 2 * t);
   return WORLD_FLOOR_Y + (ZONE2_FLOOR_Y - WORLD_FLOOR_Y) * smooth;
 }
@@ -336,9 +344,19 @@ export function sampleEnvironmentForce(x, y, z, elapsedTime = 0) {
  */
 export function getAtollZoneLabel(x, y, z, biome) {
   if (isInSanctuarySafeZone(x, y, z)) return 'SANCTUARY TUNNEL (SAFE)';
-  if (z < -204) return 'THE ARBITRAL SANCTUM';
-  if (z < -148 && z > -168 && Math.abs(x) < 16) return 'CHASM REST CHECKPOINT';
-  if (z < ZONE2_GATE_Z) return 'THE FRACTURE CHASM (ZONE 2)';
+  if (z < LEVEL2_TOPOLOGY.khorVexisVeilZ + 1.5) return 'THE ARBITRAL SANCTUM';
+  const cp2 = ZONE2_LANDMARKS.chasmCheckpoint;
+  if (Math.abs(z - cp2.z) < 18 && Math.abs(x - cp2.x) < 18) return 'CHASM REST CHECKPOINT';
+  if (z < ZONE2_GATE_Z) {
+    const ch2 = findNearestChamber(x, y, z, LEVEL2_DUNGEON_GRAPH);
+    if (ch2) {
+      if (ch2.id === 'l2-chasm-entry') return 'THE FRACTURE CHASM (ZONE 2)';
+      if (ch2.id === 'l2-chasm-rest') return 'CHASM REST CHECKPOINT';
+      if (ch2.id === 'l2-arbitral-sanctum') return 'THE ARBITRAL SANCTUM';
+      return ch2.name;
+    }
+    return 'THE FRACTURE CHASM (ZONE 2)';
+  }
   if (biome === 'air') {
     const dSpire = Math.hypot(x - ATOLL_LANDMARKS.strongholdAir.x, z - ATOLL_LANDMARKS.strongholdAir.z);
     if (dSpire < 18) return 'SKY SPIRE STRONGHOLD';
@@ -355,10 +373,15 @@ export function getAtollZoneLabel(x, y, z, biome) {
     if (dApex < 18) return 'EAST VOLCANIC TERRACE';
     return 'SILICATE ATOLL RIM';
   }
-  // Underfluid zones (preserving original zone naming + Abyssal Vent Stronghold)
-  const dVent = Math.hypot(x - ATOLL_LANDMARKS.strongholdFluid.x, z - ATOLL_LANDMARKS.strongholdFluid.z);
-  if (dVent < 14) return 'ABYSSAL VENT STRONGHOLD';
-  if (z < -25) return 'ABYSSAL CATHEDRAL';
-  if (z < 4) return 'THERMAL CANYON';
+  // Underfluid Zone 1 Winding Cave Dungeon Chambers
+  if (z < LEVEL1_LANDMARKS.vexKharVeilZ + 1.5) return 'ABYSSAL CATHEDRAL';
+  const ch = findNearestChamber(x, y, z, LEVEL1_DUNGEON_GRAPH);
+  if (ch) {
+    if (ch.id === 'l1-sanctuary-bowl') return 'ATTUNEMENT SHALLOWS';
+    if (ch.id === 'l1-mid-hub') return 'MID-TRENCH CHECKPOINT';
+    if (ch.id === 'l1-thermal-cavern') return 'THERMAL CANYON';
+    if (ch.id === 'l1-kelp-junction') return 'LUMINOUS KELP GORGE';
+    return ch.name;
+  }
   return 'ATTUNEMENT SHALLOWS';
 }

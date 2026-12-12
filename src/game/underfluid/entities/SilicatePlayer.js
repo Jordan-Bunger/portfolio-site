@@ -10,6 +10,11 @@
 
 import * as THREE from 'three';
 import { createSilicateMaterial } from '../shaders/underfluidShaders.js';
+import {
+  buildCrystalCluster,
+  createGlowAccentMaterial,
+  createMineralTrimMaterial,
+} from './ProceduralRigParts.js';
 
 const TRAIL_POINTS = 14;
 
@@ -63,34 +68,126 @@ export class SilicatePlayer {
     this._biomeRimColor = new THREE.Color(0x22f3e8);
     this._targetRimColor = new THREE.Color(0x22f3e8);
 
-    // 1. Central crystalline silicate core
+    // 1. High-Detail Sculpted Silicate Organism Chassis (layered carapace, dorsal crest, reactor core & articulated spine)
     this.coreMat = createSilicateMaterial({
       coreColor: 0x0c2438,
       rimColor: 0x22f3e8,
       telegraphColor: 0xfde047,
       fresnelPower: 2.2,
     });
-    this.coreMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), this.coreMat);
+    const trimMat = createMineralTrimMaterial({
+      color: 0x10283d,
+      emissive: 0x22d3ee,
+      emissiveIntensity: 0.38,
+      roughness: 0.24,
+      metalness: 0.72,
+    });
+    const veinMat = createGlowAccentMaterial(0x5eead4, 0.9);
+
+    this.coreMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 1), this.coreMat);
     this.coreMesh.scale.set(0.92, 0.72, 1.38);
     this.group.add(this.coreMesh);
 
-    // 2. Three articulated radial hydro-foil fins + world-space Hydro-Ribbon wake trails
+    // Layered beveled dorsal & ventral carapace shell plates
+    const dorsalMantle = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.56, 1.15, 6), trimMat);
+    dorsalMantle.rotation.x = Math.PI * 0.5;
+    dorsalMantle.position.set(0, 0.24, -0.08);
+    dorsalMantle.scale.set(1.05, 1.0, 0.48);
+    this.group.add(dorsalMantle);
+
+    const ventralKeel = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.35, 5), trimMat);
+    ventralKeel.rotation.x = -Math.PI * 0.5;
+    ventralKeel.position.set(0, -0.22, -0.18);
+    ventralKeel.scale.set(0.85, 1.0, 0.42);
+    this.group.add(ventralKeel);
+
+    // Forward crystalline sensor prow + glowing lateral ocular chevrons
+    const prow = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.78, 4), this.coreMat);
+    prow.rotation.x = -Math.PI * 0.5;
+    prow.position.set(0, 0.04, -1.04);
+    prow.scale.set(1.15, 1.0, 0.52);
+    this.group.add(prow);
+
+    for (const sx of [-1, 1]) {
+      const cheekPlate = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.76), trimMat);
+      cheekPlate.position.set(sx * 0.44, 0.04, -0.34);
+      cheekPlate.rotation.y = sx * 0.26;
+      cheekPlate.rotation.z = -sx * 0.22;
+      this.group.add(cheekPlate);
+
+      const sensorVein = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.52), veinMat);
+      sensorVein.position.set(sx * 0.52, 0.08, -0.42);
+      sensorVein.rotation.y = sx * 0.28;
+      this.group.add(sensorVein);
+
+      const shoulderBlade = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.72, 4), this.coreMat);
+      shoulderBlade.position.set(sx * 0.62, 0.16, 0.08);
+      shoulderBlade.rotation.x = Math.PI * 0.42;
+      shoulderBlade.rotation.z = -sx * 0.52;
+      this.group.add(shoulderBlade);
+    }
+
+    // Glowing inner dorsal piezo-crest spire cluster
+    const dorsalCrest = buildCrystalCluster({
+      count: 5,
+      radius: 0.24,
+      heightMin: 0.26,
+      heightMax: 0.52,
+      tipRadius: 0.025,
+      baseRadius: 0.075,
+      radialTilt: 0.42,
+      material: this.coreMat,
+      yOffset: 0.34,
+    });
+    dorsalCrest.rotation.x = -0.32;
+    this.group.add(dorsalCrest);
+
+    // 4-segment articulated trailing crystalline tail-spine (animated with velocity!)
+    this.tailSegments = [];
+    for (let s = 0; s < 4; s += 1) {
+      const segPivot = new THREE.Group();
+      segPivot.position.set(0, -0.02, 0.72 + s * 0.36);
+      const sz = 0.28 - s * 0.05;
+      const segMesh = new THREE.Mesh(new THREE.OctahedronGeometry(sz, 0), s % 2 === 0 ? this.coreMat : trimMat);
+      segMesh.scale.set(0.72, 0.58, 1.45);
+      segPivot.add(segMesh);
+      const dorsalSpur = new THREE.Mesh(new THREE.ConeGeometry(sz * 0.28, sz * 1.35, 4), veinMat);
+      dorsalSpur.position.set(0, sz * 0.72, 0.06);
+      dorsalSpur.rotation.x = -0.45;
+      segPivot.add(dorsalSpur);
+      this.group.add(segPivot);
+      this.tailSegments.push(segPivot);
+    }
+
+    // 2. Three articulated multi-part radial hydro-foil fins + world-space Hydro-Ribbon wake trails
     this.fins = [];
     this.trails = [];
-    const finGeo = new THREE.ConeGeometry(0.24, 1.25, 4);
+    const finGeo = new THREE.ConeGeometry(0.24, 1.32, 4);
     finGeo.rotateX(Math.PI * 0.5);
+    const finTrimGeo = new THREE.BoxGeometry(0.05, 0.05, 0.92);
+    const finletGeo = new THREE.ConeGeometry(0.11, 0.56, 4);
+    finletGeo.rotateX(Math.PI * 0.5);
 
     for (let i = 0; i < 3; i += 1) {
       const finPivot = new THREE.Group();
       const angle = (i / 3) * Math.PI * 2 + Math.PI * 0.5;
-      finPivot.position.set(Math.cos(angle) * 0.52, Math.sin(angle) * 0.44, 0.42);
+      finPivot.position.set(Math.cos(angle) * 0.54, Math.sin(angle) * 0.46, 0.4);
       const finMesh = new THREE.Mesh(finGeo, this.coreMat);
       finMesh.position.z = 0.48;
-      finMesh.scale.set(0.6, 0.28, 1.0);
+      finMesh.scale.set(0.65, 0.28, 1.0);
       finPivot.add(finMesh);
 
+      const finVein = new THREE.Mesh(finTrimGeo, veinMat);
+      finVein.position.set(0, 0.04, 0.56);
+      finPivot.add(finVein);
+
+      const finlet = new THREE.Mesh(finletGeo, trimMat);
+      finlet.position.set(0, -0.06, 0.78);
+      finlet.scale.set(0.95, 0.35, 1.0);
+      finPivot.add(finlet);
+
       const tipMarker = new THREE.Object3D();
-      tipMarker.position.set(0, 0, 1.08);
+      tipMarker.position.set(0, 0, 1.12);
       finPivot.add(tipMarker);
 
       this.group.add(finPivot);
@@ -660,7 +757,15 @@ export class SilicatePlayer {
       this.parryTimer > 0 ? 0.95 : physics.dashTimer > 0 ? 0.5 : this.drosteGlow * 0.45;
     this.coreMat.uniforms.uHitFlash.value = this.hitFlash;
 
-    // Animate trailing hydro-foils & update world-space Hydro-Ribbon Wake Trails
+    // Animate articulated trailing crystal tail-spine + hydro-foils & update world-space Wake Trails
+    if (this.tailSegments?.length) {
+      this.tailSegments.forEach((seg, idx) => {
+        const wave = Math.sin(elapsedTime * (4.6 + speed * 0.45) - idx * 0.75);
+        seg.position.x = wave * (0.06 + idx * 0.035);
+        seg.rotation.y = wave * (0.14 + idx * 0.06);
+        seg.rotation.x = Math.cos(elapsedTime * 3.2 - idx * 0.6) * 0.08;
+      });
+    }
     this.group.updateMatrixWorld(true);
     this.fins.forEach((fin, idx) => {
       const flutter = Math.sin(elapsedTime * (4.2 + speed * 0.45) + idx * 2.1) * 0.14;

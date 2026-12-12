@@ -13,7 +13,22 @@
  */
 
 import * as THREE from 'three';
-import { createUnderfluidCausticsMaterial } from '../shaders/underfluidShaders.js';
+import {
+  HIDDEN_RESONANCE_CACHES,
+  LEVEL1_LANDMARKS,
+  WORLD_RELIC_PICKUPS,
+} from '../data/levelTopology.js';
+import { LEVEL1_DUNGEON_GRAPH } from '../data/dungeonGraph.js';
+import { CaveNetwork3D } from './CaveGeometryBuilder.js';
+import {
+  createResonanceVeilMaterial,
+  createUnderfluidCausticsMaterial,
+} from '../shaders/underfluidShaders.js';
+import {
+  buildCrystalCluster,
+  buildStrobingCheckpointBeacon,
+  createMineralTrimMaterial,
+} from '../entities/ProceduralRigParts.js';
 
 export class LevelEnvironment {
   constructor() {
@@ -24,20 +39,31 @@ export class LevelEnvironment {
     this.godRays = [];
     this.arenaLights = [];
     this.practiceCrystals = [];
+    this.hiddenCaches = [];
+    this.worldRelics = [];
     this.sanctuaryBarrierMat = null;
-    this.bossArenaCenter = new THREE.Vector3(0, -1.5, -44);
-    this.bossArenaRadius = 18.5;
+    this.midCheckpointLit = false;
+    this.midShortcutUnlocked = false;
+    const arena = LEVEL1_LANDMARKS.vexKharArenaCenter;
+    this.bossArenaCenter = new THREE.Vector3(arena.x, arena.y, arena.z);
+    this.bossArenaRadius = arena.radius;
 
     this.causticsMat = createUnderfluidCausticsMaterial({
       baseColor: 0x071824,
       causticColor: 0x38e8ff,
+      veinColor: 0x2dd4bf,
+      veinIntensity: 0.34,
       fogColor: 0x04121d,
-      fogDensity: 0.017,
+      fogDensity: 0.014,
     });
 
     this._buildFloorsAndCathedral();
+    this._buildCaveDungeonNetwork();
     this._buildBasaltColumnsAndArches();
+    this._buildMidTrenchCheckpointAndShortcut();
     this._buildElevatedSanctuary();
+    this._buildHiddenResonanceCaches();
+    this._buildWorldRelicPickups();
     this._buildThermalUpdrafts();
     this._buildVolumetricGodRays();
     this._buildBioluminescentLanterns();
@@ -46,97 +72,185 @@ export class LevelEnvironment {
     this._buildBossFogGate();
   }
 
+  _buildCaveDungeonNetwork() {
+    this.caveNetwork = new CaveNetwork3D(LEVEL1_DUNGEON_GRAPH, {
+      baseColor: 0x061622,
+      causticColor: 0x38e8ff,
+      veinColor: 0x2dd4bf,
+      fogColor: 0x04121d,
+      fogDensity: 0.013,
+    });
+    this.group.add(this.caveNetwork.group);
+  }
+
   _buildFloorsAndCathedral() {
-    // Main Shallows + Thermal Canyon seabed
-    const mainFloor = new THREE.Mesh(
-      new THREE.CylinderGeometry(34, 34, 2.0, 48, 1),
+    // 1. Elevated Kelp Fork Weaver Shelf (x: 38.5, y: 1.0, z: -74.0)
+    const weaverShelf = new THREE.Mesh(
+      new THREE.CylinderGeometry(5.0, 4.0, 1.4, 10),
       this.causticsMat
     );
-    mainFloor.position.set(0, -7.6, 0);
-    this.group.add(mainFloor);
+    weaverShelf.position.set(38.5, 0.8, -74.0);
+    this.group.add(weaverShelf);
+    this.colliders.push({ type: 'ledge', x: 38.5, z: -74.0, radius: 4.8, topY: 1.5 });
 
-    // Canyon bridge floor leading north into Abyssal Cathedral
-    const bridgeFloor = new THREE.Mesh(
-      new THREE.BoxGeometry(18, 2.0, 26),
+    // 2. Elevated Thermal Vault Cache Shelf (x: 11.5, y: 4.8, z: -220.0)
+    const ridgeShelf = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.4, 3.6, 1.4, 10),
       this.causticsMat
     );
-    bridgeFloor.position.set(0, -7.6, -24);
-    this.group.add(bridgeFloor);
+    ridgeShelf.position.set(11.5, 4.8, -220.0);
+    this.group.add(ridgeShelf);
+    this.colliders.push({ type: 'ledge', x: 11.5, z: -220.0, radius: 4.2, topY: 5.5 });
 
-    // Abyssal Cathedral Boss Colosseum floor (slightly deeper basin!)
-    const arenaFloor = new THREE.Mesh(
-      new THREE.CylinderGeometry(21, 22, 2.0, 32, 1),
-      this.causticsMat
-    );
-    arenaFloor.position.set(0, -7.9, -44);
-    this.group.add(arenaFloor);
-
-    // Glowing arena boundary inlay ring
+    // 3. Abyssal Cathedral Boss Colosseum glowing arena boundary inlay ring
+    const arena = LEVEL1_LANDMARKS.vexKharArenaCenter;
     const arenaRing = new THREE.Mesh(
-      new THREE.TorusGeometry(18.6, 0.14, 10, 72),
+      new THREE.TorusGeometry(arena.radius, 0.14, 10, 72),
       new THREE.MeshBasicMaterial({
         color: 0xf43f5e,
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.45,
         toneMapped: false,
       })
     );
     arenaRing.rotation.x = Math.PI * 0.5;
-    arenaRing.position.set(0, -6.75, -44);
+    arenaRing.position.set(arena.x, -6.35, arena.z);
     this.group.add(arenaRing);
     this.arenaInlayMat = arenaRing.material;
   }
 
   _buildBasaltColumnsAndArches() {
-    const specs = [
-      { x: -12.5, z: 5.5, r: 2.1, h: 11.5 },
-      { x: 11.5, z: 4.5, r: 2.4, h: 13.0 },
-      { x: -16.5, z: -6.5, r: 2.8, h: 15.0 },
-      { x: 15.5, z: -7.5, r: 2.5, h: 14.0 },
-      { x: -9.8, z: -22.5, r: 2.2, h: 16.0 },
-      { x: 9.8, z: -22.5, r: 2.2, h: 16.0 },
-    ];
-
-    for (const s of specs) {
-      const geo = new THREE.CylinderGeometry(s.r * 0.85, s.r * 1.15, s.h, 7);
-      const mesh = new THREE.Mesh(geo, this.causticsMat);
-      mesh.position.set(s.x, -6.6 + s.h * 0.5, s.z);
-      this.group.add(mesh);
-
-      this.colliders.push({
-        type: 'cylinder',
-        x: s.x,
-        z: s.z,
-        radius: s.r,
-        minY: -6.6,
-        maxY: -6.6 + s.h,
-      });
-    }
-
-    // Grand crystalline gateway arch framing the entrance to the Boss Cathedral (z = -24.5)
-    const archGeo = new THREE.TorusGeometry(9.6, 0.72, 8, 24, Math.PI);
+    // Grand crystalline gateway arch framing the entrance to the Boss Cathedral (z = -268.5)
+    const veilZ = LEVEL1_LANDMARKS.vexKharVeilZ;
+    const archGeo = new THREE.TorusGeometry(10.2, 0.78, 8, 26, Math.PI);
     const arch = new THREE.Mesh(archGeo, this.causticsMat);
-    arch.position.set(0, 4.5, -24.5);
+    arch.position.set(0, 4.5, veilZ);
     this.group.add(arch);
 
     const archGlow = new THREE.Mesh(
-      new THREE.TorusGeometry(9.1, 0.08, 8, 36, Math.PI),
+      new THREE.TorusGeometry(9.6, 0.1, 8, 36, Math.PI),
       new THREE.MeshBasicMaterial({
         color: 0xf43f5e,
         transparent: true,
-        opacity: 0.65,
+        opacity: 0.72,
         toneMapped: false,
       })
     );
-    archGlow.position.set(0, 4.5, -24.5);
+    archGlow.position.set(0, 4.5, veilZ);
     this.group.add(archGlow);
   }
 
+  _buildMidTrenchCheckpointAndShortcut() {
+    // 1. Mid-Trench Rest Monolith (strobing checkpoint halfway through Level 1!)
+    const cp = LEVEL1_LANDMARKS.midTrenchCheckpoint;
+    const cpGroup = new THREE.Group();
+    cpGroup.position.set(cp.x, cp.y, cp.z);
+
+    const baseMat = createMineralTrimMaterial({
+      color: 0x0c1e2e,
+      emissive: 0x34d399,
+      emissiveIntensity: 0.35,
+      roughness: 0.3,
+      metalness: 0.68,
+    });
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.0, 1.6, 6), baseMat);
+    plinth.position.y = -2.4;
+    cpGroup.add(plinth);
+
+    const buttresses = buildCrystalCluster({
+      count: 6,
+      radius: 1.1,
+      heightMin: 1.3,
+      heightMax: 2.1,
+      tipRadius: 0.06,
+      baseRadius: 0.24,
+      radialTilt: 0.25,
+      material: baseMat,
+      yOffset: -2.0,
+    });
+    cpGroup.add(buttresses);
+
+    this.midCpCoreMat = new THREE.MeshStandardMaterial({
+      color: 0x164e63,
+      emissive: 0x34d399,
+      emissiveIntensity: 0.85,
+      roughness: 0.22,
+      metalness: 0.52,
+      flatShading: true,
+    });
+    this.midCpCore = new THREE.Mesh(new THREE.OctahedronGeometry(1.15, 0), this.midCpCoreMat);
+    this.midCpCore.scale.set(0.72, 2.0, 0.72);
+    cpGroup.add(this.midCpCore);
+
+    this.midCpRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.1, 0.08, 8, 36),
+      new THREE.MeshBasicMaterial({ color: 0x34d399, toneMapped: false })
+    );
+    this.midCpRing.rotation.x = Math.PI * 0.5;
+    cpGroup.add(this.midCpRing);
+
+    this.midCpBeacon = buildStrobingCheckpointBeacon({
+      unlitColor: 0x34d399,
+      litColor: 0xfde047,
+      beamHeight: 19.0,
+      baseY: -3.2,
+    });
+    cpGroup.add(this.midCpBeacon.group);
+
+    this.midCpLight = new THREE.PointLight(0x34d399, 3.0, 26);
+    this.midCpLight.position.y = 1.6;
+    cpGroup.add(this.midCpLight);
+    this.group.add(cpGroup);
+
+    // 2. Mid-Trench Droste Loop-Back Shortcut to Sanctuary Tunnel
+    const sc = LEVEL1_LANDMARKS.midTrenchShortcut;
+    const scGroup = new THREE.Group();
+    scGroup.position.set(sc.x, sc.y, sc.z);
+    this.midShortcutMat = new THREE.MeshBasicMaterial({
+      color: 0x475569,
+      transparent: true,
+      opacity: 0.28,
+      toneMapped: false,
+    });
+    this.midShortcutRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.9, 0.1, 8, 36),
+      this.midShortcutMat
+    );
+    scGroup.add(this.midShortcutRing);
+    this.group.add(scGroup);
+  }
+
+  setMidCheckpointState({ lit = false, shortcutUnlocked = false } = {}) {
+    this.midCheckpointLit = Boolean(lit);
+    this.midShortcutUnlocked = Boolean(shortcutUnlocked);
+    const col = this.midCheckpointLit ? 0xfde047 : 0x34d399;
+    this.midCpCoreMat?.emissive.setHex(col);
+    this.midCpRing?.material?.color.setHex(col);
+    this.midCpLight?.color.setHex(col);
+    this.midCpBeacon?.setLit(this.midCheckpointLit);
+    if (this.midShortcutMat) {
+      this.midShortcutMat.opacity = this.midShortcutUnlocked ? 0.92 : 0.25;
+      this.midShortcutMat.color.setHex(this.midShortcutUnlocked ? 0x5eead4 : 0x475569);
+    }
+  }
+
+  isNearMidCheckpoint(pos) {
+    const cp = LEVEL1_LANDMARKS.midTrenchCheckpoint;
+    return Math.hypot(pos.x - cp.x, pos.z - cp.z) < 5.8 && Math.abs(pos.y - cp.y) < 5.5;
+  }
+
+  isNearMidShortcut(pos) {
+    if (!this.midShortcutUnlocked) return false;
+    const sc = LEVEL1_LANDMARKS.midTrenchShortcut;
+    return Math.hypot(pos.x - sc.x, pos.y - sc.y, pos.z - sc.z) < 4.5;
+  }
+
   _buildElevatedSanctuary() {
-    const ledgeX = 0;
-    const ledgeZ = -13.5;
-    const ledgeRadius = 7.4;
-    const topY = 5.0;
+    const el = LEVEL1_LANDMARKS.elevatedSanctuary;
+    const ledgeX = el.x;
+    const ledgeZ = el.z;
+    const ledgeRadius = el.radius;
+    const topY = el.y;
 
     const discGeo = new THREE.CylinderGeometry(ledgeRadius, ledgeRadius * 0.84, 1.8, 12);
     const disc = new THREE.Mesh(discGeo, this.causticsMat);
@@ -148,7 +262,7 @@ export class LevelEnvironment {
       new THREE.MeshBasicMaterial({
         color: 0xa78bfa,
         transparent: true,
-        opacity: 0.5,
+        opacity: 0.52,
         toneMapped: false,
       })
     );
@@ -165,12 +279,147 @@ export class LevelEnvironment {
     });
   }
 
+  _buildHiddenResonanceCaches() {
+    for (const c of HIDDEN_RESONANCE_CACHES) {
+      if (c.zone !== 1) continue;
+      const g = new THREE.Group();
+      g.position.set(c.pos[0], c.pos[1], c.pos[2]);
+
+      const core = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.72, 0),
+        new THREE.MeshBasicMaterial({ color: 0xfde047, toneMapped: false })
+      );
+      g.add(core);
+
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(1.18, 0.055, 8, 30),
+        new THREE.MeshBasicMaterial({
+          color: 0x5eead4,
+          transparent: true,
+          opacity: 0.82,
+          toneMapped: false,
+        })
+      );
+      g.add(ring);
+
+      this.group.add(g);
+      this.hiddenCaches.push({
+        ...c,
+        position: new THREE.Vector3(c.pos[0], c.pos[1], c.pos[2]),
+        group: g,
+        core,
+        ring,
+        claimed: false,
+      });
+    }
+  }
+
+  syncClaimedCaches(claimedIds = []) {
+    const set = new Set(claimedIds || []);
+    for (const c of this.hiddenCaches) {
+      c.claimed = set.has(c.id);
+      c.group.visible = !c.claimed;
+    }
+  }
+
+  checkHiddenCachePickup(pos) {
+    for (const c of this.hiddenCaches) {
+      if (c.claimed) continue;
+      if (pos.distanceTo(c.position) < 2.6) {
+        c.claimed = true;
+        c.group.visible = false;
+        return c;
+      }
+    }
+    return null;
+  }
+
+  _buildWorldRelicPickups() {
+    for (const r of WORLD_RELIC_PICKUPS) {
+      if (r.zone !== 1) continue;
+      const g = new THREE.Group();
+      g.position.set(r.pos[0], r.pos[1], r.pos[2]);
+
+      const core = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.68, 0),
+        new THREE.MeshStandardMaterial({
+          color: 0x0f172a,
+          emissive: r.rarityHex,
+          emissiveIntensity: 1.45,
+          roughness: 0.16,
+          metalness: 0.55,
+          flatShading: true,
+        })
+      );
+      g.add(core);
+
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(1.12, 0.055, 8, 32),
+        new THREE.MeshBasicMaterial({ color: r.rarityHex, transparent: true, opacity: 0.88, toneMapped: false })
+      );
+      g.add(ring);
+
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.28, 12.0, 10, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: r.rarityHex,
+          transparent: true,
+          opacity: 0.26,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          toneMapped: false,
+        })
+      );
+      beam.position.y = 5.5;
+      g.add(beam);
+
+      this.group.add(g);
+      this.worldRelics.push({
+        ...r,
+        position: new THREE.Vector3(r.pos[0], r.pos[1], r.pos[2]),
+        group: g,
+        core,
+        ring,
+        claimed: false,
+      });
+    }
+  }
+
+  syncClaimedRelics(claimedIds = []) {
+    const set = new Set(claimedIds || []);
+    for (const r of this.worldRelics) {
+      r.claimed = set.has(r.id);
+      r.group.visible = !r.claimed;
+    }
+  }
+
+  checkWorldRelicPickup(pos) {
+    for (const r of this.worldRelics) {
+      if (r.claimed) continue;
+      if (pos.distanceTo(r.position) < 2.8) {
+        r.claimed = true;
+        r.group.visible = false;
+        return r;
+      }
+    }
+    return null;
+  }
+
   _buildThermalUpdrafts() {
     const ventSpecs = [
-      { x: 10.5, z: -3.2, radius: 3.1, height: 18.0, strength: 22.0 },
-      { x: -11.5, z: -14.8, radius: 3.2, height: 19.0, strength: 23.0 },
-      { x: 12.2, z: -42.0, radius: 3.0, height: 18.0, strength: 21.0 },
-      { x: -12.2, z: -46.0, radius: 3.0, height: 18.0, strength: 21.0 },
+      // Kelp Fork Cavern lift (for reaching Weaver-1 shelf & east ascending fork)
+      { x: 28.0, z: -68.0, radius: 3.1, height: 15.5, strength: 22.0 },
+      // Sunken Keystone Vault lift (helps ascend out of the deep -10.5m Geode cavern!)
+      { x: -58.0, z: -98.0, radius: 3.2, height: 15.0, strength: 22.0 },
+      // Thermal Canyon Vault lift (for reaching elevated Cache shelf & high-ground Weaver)
+      { x: 14.5, z: -214.0, radius: 3.2, height: 16.0, strength: 23.0 },
+      // Twin Elevated Sentinel Vault lifts flanking Basalt Sentinel
+      { x: -10.5, z: -252.0, radius: 3.2, height: 17.0, strength: 23.0 },
+      { x: 10.5, z: -252.0, radius: 3.2, height: 19.0, strength: 23.0 },
+      // Twin Abyssal Cathedral boss arena tactical updrafts
+      { x: 12.2, z: -286.0, radius: 3.0, height: 18.0, strength: 21.0 },
+      { x: -12.2, z: -290.0, radius: 3.0, height: 18.0, strength: 21.0 },
     ];
 
     const colMat = new THREE.MeshBasicMaterial({
@@ -226,11 +475,15 @@ export class LevelEnvironment {
 
   _buildVolumetricGodRays() {
     const rayConfigs = [
-      { x: -4, z: 10, rx: 0.14, rz: -0.1, color: 0x38bdf8, rTop: 2.2, rBot: 6.5 },
-      { x: 7, z: -2, rx: 0.12, rz: 0.12, color: 0x2dd4bf, rTop: 2.5, rBot: 7.2 },
-      { x: 0, z: -14, rx: 0.08, rz: -0.06, color: 0xa78bfa, rTop: 2.8, rBot: 8.0 },
-      { x: -7, z: -38, rx: 0.15, rz: 0.1, color: 0xf43f5e, rTop: 2.4, rBot: 7.5 },
-      { x: 6, z: -48, rx: -0.1, rz: -0.12, color: 0xc084fc, rTop: 2.6, rBot: 8.2 },
+      { x: -4, z: 8, rx: 0.14, rz: -0.1, color: 0x38bdf8, rTop: 2.2, rBot: 6.5 },
+      { x: 5, z: -26, rx: 0.12, rz: 0.12, color: 0x2dd4bf, rTop: 2.5, rBot: 7.2 },
+      { x: -3, z: -64, rx: 0.1, rz: -0.08, color: 0x34d399, rTop: 2.2, rBot: 6.4 },
+      { x: 6, z: -102, rx: 0.12, rz: 0.09, color: 0x22d3ee, rTop: 2.4, rBot: 6.8 },
+      { x: 0, z: -148, rx: 0.06, rz: -0.05, color: 0x34d399, rTop: 3.0, rBot: 8.4 },
+      { x: 4, z: -192, rx: 0.12, rz: 0.1, color: 0x38bdf8, rTop: 2.6, rBot: 7.4 },
+      { x: -4, z: -234, rx: 0.1, rz: -0.08, color: 0xa78bfa, rTop: 2.8, rBot: 7.8 },
+      { x: -7, z: -282, rx: 0.15, rz: 0.1, color: 0xf43f5e, rTop: 2.4, rBot: 7.5 },
+      { x: 6, z: -292, rx: -0.1, rz: -0.12, color: 0xc084fc, rTop: 2.6, rBot: 8.2 },
     ];
 
     for (const rc of rayConfigs) {
@@ -254,15 +507,18 @@ export class LevelEnvironment {
   }
 
   _buildBioluminescentLanterns() {
-    // Underfluid crystal lantern pods & real PointLights illuminating dark pockets
+    // Underfluid crystal lantern pods along the 337m corridor (strategic real PointLights kept <= 6 for 60 FPS!)
     const lanternSpecs = [
-      { pos: [-8.5, 2.5, 11.5], color: 0x22f3e8, intensity: 1.8, dist: 18 },
-      { pos: [9.0, 3.2, 8.5], color: 0x34d399, intensity: 1.6, dist: 18 },
-      { pos: [-9.2, 4.0, -5.5], color: 0x38bdf8, intensity: 1.9, dist: 20 },
-      { pos: [9.5, 5.2, -16.5], color: 0xa78bfa, intensity: 2.0, dist: 22 },
-      { pos: [0, 8.5, -26.0], color: 0xf43f5e, intensity: 2.2, dist: 24 },
-      { pos: [-11.5, 4.8, -42.0], color: 0xc084fc, intensity: 2.4, dist: 26, isArena: true },
-      { pos: [11.5, 4.8, -46.0], color: 0xf43f5e, intensity: 2.4, dist: 26, isArena: true },
+      { pos: [-8.5, 2.5, 10.5], color: 0x22f3e8, intensity: 1.8, dist: 22, hasLight: true },
+      { pos: [8.5, 3.2, -24.0], color: 0x34d399, intensity: 1.6, dist: 22, hasLight: false },
+      { pos: [-6.0, 3.8, -56.0], color: 0x22d3ee, intensity: 1.8, dist: 24, hasLight: true },
+      { pos: [8.5, 4.6, -88.0], color: 0x34d399, intensity: 1.7, dist: 22, hasLight: false },
+      { pos: [-6.5, 3.8, -120.0], color: 0x38bdf8, intensity: 1.9, dist: 24, hasLight: true },
+      { pos: [8.5, 4.4, -184.0], color: 0x38bdf8, intensity: 1.9, dist: 24, hasLight: true },
+      { pos: [-8.5, 5.2, -226.0], color: 0xa78bfa, intensity: 2.0, dist: 24, hasLight: false },
+      { pos: [0, 8.5, -267.0], color: 0xf43f5e, intensity: 2.4, dist: 28, hasLight: true },
+      { pos: [-11.5, 4.8, -286.0], color: 0xc084fc, intensity: 2.4, dist: 28, isArena: true, hasLight: true },
+      { pos: [11.5, 4.8, -290.0], color: 0xf43f5e, intensity: 2.4, dist: 28, isArena: true, hasLight: true },
     ];
 
     const podGeo = new THREE.OctahedronGeometry(0.42, 0);
@@ -284,7 +540,7 @@ export class LevelEnvironment {
         new THREE.MeshBasicMaterial({
           color: spec.color,
           transparent: true,
-          opacity: 0.42,
+          opacity: 0.44,
           side: THREE.DoubleSide,
           toneMapped: false,
         })
@@ -292,8 +548,11 @@ export class LevelEnvironment {
       halo.rotation.x = Math.PI * 0.5;
       holder.add(halo);
 
-      const light = new THREE.PointLight(spec.color, spec.intensity, spec.dist);
-      holder.add(light);
+      let light = null;
+      if (spec.hasLight) {
+        light = new THREE.PointLight(spec.color, spec.intensity, spec.dist);
+        holder.add(light);
+      }
 
       this.group.add(holder);
       const item = {
@@ -490,55 +749,153 @@ export class LevelEnvironment {
   }
 
   _buildBossArenaSpireRing() {
-    const spireGeo = new THREE.ConeGeometry(2.6, 22, 6);
+    const arena = LEVEL1_LANDMARKS.vexKharArenaCenter;
+    const spireGeo = new THREE.ConeGeometry(2.6, 24, 6);
     for (let i = 0; i < 12; i += 1) {
       const a = (i / 12) * Math.PI * 2;
-      // Leave entrance open on +Z side (facing z = -24.5)
-      if (Math.sin(a) > 0.65) continue;
-      const r = 21.5;
-      const sx = Math.cos(a) * r;
-      const sz = -44 + Math.sin(a) * r;
+      // Leave BOTH south entrance (+Z, facing veil) AND north exit (-Z, facing Zone 2 Rift Gate) cleanly open!
+      if (Math.abs(Math.sin(a)) > 0.65) continue;
+      const r = 22.0;
+      const sx = arena.x + Math.cos(a) * r;
+      const sz = arena.z + Math.sin(a) * r;
       const spire = new THREE.Mesh(spireGeo, this.causticsMat);
-      spire.position.set(sx, 3.2 + (i % 2) * 2.2, sz);
+      spire.position.set(sx, 3.6 + (i % 2) * 2.4, sz);
       spire.rotation.y = a;
       this.group.add(spire);
     }
+
+    // Colossal Cathedral Spire Landmark ("Weenie") towering behind the arena so players read their macro goal down the canyon!
+    const sp = LEVEL1_LANDMARKS.cathedralSpirePos;
+    const landmarkGroup = new THREE.Group();
+    landmarkGroup.position.set(sp.x, -4.0, sp.z);
+    const tower = new THREE.Mesh(
+      new THREE.ConeGeometry(5.5, 42, 6),
+      createMineralTrimMaterial({
+        color: 0x160a1c,
+        emissive: 0xf43f5e,
+        emissiveIntensity: 0.42,
+        roughness: 0.25,
+        metalness: 0.65,
+      })
+    );
+    tower.position.y = 21.0;
+    landmarkGroup.add(tower);
+
+    const crownHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(6.8, 0.22, 8, 48),
+      new THREE.MeshBasicMaterial({
+        color: 0xfde047,
+        transparent: true,
+        opacity: 0.72,
+        toneMapped: false,
+      })
+    );
+    crownHalo.position.y = 30.0;
+    crownHalo.rotation.x = Math.PI * 0.42;
+    landmarkGroup.add(crownHalo);
+    this.cathedralCrownHalo = crownHalo;
+    this.group.add(landmarkGroup);
   }
 
   _buildBossFogGate() {
-    this.fogGateMat = new THREE.MeshBasicMaterial({
-      color: 0xf43f5e,
-      transparent: true,
-      opacity: 0.0,
-      side: THREE.DoubleSide,
-      depthWrite: false,
+    // Opaque shimmering Souls-like Resonance Veil concealing Vex-Khar until traversed (VIS-03)
+    this.fogGateMat = createResonanceVeilMaterial({
+      deepColor: 0x0b0416,
+      veilColor: 0xf43f5e,
+      edgeColor: 0xfde047,
     });
-    this.fogGate = new THREE.Mesh(new THREE.PlaneGeometry(18, 22), this.fogGateMat);
-    this.fogGate.position.set(0, 4.0, -24.5);
-    this.fogGate.visible = false;
+    this.fogGate = new THREE.Mesh(new THREE.PlaneGeometry(20.5, 24, 16, 16), this.fogGateMat);
+    this.fogGate.position.set(0, 4.0, LEVEL1_LANDMARKS.vexKharVeilZ);
+    this.fogGate.visible = true;
+    this.fogVeilActive = true;
     this.group.add(this.fogGate);
   }
 
+  setBossVeilActive(active) {
+    this.fogVeilActive = Boolean(active);
+    if (this.fogGate) {
+      this.fogGate.visible = this.fogVeilActive;
+    }
+    if (this.fogGateMat?.uniforms?.uDissolve) {
+      this.fogGateMat.uniforms.uDissolve.value = this.fogVeilActive ? 0.0 : 1.0;
+    }
+  }
+
+  isNearBossVeil(pos) {
+    if (!this.fogVeilActive) return false;
+    const vz = LEVEL1_LANDMARKS.vexKharVeilZ;
+    return Math.abs(pos.x) < 9.5 && pos.z > vz - 1.2 && pos.z < vz + 7.2 && pos.y < 14.0;
+  }
+
   setBossArenaState({ locked = false, phase2 = false } = {}) {
-    this.fogGate.visible = locked;
-    this.fogGateMat.opacity = locked ? (phase2 ? 0.28 : 0.16) : 0;
+    if (locked) {
+      this.fogGate.visible = true;
+      if (this.fogGateMat?.uniforms?.uDissolve) this.fogGateMat.uniforms.uDissolve.value = 0.0;
+    } else {
+      this.fogGate.visible = Boolean(this.fogVeilActive);
+    }
+    if (this.fogGateMat?.uniforms?.uVeilColor) {
+      this.fogGateMat.uniforms.uVeilColor.value.setHex(phase2 ? 0xff1f5a : 0xf43f5e);
+    }
     this.arenaInlayMat.color.setHex(phase2 ? 0xff2a5f : locked ? 0xf43f5e : 0xa78bfa);
 
     for (const l of this.arenaLights) {
       if (phase2) {
-        l.light.color.setHex(0xff1f5a);
+        if (l.light) {
+          l.light.color.setHex(0xff1f5a);
+          l.light.intensity = l.baseIntensity * 1.65;
+        }
         l.podMat.color.setHex(0xff3864);
-        l.light.intensity = l.baseIntensity * 1.65;
       } else {
-        l.light.color.copy(l.baseColor);
+        if (l.light) {
+          l.light.color.copy(l.baseColor);
+          l.light.intensity = l.baseIntensity;
+        }
         l.podMat.color.copy(l.baseColor);
-        l.light.intensity = l.baseIntensity;
       }
     }
   }
 
   update(elapsedTime, dt = 0.016) {
     this.causticsMat.uniforms.uTime.value = elapsedTime;
+    if (this.vistaCausticsMat?.uniforms?.uTime) {
+      this.vistaCausticsMat.uniforms.uTime.value = elapsedTime;
+    }
+    if (this.fogGateMat?.uniforms?.uTime) {
+      this.fogGateMat.uniforms.uTime.value = elapsedTime;
+    }
+    if (this.cathedralCrownHalo) {
+      this.cathedralCrownHalo.rotation.z = elapsedTime * 0.35;
+    }
+    if (this.midCpCore) {
+      const strobe = 0.5 + 0.5 * Math.sin(elapsedTime * (this.midCheckpointLit ? 2.2 : 4.2));
+      this.midCpCore.rotation.y = elapsedTime * 1.05;
+      this.midCpRing.rotation.z = -elapsedTime * 0.9;
+      if (this.midCpCoreMat) {
+        this.midCpCoreMat.emissiveIntensity = (this.midCheckpointLit ? 1.1 : 0.75) + strobe * 1.1;
+      }
+      if (this.midCpLight) {
+        this.midCpLight.intensity = 2.4 + strobe * 1.9;
+      }
+    }
+    this.midCpBeacon?.update(elapsedTime);
+    if (this.midShortcutRing) {
+      this.midShortcutRing.rotation.z = elapsedTime * (this.midShortcutUnlocked ? 1.8 : 0.35);
+    }
+    for (const c of this.hiddenCaches) {
+      if (c.claimed) continue;
+      c.core.rotation.y = elapsedTime * 1.4;
+      c.ring.rotation.x = elapsedTime * 0.9;
+      c.ring.rotation.y = -elapsedTime * 1.2;
+      c.group.position.y = c.position.y + Math.sin(elapsedTime * 1.8 + c.position.z) * 0.32;
+    }
+    for (const r of this.worldRelics) {
+      if (r.claimed) continue;
+      r.core.rotation.y = elapsedTime * 1.8;
+      r.ring.rotation.x = elapsedTime * 1.1;
+      r.ring.rotation.z = -elapsedTime * 1.4;
+      r.group.position.y = r.position.y + Math.sin(elapsedTime * 2.1 + r.position.z) * 0.28;
+    }
 
     for (const l of this.lanterns) {
       l.holder.position.y = l.baseY + Math.sin(elapsedTime * 1.15 + l.phase) * 0.45;

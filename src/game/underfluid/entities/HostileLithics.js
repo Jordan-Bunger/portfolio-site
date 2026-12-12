@@ -10,6 +10,14 @@
 import * as THREE from 'three';
 import { createSilicateMaterial } from '../shaders/underfluidShaders.js';
 import { isInSanctuarySafeZone } from '../systems/AtollWorldMath.js';
+import {
+  DeathShatterController,
+  buildCrystalCluster,
+  buildEnergyVeinNodes,
+  buildSegmentedPlateRing,
+  createGlowAccentMaterial,
+  createMineralTrimMaterial,
+} from './ProceduralRigParts.js';
 
 export class ShardStalker {
   constructor({ id, homePos }) {
@@ -44,18 +52,72 @@ export class ShardStalker {
       telegraphColor: 0xffb703,
       fresnelPower: 2.0,
     });
+    const trimMat = createMineralTrimMaterial({
+      color: 0x1a0b14,
+      emissive: 0xf43f5e,
+      emissiveIntensity: 0.36,
+      roughness: 0.28,
+      metalness: 0.72,
+    });
+    const veinMat = createGlowAccentMaterial(0xfb7185, 0.9);
 
-    this.core = new THREE.Mesh(new THREE.TetrahedronGeometry(0.95, 0), this.mat);
+    // Sculpted razor-beaked predator carapace + dorsal spines + split hydro-tail
+    this.core = new THREE.Mesh(new THREE.OctahedronGeometry(0.92, 0), this.mat);
+    this.core.scale.set(0.82, 0.72, 1.48);
     this.group.add(this.core);
+
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.05, 4), trimMat);
+    beak.rotation.x = -Math.PI * 0.5;
+    beak.position.set(0, -0.04, -1.25);
+    this.group.add(beak);
+
+    const crest = buildCrystalCluster({
+      count: 5,
+      radius: 0.34,
+      heightMin: 0.38,
+      heightMax: 0.74,
+      tipRadius: 0.03,
+      baseRadius: 0.09,
+      radialTilt: 0.48,
+      material: trimMat,
+      yOffset: 0.38,
+    });
+    this.group.add(crest);
+
+    for (const sx of [-1, 1]) {
+      const fang = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.64, 4), veinMat);
+      fang.rotation.x = -Math.PI * 0.44;
+      fang.rotation.z = sx * 0.24;
+      fang.position.set(sx * 0.42, -0.1, -0.92);
+      this.group.add(fang);
+
+      const tailFin = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.12, 4), trimMat);
+      tailFin.rotation.x = Math.PI * 0.5;
+      tailFin.rotation.z = sx * 0.35;
+      tailFin.position.set(sx * 0.44, 0.06, 1.05);
+      tailFin.scale.set(0.55, 1.0, 0.28);
+      this.group.add(tailFin);
+    }
 
     this.plates = [];
     const plateGeo = new THREE.OctahedronGeometry(0.32, 0);
-    for (let i = 0; i < 3; i += 1) {
-      const p = new THREE.Mesh(plateGeo, this.mat);
-      p.scale.set(0.5, 1.3, 0.25);
-      this.group.add(p);
-      this.plates.push(p);
+    const plateTrimGeo = new THREE.BoxGeometry(0.06, 0.72, 0.08);
+    for (let i = 0; i < 6; i += 1) {
+      const pHolder = new THREE.Group();
+      const p = new THREE.Mesh(plateGeo, i % 2 === 0 ? this.mat : trimMat);
+      p.scale.set(0.52, 1.35, 0.24);
+      const pv = new THREE.Mesh(plateTrimGeo, veinMat);
+      pHolder.add(p, pv);
+      this.group.add(pHolder);
+      this.plates.push(pHolder);
     }
+
+    this.deathAnim = new DeathShatterController({
+      group: this.group,
+      mat: this.mat,
+      accentColor: 0xf43f5e,
+      duration: 0.85,
+    });
 
     this._tmpToPlayer = new THREE.Vector3();
   }
@@ -69,6 +131,7 @@ export class ShardStalker {
   }
 
   reset() {
+    this.deathAnim?.reset();
     this.position.copy(this.homePos);
     this.velocity.set(0, 0, 0);
     this.integrity = this.maxIntegrity;
@@ -101,14 +164,17 @@ export class ShardStalker {
     }
     if (this.integrity <= 0) {
       this.alive = false;
-      this.group.visible = false;
+      this.deathAnim.trigger();
       return { killed: true, critical: isStaggered };
     }
     return { killed: false, critical: isStaggered };
   }
 
   update(dt, elapsedTime, playerPos, audio, onPlayerHit, { telegraphScale = 1.0, xenolang = null } = {}) {
-    if (!this.alive) return;
+    if (!this.alive) {
+      if (this.deathAnim?.active) this.deathAnim.update(dt);
+      return;
+    }
     this.hitFlash = Math.max(0, this.hitFlash - dt * 4.5);
     this.stateTimer = Math.max(0, this.stateTimer - dt);
 
@@ -241,16 +307,71 @@ export class BasaltSentinel {
       telegraphColor: 0xff5400,
       fresnelPower: 1.8,
     });
+    const basaltMat = createMineralTrimMaterial({
+      color: 0x1c1110,
+      emissive: 0xea580c,
+      emissiveIntensity: 0.32,
+      roughness: 0.42,
+      metalness: 0.62,
+    });
+    const runeMat = createGlowAccentMaterial(0xfb923c, 0.9);
 
-    this.core = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55, 0), this.mat);
+    // Armored hexagonal basalt torso + dorsal crown spire cluster + collar armor
+    this.core = new THREE.Mesh(new THREE.DodecahedronGeometry(1.52, 0), this.mat);
     this.group.add(this.core);
 
+    const armorCollar = buildSegmentedPlateRing({
+      count: 6,
+      radius: 1.56,
+      plateWidth: 0.65,
+      plateHeight: 0.72,
+      plateDepth: 0.24,
+      tilt: 0.24,
+      material: basaltMat,
+      glowColor: 0xfb923c,
+    });
+    armorCollar.position.y = 0.62;
+    this.group.add(armorCollar);
+
+    const crownSpires = buildCrystalCluster({
+      count: 6,
+      radius: 0.82,
+      heightMin: 0.75,
+      heightMax: 1.35,
+      tipRadius: 0.08,
+      baseRadius: 0.24,
+      radialTilt: 0.28,
+      material: basaltMat,
+      yOffset: 1.25,
+    });
+    this.group.add(crownSpires);
+
+    const lowerSpire = new THREE.Mesh(new THREE.ConeGeometry(0.88, 1.75, 6), basaltMat);
+    lowerSpire.rotation.x = Math.PI;
+    lowerSpire.position.y = -1.65;
+    this.group.add(lowerSpire);
+
+    const coreHalo = new THREE.Mesh(new THREE.TorusGeometry(1.92, 0.055, 8, 40), runeMat);
+    coreHalo.rotation.x = Math.PI * 0.5;
+    this.group.add(coreHalo);
+
+    // 4 sculpted multi-part rune-inlaid tower shields
     this.shields = [];
-    const shieldGeo = new THREE.BoxGeometry(0.5, 1.85, 1.15);
+    const shieldBodyGeo = new THREE.BoxGeometry(0.46, 2.05, 1.18);
+    const shieldBevelGeo = new THREE.ConeGeometry(0.55, 0.65, 4);
+    const shieldRuneGeo = new THREE.BoxGeometry(0.52, 1.35, 0.14);
     for (let i = 0; i < 4; i += 1) {
-      const s = new THREE.Mesh(shieldGeo, this.mat);
-      this.group.add(s);
-      this.shields.push(s);
+      const sGroup = new THREE.Group();
+      const slab = new THREE.Mesh(shieldBodyGeo, basaltMat);
+      const topCap = new THREE.Mesh(shieldBevelGeo, this.mat);
+      topCap.position.y = 1.28;
+      const botCap = new THREE.Mesh(shieldBevelGeo, this.mat);
+      botCap.rotation.x = Math.PI;
+      botCap.position.y = -1.28;
+      const rune = new THREE.Mesh(shieldRuneGeo, runeMat);
+      sGroup.add(slab, topCap, botCap, rune);
+      this.group.add(sGroup);
+      this.shields.push(sGroup);
     }
 
     this.waveMat = new THREE.MeshBasicMaterial({
@@ -263,6 +384,14 @@ export class BasaltSentinel {
     this.waveMesh.rotation.x = Math.PI * 0.5;
     this.waveMesh.visible = false;
     this.group.add(this.waveMesh);
+
+    this.deathAnim = new DeathShatterController({
+      group: this.group,
+      mat: this.mat,
+      accentColor: 0xea580c,
+      duration: 1.05,
+      excludeObjects: [this.waveMesh],
+    });
   }
 
   applyDepthModifiers(mods) {
@@ -274,6 +403,7 @@ export class BasaltSentinel {
   }
 
   reset() {
+    this.deathAnim?.reset();
     this.position.copy(this.homePos);
     this.integrity = this.maxIntegrity;
     this.alive = true;
@@ -331,15 +461,19 @@ export class BasaltSentinel {
 
     if (this.integrity <= 0) {
       this.alive = false;
-      this.group.visible = false;
       this.waveActive = false;
+      this.waveMesh.visible = false;
+      this.deathAnim.trigger();
       return { killed: true, critical: isStaggered, armorShattered };
     }
     return { killed: false, critical: isStaggered, armorShattered };
   }
 
   update(dt, elapsedTime, playerPos, audio, onPlayerHit, { telegraphScale = 1.0, xenolang = null } = {}) {
-    if (!this.alive) return;
+    if (!this.alive) {
+      if (this.deathAnim?.active) this.deathAnim.update(dt);
+      return;
+    }
     this.hitFlash = Math.max(0, this.hitFlash - dt * 4.5);
     this.stateTimer = Math.max(0, this.stateTimer - dt);
 
@@ -459,16 +593,53 @@ export class PrismWeaver {
       telegraphColor: 0xfde047,
       fresnelPower: 2.3,
     });
+    const brassMat = createMineralTrimMaterial({
+      color: 0x29170c,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.42,
+      roughness: 0.25,
+      metalness: 0.78,
+    });
+    const glowMat = createGlowAccentMaterial(0xfde047, 0.9);
 
-    this.core = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), this.mat);
-    this.core.scale.set(0.75, 1.45, 0.75);
+    // Cathedral refraction lens core + upper/lower crystalline finials
+    this.core = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 1), this.mat);
+    this.core.scale.set(0.76, 1.5, 0.76);
     this.group.add(this.core);
 
-    this.ring = new THREE.Mesh(
-      new THREE.TorusGeometry(1.45, 0.04, 8, 36),
-      new THREE.MeshBasicMaterial({ color: 0xf97316, toneMapped: false })
-    );
+    for (const sy of [-1, 1]) {
+      const finial = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.05, 5), brassMat);
+      finial.position.y = sy * 1.65;
+      if (sy < 0) finial.rotation.x = Math.PI;
+      this.group.add(finial);
+    }
+
+    // Concentric gimbaled refraction rings with orbiting lens prisms
+    this.ring = new THREE.Group();
+    const outerRing = new THREE.Mesh(new THREE.TorusGeometry(1.52, 0.048, 8, 40), glowMat);
+    const nodes = buildEnergyVeinNodes({ count: 6, radius: 1.52, size: 0.14, color: 0xf97316 });
+    this.ring.add(outerRing, nodes);
     this.group.add(this.ring);
+
+    this.innerRing = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.036, 8, 36), brassMat);
+    this.innerRing.rotation.y = Math.PI * 0.45;
+    this.group.add(this.innerRing);
+
+    // 4 trailing crystalline filaments hanging beneath lens
+    for (let i = 0; i < 4; i += 1) {
+      const a = (i / 4) * Math.PI * 2;
+      const fil = new THREE.Mesh(new THREE.ConeGeometry(0.08, 1.25, 4), brassMat);
+      fil.rotation.x = Math.PI;
+      fil.position.set(Math.cos(a) * 0.56, -1.35, Math.sin(a) * 0.56);
+      this.group.add(fil);
+    }
+
+    this.deathAnim = new DeathShatterController({
+      group: this.group,
+      mat: this.mat,
+      accentColor: 0xf59e0b,
+      duration: 0.88,
+    });
     this._projGeo = new THREE.OctahedronGeometry(0.35, 0);
   }
 
@@ -481,6 +652,7 @@ export class PrismWeaver {
   }
 
   reset() {
+    this.deathAnim?.reset();
     this.position.copy(this.homePos);
     this.integrity = this.maxIntegrity;
     this.alive = true;
@@ -514,15 +686,18 @@ export class PrismWeaver {
     if ((heavy || plunge) && !isStaggered) this.enterStagger(1.8);
     if (this.integrity <= 0) {
       this.alive = false;
-      this.group.visible = false;
       this._clearProjectiles();
+      this.deathAnim.trigger();
       return { killed: true, critical: isStaggered };
     }
     return { killed: false, critical: isStaggered };
   }
 
   update(dt, elapsedTime, playerPos, audio, onPlayerHit, { telegraphScale = 1.0, xenolang = null } = {}) {
-    if (!this.alive) return;
+    if (!this.alive) {
+      if (this.deathAnim?.active) this.deathAnim.update(dt);
+      return;
+    }
     this.hitFlash = Math.max(0, this.hitFlash - dt * 4.5);
     this.stateTimer = Math.max(0, this.stateTimer - dt);
 
@@ -614,6 +789,10 @@ export class PrismWeaver {
     this.core.rotation.y = elapsedTime * 1.4;
     this.ring.rotation.x = Math.PI * 0.35 + Math.sin(elapsedTime) * 0.4;
     this.ring.rotation.z = -elapsedTime * 1.8;
+    if (this.innerRing) {
+      this.innerRing.rotation.x = -elapsedTime * 1.1;
+      this.innerRing.rotation.y = elapsedTime * 1.65;
+    }
 
     this.mat.uniforms.uTime.value = elapsedTime;
     this.mat.uniforms.uTelegraph.value = telegraphAmount;
@@ -656,9 +835,45 @@ export class MagmaGeode {
       telegraphColor: 0xff2a5f,
       fresnelPower: 1.9,
     });
+    const crustMat = createMineralTrimMaterial({
+      color: 0x1b100b,
+      emissive: 0xea580c,
+      emissiveIntensity: 0.28,
+      roughness: 0.58,
+      metalness: 0.45,
+    });
+    const magmaMat = createGlowAccentMaterial(0xfb923c, 0.92);
 
-    this.core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.45, 0), this.mat);
+    // Glowing pressurized inner magma lattice + 6 articulated volcanic shell plates that spread open!
+    this.core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.12, 1), this.mat);
     this.group.add(this.core);
+
+    const magmaCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.72, 0), magmaMat);
+    this.group.add(magmaCore);
+
+    this.shellPlates = [];
+    const shellDirs = [
+      [1, 0, 0],
+      [-1, 0, 0],
+      [0, 1, 0],
+      [0, -1, 0],
+      [0, 0, 1],
+      [0, 0, -1],
+    ];
+    for (const [dx, dy, dz] of shellDirs) {
+      const plateGroup = new THREE.Group();
+      const slab = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.86, 0.42, 6), crustMat);
+      const chimney = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.62, 5), crustMat);
+      chimney.position.y = 0.42;
+      const ventGlow = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), magmaMat);
+      ventGlow.position.y = 0.68;
+      plateGroup.add(slab, chimney, ventGlow);
+      const dir = new THREE.Vector3(dx, dy, dz);
+      plateGroup.position.copy(dir).multiplyScalar(1.08);
+      plateGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      this.group.add(plateGroup);
+      this.shellPlates.push({ mesh: plateGroup, dir });
+    }
 
     this.burstMat = new THREE.MeshBasicMaterial({
       color: 0xfb923c,
@@ -670,6 +885,14 @@ export class MagmaGeode {
     this.burstSphere = new THREE.Mesh(new THREE.IcosahedronGeometry(1.0, 1), this.burstMat);
     this.burstSphere.visible = false;
     this.group.add(this.burstSphere);
+
+    this.deathAnim = new DeathShatterController({
+      group: this.group,
+      mat: this.mat,
+      accentColor: 0xf97316,
+      duration: 0.95,
+      excludeObjects: [this.burstSphere],
+    });
   }
 
   applyDepthModifiers(mods) {
@@ -681,6 +904,7 @@ export class MagmaGeode {
   }
 
   reset() {
+    this.deathAnim?.reset();
     this.position.copy(this.homePos);
     this.velocity.set(0, 0, 0);
     this.integrity = this.maxIntegrity;
@@ -708,14 +932,18 @@ export class MagmaGeode {
     if ((heavy || plunge) && !isStaggered) this.enterStagger(1.6);
     if (this.integrity <= 0) {
       this.alive = false;
-      this.group.visible = false;
+      this.burstSphere.visible = false;
+      this.deathAnim.trigger();
       return { killed: true, critical: isStaggered };
     }
     return { killed: false, critical: isStaggered };
   }
 
   update(dt, elapsedTime, playerPos, audio, onPlayerHit, { telegraphScale = 1.0, xenolang = null } = {}) {
-    if (!this.alive) return;
+    if (!this.alive) {
+      if (this.deathAnim?.active) this.deathAnim.update(dt);
+      return;
+    }
     this.hitFlash = Math.max(0, this.hitFlash - dt * 4.5);
     this.stateTimer = Math.max(0, this.stateTimer - dt);
 
@@ -771,6 +999,18 @@ export class MagmaGeode {
     this.group.position.copy(this.position);
     this.core.rotation.x += dt * 0.55;
     this.core.rotation.y += dt * 0.8;
+    // Spread cracked volcanic plates radially outward as thermal core builds pressure!
+    if (this.shellPlates?.length) {
+      const spread =
+        this.state === 'ERUPT'
+          ? 1.62
+          : this.state === 'TELEGRAPH'
+          ? 1.08 + telegraphAmount * 0.48
+          : 1.08 + Math.sin(elapsedTime * 2.2) * 0.05;
+      for (const sp of this.shellPlates) {
+        sp.mesh.position.copy(sp.dir).multiplyScalar(spread);
+      }
+    }
 
     this.mat.uniforms.uTime.value = elapsedTime;
     this.mat.uniforms.uTelegraph.value = telegraphAmount;

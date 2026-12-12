@@ -12,6 +12,12 @@
 import * as THREE from 'three';
 import { sampleEnvironmentForce } from './AtollWorldMath.js';
 import {
+  buildEnergyVeinNodes,
+  buildSegmentedPlateRing,
+  createGlowAccentMaterial,
+  createMineralTrimMaterial,
+} from '../entities/ProceduralRigParts.js';
+import {
   DRONE_BLUEPRINTS,
   DRONE_STANCES,
   applySquadHitInterception,
@@ -111,23 +117,57 @@ export class HelperDroneSquad {
   _buildDroneRig(state) {
     const root = new THREE.Group();
 
-    const bodyMat = new THREE.MeshStandardMaterial({
-      color: 0x1e293b,
+    const bodyMat = createMineralTrimMaterial({
+      color: 0x162436,
       emissive: state.colorHex,
-      emissiveIntensity: 0.65,
-      roughness: 0.3,
-      metalness: 0.65,
-      flatShading: true,
+      emissiveIntensity: 0.58,
+      roughness: 0.26,
+      metalness: 0.7,
     });
+    const darkTrimMat = createMineralTrimMaterial({
+      color: 0x0b1624,
+      emissive: state.colorHex,
+      emissiveIntensity: 0.22,
+      roughness: 0.35,
+      metalness: 0.78,
+    });
+    const glowMat = createGlowAccentMaterial(state.colorHex, 0.9);
 
     let coreMesh;
     let shieldPlate = null;
     if (state.id === 'bulwark') {
-      coreMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.34, 6), bodyMat);
+      // Multi-part hexagonal Aegis defense construct (18+ parts)
+      coreMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.36, 6), bodyMat);
       coreMesh.rotation.x = Math.PI * 0.5;
-      // Directional glowing Aegis Shield Plate
-      shieldPlate = new THREE.Mesh(
-        new THREE.CircleGeometry(0.95, 6),
+      const reactorEye = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), glowMat);
+      reactorEye.position.z = -0.22;
+      root.add(reactorEye);
+
+      const collar = buildSegmentedPlateRing({
+        count: 6,
+        radius: 0.62,
+        plateWidth: 0.3,
+        plateHeight: 0.24,
+        plateDepth: 0.1,
+        tilt: 0.28,
+        material: darkTrimMat,
+        glowColor: state.colorHex,
+      });
+      collar.rotation.x = Math.PI * 0.5;
+      root.add(collar);
+
+      for (const sx of [-1, 1]) {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.56, 0.42), darkTrimMat);
+        fin.position.set(sx * 0.58, 0.22, 0.18);
+        fin.rotation.z = -sx * 0.32;
+        root.add(fin);
+      }
+
+      // Directional glowing Aegis Hex Barrier + frame ring
+      shieldPlate = new THREE.Group();
+      shieldPlate.position.z = -0.86;
+      const barrierDisc = new THREE.Mesh(
+        new THREE.CircleGeometry(0.98, 6),
         new THREE.MeshBasicMaterial({
           color: 0x34d399,
           transparent: true,
@@ -137,28 +177,63 @@ export class HelperDroneSquad {
           depthWrite: false,
         })
       );
-      shieldPlate.position.z = -0.82;
+      const barrierRim = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.032, 6, 6), glowMat);
+      shieldPlate.add(barrierDisc, barrierRim);
       root.add(shieldPlate);
     } else if (state.id === 'striker') {
-      coreMesh = new THREE.Mesh(new THREE.ConeGeometry(0.36, 1.05, 4), bodyMat);
+      // Swept-wing bio-plasma interceptor (16+ parts)
+      coreMesh = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.18, 5), bodyMat);
       coreMesh.rotation.x = -Math.PI * 0.5;
-      // Twin flank winglets
-      const wingGeo = new THREE.BoxGeometry(1.15, 0.06, 0.32);
-      const wing = new THREE.Mesh(wingGeo, bodyMat);
-      wing.position.z = 0.15;
-      root.add(wing);
+      const noseSpike = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.48, 4), glowMat);
+      noseSpike.rotation.x = -Math.PI * 0.5;
+      noseSpike.position.z = -0.76;
+      root.add(noseSpike);
+
+      const thruster = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.08, 0.36, 6), glowMat);
+      thruster.rotation.x = Math.PI * 0.5;
+      thruster.position.z = 0.62;
+      root.add(thruster);
+
+      for (const sx of [-1, 1]) {
+        const mainWing = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.07, 0.36), bodyMat);
+        mainWing.position.set(sx * 0.48, 0.02, 0.14);
+        mainWing.rotation.y = -sx * 0.36;
+        mainWing.rotation.z = -sx * 0.14;
+        root.add(mainWing);
+
+        const wingVein = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.03, 0.06), glowMat);
+        wingVein.position.set(sx * 0.48, 0.06, 0.12);
+        wingVein.rotation.y = -sx * 0.36;
+        root.add(wingVein);
+
+        const canard = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.18), darkTrimMat);
+        canard.position.set(sx * 0.3, -0.14, -0.22);
+        canard.rotation.y = sx * 0.28;
+        canard.rotation.z = sx * 0.45;
+        root.add(canard);
+
+        const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.46, 6), darkTrimMat);
+        nacelle.rotation.x = Math.PI * 0.5;
+        nacelle.position.set(sx * 0.36, -0.08, 0.06);
+        root.add(nacelle);
+      }
     } else {
-      coreMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.44, 0), bodyMat);
-      const prismRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.64, 0.035, 8, 28),
-        new THREE.MeshBasicMaterial({
-          color: 0x5eead4,
-          transparent: true,
-          opacity: 0.85,
-          toneMapped: false,
-        })
-      );
+      // Harmonic crystalline restorative prism (18+ parts)
+      coreMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.46, 1), bodyMat);
+      coreMesh.scale.set(0.88, 1.25, 0.88);
+      for (const sy of [-1, 1]) {
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.48, 5), darkTrimMat);
+        spire.position.y = sy * 0.72;
+        if (sy < 0) spire.rotation.x = Math.PI;
+        root.add(spire);
+      }
+      const prismRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.032, 8, 32), glowMat);
       root.add(prismRing);
+      const crossRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.024, 8, 28), glowMat);
+      crossRing.rotation.y = Math.PI * 0.5;
+      root.add(crossRing);
+      const nodes = buildEnergyVeinNodes({ count: 4, radius: 0.68, size: 0.09, color: 0x5eead4 });
+      root.add(nodes);
     }
     root.add(coreMesh);
 

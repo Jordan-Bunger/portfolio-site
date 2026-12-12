@@ -15,6 +15,8 @@ const BCP47_MAP = Object.freeze({
   en: 'en-US',
   de: 'de-DE',
   es: 'es-ES',
+  fr: 'fr-FR',
+  'pt-BR': 'pt-BR',
   ja: 'ja-JP',
   zh: 'zh-CN',
   ko: 'ko-KR',
@@ -108,13 +110,17 @@ export class VoiceoverEngine {
 
   _speakRaw(text, { rate = 1.0, pitch = 0.94, volume = 0.88 } = {}) {
     if (!this.isSupported()) return;
+    const busScale =
+      typeof this.audio?.getVoiceVolume === 'function' ? this.audio.getVoiceVolume() : 1;
+    const effectiveVolume = Math.max(0, Math.min(1, volume * busScale));
+    if (effectiveVolume <= 0.01) return;
     try {
       const locale = this.getLocale() || 'en';
       const utt = new SpeechSynthesisUtterance(text);
       utt.lang = BCP47_MAP[locale] || 'en-US';
       utt.rate = rate;
       utt.pitch = pitch;
-      utt.volume = volume;
+      utt.volume = effectiveVolume;
 
       const voice = this._pickVoice(locale);
       if (voice) utt.voice = voice;

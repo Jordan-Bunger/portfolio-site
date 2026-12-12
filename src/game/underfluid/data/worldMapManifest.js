@@ -6,16 +6,19 @@
  * with fog-of-war discovery, milestone tracking, and live player/boss/corpse beacons.
  */
 
-export const WORLD_MAP_SCALE = 0.045; // World meters -> Miniature 3D Map units
+import { LEVEL1_LANDMARKS, LEVEL2_TOPOLOGY } from './levelTopology.js';
+
+export const WORLD_MAP_SCALE = 0.017; // World meters -> Miniature 3D Map units (fits full 777m Vertical Slice cleanly!)
 
 export const WORLD_MAP_REGIONS = Object.freeze([
   {
     id: 'sanctuary',
     name: 'SANCTUARY TUNNEL',
-    zoneLabel: 'ZONE 1 · SAFE ENTRY',
+    zoneLabel: 'LEVEL 1 · SAFE ENTRY',
     desc: 'Sheltered bioluminescent grotto beneath the South Atoll. Enemies cannot enter.',
     worldPos: [0, -1.6, 23.0],
-    size: [11, 6, 15],
+    fastTravelPos: [0, -1.6, 25.5],
+    size: [20, 10, 24],
     shape: 'box',
     colorHex: 0x34d399,
     accent: '#34d399',
@@ -23,23 +26,29 @@ export const WORLD_MAP_REGIONS = Object.freeze([
   },
   {
     id: 'shallows',
-    name: 'ATTUNEMENT SHALLOWS',
-    zoneLabel: 'ZONE 1 · OPEN BASIN',
-    desc: 'Sunlit underfluid bowl with Droste Portal, Resonant Monolith & Shard Stalkers.',
-    worldPos: [0, -2.5, 2.0],
-    size: [30, 8, 22],
-    shape: 'cylinder',
+    name: 'SHALLOWS & KELP CAVERNS',
+    zoneLabel: 'LEVEL 1 · SUNLIT CAVES',
+    desc: 'Attunement Shallows Grotto, curving East Kelp Fork Cavern & elevated Sunlight Relic Alcove.',
+    worldPos: [20, -1.0, -56.0],
+    fastTravelPos: [0, -1.6, 13.5],
+    size: [36, 12, 136],
+    shape: 'box',
     colorHex: 0x22d3ee,
     accent: '#22d3ee',
     alwaysDiscovered: true,
   },
   {
     id: 'canyon',
-    name: 'THERMAL CANYON',
-    zoneLabel: 'ZONE 1 · ELEVATED SANCTUARY',
-    desc: 'Hydrothermal updraft columns, Basalt Sentinel ridge & Prism Weaver artillery.',
-    worldPos: [0, 0.5, -16.0],
-    size: [22, 10, 18],
+    name: 'MID-TRENCH & THERMAL VAULTS',
+    zoneLabel: 'LEVEL 1 · KEY GATE & CAVES',
+    desc: 'Mid-Trench Hub, Sunken Keystone Vault (-10.5m), Harmonic Piezo Gate, Cracked Quartz Secret Loop & Sentinel Vault.',
+    worldPos: [-12, 0.0, -182.0],
+    fastTravelPos: [
+      LEVEL1_LANDMARKS.midTrenchCheckpoint.x,
+      LEVEL1_LANDMARKS.midTrenchCheckpoint.y + 0.8,
+      LEVEL1_LANDMARKS.midTrenchCheckpoint.z + 3.5,
+    ],
+    size: [34, 14, 130],
     shape: 'box',
     colorHex: 0x38bdf8,
     accent: '#38bdf8',
@@ -47,10 +56,15 @@ export const WORLD_MAP_REGIONS = Object.freeze([
   {
     id: 'cathedral',
     name: 'ABYSSAL CATHEDRAL',
-    zoneLabel: 'ZONE 1 · BOSS ARENA',
-    desc: 'Colosseum of VEX-KHAR, THE PIEZO-CONDUIT. Defeating it shatters the Zone 2 Rift Seal.',
-    worldPos: [0, -1.5, -44.0],
-    size: [38, 12, 38],
+    zoneLabel: 'LEVEL 1 · BOSS ARENA',
+    desc: 'Colosseum of VEX-KHAR, THE PIEZO-CONDUIT. Defeating it shatters the Level 2 Rift Seal.',
+    worldPos: [
+      LEVEL1_LANDMARKS.vexKharArenaCenter.x,
+      LEVEL1_LANDMARKS.vexKharArenaCenter.y,
+      LEVEL1_LANDMARKS.vexKharArenaCenter.z,
+    ],
+    fastTravelPos: [0, 0.5, LEVEL1_LANDMARKS.vexKharVeilZ + 6.5],
+    size: [46, 18, 46],
     shape: 'cylinder',
     colorHex: 0xf43f5e,
     accent: '#f43f5e',
@@ -58,22 +72,26 @@ export const WORLD_MAP_REGIONS = Object.freeze([
   },
   {
     id: 'land',
+    act: 3,
     name: 'VOLCANIC ATOLL LAND',
-    zoneLabel: 'ZONE 1 · SURFACE BIOME',
+    zoneLabel: 'ACT III · SURFACE BIOME',
     desc: 'Atoll Sanctuary Forge, Caldera Ridge Stronghold & Aether-Khar Convergence Terrace.',
     worldPos: [-12, 18.5, 8.0],
-    size: [46, 5, 42],
+    fastTravelPos: [0, 17.8, 25.5],
+    size: [46, 8, 42],
     shape: 'ring',
     colorHex: 0xf97316,
     accent: '#f97316',
   },
   {
     id: 'air',
+    act: 3,
     name: 'STRATOSPHERE SKY SPIRES',
-    zoneLabel: 'ZONE 1 · AERIAL BIOME',
+    zoneLabel: 'ACT III · AERIAL BIOME',
     desc: 'Floating crystalline Sky Platforms, wind-shear rings & Tempest Spire Stronghold.',
     worldPos: [14, 46.0, -18.0],
-    size: [34, 6, 30],
+    fastTravelPos: [20, 51.0, -18.0],
+    size: [34, 8, 30],
     shape: 'octa',
     colorHex: 0x818cf8,
     accent: '#818cf8',
@@ -81,10 +99,15 @@ export const WORLD_MAP_REGIONS = Object.freeze([
   {
     id: 'chasm',
     name: 'THE FRACTURE CHASM',
-    zoneLabel: 'ZONE 2 · DEEP TRENCH',
-    desc: 'Winding S-curve obsidian gorge plunging 25m deep into pressurized violet vents.',
-    worldPos: [0, -13.0, -108.0],
-    size: [18, 14, 82],
+    zoneLabel: 'LEVEL 2 · TWIN-FAULT CAVES',
+    desc: 'Deep obsidian labyrinth with Twin-Fault Crossroads, West Sniper Gallery & East Sunken Pit Resonance Pylons.',
+    worldPos: [16, -14.0, -430.0],
+    fastTravelPos: [
+      LEVEL2_TOPOLOGY.chasmEntrance.x,
+      LEVEL2_TOPOLOGY.chasmEntrance.y,
+      LEVEL2_TOPOLOGY.chasmEntrance.z,
+    ],
+    size: [28, 18, 224],
     shape: 'box',
     colorHex: 0xa855f7,
     accent: '#a855f7',
@@ -92,10 +115,19 @@ export const WORLD_MAP_REGIONS = Object.freeze([
   {
     id: 'chasm_rest',
     name: 'CHASM REST CHECKPOINT',
-    zoneLabel: 'ZONE 2 · SAFE MONOLITH',
-    desc: 'Mid-level Rest Beacon unlocking SIPHON-03 and a Droste Shortcut back to Sanctuary.',
-    worldPos: [0, -18.5, -158.0],
-    size: [22, 9, 18],
+    zoneLabel: 'LEVEL 2 · SAFE VAULT',
+    desc: 'Mid-level Rest Vault unlocking SIPHON-03, Droste Shortcut & a secret Cracked Obsidian Seam flank.',
+    worldPos: [
+      LEVEL2_TOPOLOGY.chasmCheckpoint.x,
+      LEVEL2_TOPOLOGY.chasmCheckpoint.y,
+      LEVEL2_TOPOLOGY.chasmCheckpoint.z,
+    ],
+    fastTravelPos: [
+      LEVEL2_TOPOLOGY.chasmCheckpoint.x,
+      LEVEL2_TOPOLOGY.chasmCheckpoint.y + 0.5,
+      LEVEL2_TOPOLOGY.chasmCheckpoint.z + 4.0,
+    ],
+    size: [34, 14, 34],
     shape: 'cylinder',
     colorHex: 0x5eead4,
     accent: '#5eead4',
@@ -103,16 +135,44 @@ export const WORLD_MAP_REGIONS = Object.freeze([
   {
     id: 'arbitral_sanctum',
     name: 'THE ARBITRAL SANCTUM',
-    zoneLabel: 'ZONE 2 · FINAL BOSS',
-    desc: 'Lethal arena of KHOR-VEXIS, THE ABYSSAL ARBITER at the base of the Fracture Chasm.',
-    worldPos: [0, -16.5, -228.0],
-    size: [44, 16, 44],
+    zoneLabel: 'LEVEL 2 · FINAL BOSS',
+    desc: 'Winding Arbitral Colonnade, Gatekeeper Vault & enclosed Sanctum of KHOR-VEXIS, THE ABYSSAL ARBITER.',
+    worldPos: [
+      LEVEL2_TOPOLOGY.arbitralSanctum.x,
+      LEVEL2_TOPOLOGY.arbitralSanctum.y,
+      LEVEL2_TOPOLOGY.arbitralSanctum.z,
+    ],
+    fastTravelPos: [0, -21.0, LEVEL2_TOPOLOGY.khorVexisVeilZ + 7.5],
+    size: [52, 20, 52],
     shape: 'cylinder',
     colorHex: 0xfbbf24,
     accent: '#fbbf24',
     bossId: 'boss-khor-vexis',
   },
 ]);
+
+/**
+ * Isolated floating pocket realm shown cleanly suspended beside the Overworld on the 3D Map.
+ */
+export const NEXUS_MAP_REGION = Object.freeze({
+  id: 'nexus',
+  name: 'THE CRYSTALLINE NEXUS',
+  zoneLabel: 'POCKET REALM · SAFE HUB',
+  desc: 'Suspended silicate sanctuary hosting the 3D Skill Lattice, Sparring Dummy, Resonant Archivist & Boss Echo Conduit.',
+  worldPos: [148, 52, -165],
+  size: [56, 42, 56],
+  shape: 'octa',
+  colorHex: 0x5eead4,
+  accent: '#5eead4',
+  isPocketRealm: true,
+});
+
+export function getWorldMapRegions({ includeAct3 = true, includeNexus = true } = {}) {
+  const base = includeAct3
+    ? WORLD_MAP_REGIONS
+    : WORLD_MAP_REGIONS.filter((r) => r.act !== 3);
+  return includeNexus ? [...base, NEXUS_MAP_REGION] : [...base];
+}
 
 export const WORLD_MAP_LINKS = Object.freeze([
   { from: 'sanctuary', to: 'shallows', kind: 'path' },
@@ -124,12 +184,13 @@ export const WORLD_MAP_LINKS = Object.freeze([
   { from: 'chasm', to: 'chasm_rest', kind: 'path' },
   { from: 'chasm_rest', to: 'arbitral_sanctum', kind: 'path' },
   { from: 'chasm_rest', to: 'sanctuary', kind: 'shortcut' },
+  { from: 'sanctuary', to: 'nexus', kind: 'conduit' },
 ]);
 
-export function computeWorldMilestones(state = {}) {
+export function computeWorldMilestones(state = {}, { includeAct3 = true } = {}) {
   const drones = Array.isArray(state.unlockedDrones) ? state.unlockedDrones : [];
   const discovered = new Set(state.discoveredZones || ['sanctuary', 'shallows']);
-  return [
+  const list = [
     {
       id: 'ms-bulwark',
       label: 'Unlock BULWARK-01 Drone (Attune Monolith / Clear Shallows)',
@@ -138,7 +199,7 @@ export function computeWorldMilestones(state = {}) {
     {
       id: 'ms-vexkhar',
       label: 'Vanquish VEX-KHAR (Unseals Zone 2 + Unlocks STRIKER-02)',
-      done: Boolean(state.zone2Unlocked || (state.bossDefeats || 0) > 0),
+      done: Boolean(state.vexKharDefeated || state.zone2Unlocked || (state.bossDefeats || 0) > 0),
     },
     {
       id: 'ms-chasm',
@@ -150,10 +211,13 @@ export function computeWorldMilestones(state = {}) {
       label: 'Vanquish KHOR-VEXIS (The Arbitral Sanctum)',
       done: Boolean(state.khorVexisDefeated),
     },
-    {
+  ];
+  if (includeAct3) {
+    list.push({
       id: 'ms-apex',
       label: 'Vanquish AETHER-KHAR (Tri-Biome Sovereign)',
       done: Boolean(state.rpg?.apexDefeated),
-    },
-  ];
+    });
+  }
+  return list;
 }

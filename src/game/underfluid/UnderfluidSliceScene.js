@@ -6,7 +6,10 @@
  */
 
 import * as THREE from 'three';
-import { createTurbidityParticles } from './shaders/underfluidShaders.js';
+import {
+  createAbyssalSkyboxMaterial,
+  createTurbidityParticles,
+} from './shaders/underfluidShaders.js';
 import { UnderfluidAudio } from './audio/underfluidAudio.js';
 import { XenoLangEngine } from './audio/xenolangAudio.js';
 import { VoiceoverEngine } from './audio/voiceoverEngine.js';
@@ -19,16 +22,37 @@ import {
   SANCTUARY_SPAWN_POS,
   ZONE2_LANDMARKS,
   getAtollZoneLabel,
+  getZoneFloorY,
   isInSanctuarySafeZone,
   isInZone2,
 } from './systems/AtollWorldMath.js';
-import { getCodexEntryIdForEntity } from './data/codexCatalog.js';
+import { computeCodexStats, getCodexEntryIdForEntity } from './data/codexCatalog.js';
+import {
+  LEVEL1_ENCOUNTER_SPAWNS,
+  LEVEL1_LANDMARKS,
+  LEVEL2_TOPOLOGY,
+  TITLE_CAMERA_SHOTS,
+} from './data/levelTopology.js';
+import {
+  LEVEL1_DUNGEON_GRAPH,
+  LEVEL2_DUNGEON_GRAPH,
+  clampPointToDungeon,
+  findNearestChamber,
+  isGateRequirementMet,
+} from './data/dungeonGraph.js';
+import { getWorldMapRegions } from './data/worldMapManifest.js';
 import { GamepadUiNavigator } from './systems/GamepadUiNavigator.js';
 import { FractureChasmEnvironment, ZONE2_PALETTE } from './systems/FractureChasmEnvironment.js';
 import { KhorVexisBoss, createZone2Enemies } from './entities/Zone2Entities.js';
 import { visitorStream } from '../../services/visitorStream.js';
 import { HelperDroneSquad } from './systems/HelperDroneSquad.js';
-import { rollBiomeLootDrop } from './systems/RpgEvolutionSystem.js';
+import {
+  SOCKET_CORE_MAP,
+  createItemInstance,
+  rollBiomeLootDrop,
+  rollEnemyLootDrop,
+} from './systems/RpgEvolutionSystem.js';
+import { OPTIONAL_DIRECTIVES, evaluateObjectives } from './data/objectivesCatalog.js';
 import { DrosteFluidPortal } from './systems/DrosteFluidPortal.js';
 import { CombatSystem } from './systems/CombatSystem.js';
 import { TutorialGuide, NEXUS_VOICE_LINES } from './systems/TutorialGuide.js';
@@ -59,14 +83,22 @@ import { TitleScreenOverlay } from './ui/TitleScreenOverlay.js';
 import { PauseOptionsModal } from './ui/PauseOptionsModal.js';
 import { CodexModal } from './ui/CodexModal.js';
 import { WorldMapModal } from './ui/WorldMapModal.js';
+import { ObjectivesModal } from './ui/ObjectivesModal.js';
+import { LootDiscoveryModal } from './ui/LootDiscoveryModal.js';
+import {
+  buildTelemetryExportReport,
+  computeLootTableExpectedRareRate,
+  telemetryReportToCsv,
+} from './systems/telemetryExport.js';
 import { WorldMarkersOverlay } from './ui/WorldMarkersOverlay.js';
+import { CreditsOverlay } from './ui/CreditsOverlay.js';
 
 const DEFAULT_TUNING = Object.freeze({
   linearDrag: 2.45,
   dashSpeed: 24.5,
   telegraphScale: 1.0,
   parryWindow: 0.36,
-  fogDensity: 0.017,
+  fogDensity: 0.014,
   lookSensitivity: 1.0,
 });
 
@@ -115,16 +147,38 @@ export class UnderfluidSliceScene {
     this.onSetGraphicsQuality = typeof onSetGraphicsQuality === 'function' ? onSetGraphicsQuality : null;
 
     this.onTitleScreen = true;
+    this.act3Enabled = false; // Act III (Volcanic Atoll Land & Sky Spires + Aether-Khar) gated out of Levels 1–2 Vertical Slice
     this.codexRevealAll = false;
     this._reducedMotion = false;
     this._playtimeAccumSec = 0;
+    this._posSaveAccum = 0;
     this._encounterCheckAccum = 0;
     this._lastPracticeHitId = 0;
     this._deathSequenceTimer = 0;
     this._deathOrigin = new THREE.Vector3();
+    this._bossCutscene = null;
+    this._creditsDelayTimer = 0;
+    this._titleReelTime = 0;
+    this._titleShotIdx = -1;
+    this._trailerActive = false;
+    this._trailerTime = 0;
+    this._trailerShotIdx = -1;
+    this._trailerRecorder = null;
+    this._trailerChunks = [];
+    this._showAiTelemetry = false;
+    this._sessionStats = {
+      damageLog: [], // { t, dmg }
+      parryAttempts: 0,
+      parries: 0,
+      dodges: 0,
+      kills: 0,
+      bossKills: 0,
+    };
     this._shallowsKills = 0;
     this._hasShownLootHint = false;
     this._combatMusicCooldown = 0;
+    this._pendingLevel0Deploy = false;
+    this._lastHubTab = 'map';
 
     this.viewportWidth = Math.max(width || window.innerWidth, 1);
     this.viewportHeight = Math.max(height || window.innerHeight, 1);
@@ -133,11 +187,19 @@ export class UnderfluidSliceScene {
     this.scene.background = new THREE.Color(WORLD_BG_HEX);
     this.scene.fog = new THREE.FogExp2(WORLD_BG_HEX, DEFAULT_TUNING.fogDensity);
 
+    // Zone-reactive procedural Abyssal Skybox Dome (follows camera seamlessly across Level 1, Level 2 & Nexus)
+    this.skyboxMat = createAbyssalSkyboxMaterial();
+    this.skyboxMesh = new THREE.Mesh(new THREE.SphereGeometry(195, 32, 20), this.skyboxMat);
+    this.skyboxMesh.frustumCulled = false;
+    this.skyboxMesh.renderOrder = -100;
+    this.scene.add(this.skyboxMesh);
+    this._skyClock = 0;
+
     this.camera = new THREE.PerspectiveCamera(
       64,
       this.viewportWidth / this.viewportHeight,
       0.1,
-      165
+      260
     );
 
     this.tuning = { ...DEFAULT_TUNING };
@@ -148,7 +210,8 @@ export class UnderfluidSliceScene {
     this.activeRealm = 'world'; // 'tutorial' | 'world' | 'nexus'
     this.waypointModalOpen = false;
     this._conduitFractureActive = false;
-    this._conduitFracturePos = new THREE.Vector3(0, -0.4, -44);
+    const cf = LEVEL1_LANDMARKS.conduitFracturePos;
+    this._conduitFracturePos = new THREE.Vector3(cf.x, cf.y, cf.z);
     this._welcomedNexus = false;
     this._archivistLineIdx = 0;
 
@@ -173,18 +236,20 @@ export class UnderfluidSliceScene {
     this.input = new InputController();
     this.audio = new UnderfluidAudio();
     this.physics = new FluidPhysics();
+    this.physics.allowSurfaceBreach = this.act3Enabled;
     this.environment = new LevelEnvironment();
     this.worldRoot.add(this.environment.group);
 
     // Seamless Land + Air Atoll Biomes & Fluid Surface Membrane + Interconnected Zone 2 (Fracture Chasm)
     this.atollEnv = new TriBiomeAtollEnvironment();
+    this.atollEnv.setAct3Visible(this.act3Enabled);
     this.worldRoot.add(this.atollEnv.group);
 
     this.chasmEnv = new FractureChasmEnvironment();
     this.worldRoot.add(this.chasmEnv.group);
     this.allUpdrafts = [
       ...this.environment.updrafts,
-      ...this.atollEnv.updrafts,
+      ...(this.act3Enabled ? this.atollEnv.updrafts : []),
       ...this.chasmEnv.updrafts,
     ];
     this.allWorldColliders = [...this.environment.colliders, ...this.chasmEnv.colliders];
@@ -208,27 +273,31 @@ export class UnderfluidSliceScene {
     this.worldRoot.add(this.fauna.group);
 
     this.livingFauna = new LivingBiomeFauna();
+    this.livingFauna.group.visible = this.act3Enabled;
     this.worldRoot.add(this.livingFauna.group);
 
-    this.standardEnemies = [
-      new ShardStalker({ id: 'stalker-1', homePos: new THREE.Vector3(-8.5, -1.2, -2.5) }),
-      new ShardStalker({ id: 'stalker-2', homePos: new THREE.Vector3(8.5, 0.8, -3.5) }),
-      new PrismWeaver({
-        id: 'weaver-1',
-        homePos: new THREE.Vector3(11.2, 4.4, -14.5),
-        worldScene: this.worldRoot,
-      }),
-      new MagmaGeode({ id: 'geode-1', homePos: new THREE.Vector3(-9.5, -3.4, -15.5) }),
-      new BasaltSentinel({ id: 'sentinel-1', homePos: new THREE.Vector3(0.0, 7.6, -13.5) }),
-    ];
+    this.standardEnemies = LEVEL1_ENCOUNTER_SPAWNS.map((sp) => {
+      const homePos = new THREE.Vector3(sp.pos[0], sp.pos[1], sp.pos[2]);
+      if (sp.type === 'weaver') {
+        return new PrismWeaver({ id: sp.id, homePos, worldScene: this.worldRoot });
+      }
+      if (sp.type === 'geode') {
+        return new MagmaGeode({ id: sp.id, homePos });
+      }
+      if (sp.type === 'sentinel') {
+        return new BasaltSentinel({ id: sp.id, homePos });
+      }
+      return new ShardStalker({ id: sp.id, homePos });
+    });
     for (const e of this.standardEnemies) {
       this.worldRoot.add(e.group);
     }
 
-    // 2-Phase Boss in the Abyssal Cathedral (z = -46)
+    // 2-Phase Boss in the Abyssal Cathedral (z = -290)
+    const vh = LEVEL1_LANDMARKS.vexKharHome;
     this.boss = new BossLeviathan({
       worldScene: this.worldRoot,
-      homePos: new THREE.Vector3(0, 1.5, -46),
+      homePos: new THREE.Vector3(vh.x, vh.y, vh.z),
       onPhaseChange: (phase) => {
         this.physics.bossArenaLocked = true;
         this.environment.setBossArenaState({ locked: true, phase2: phase === 2 });
@@ -244,6 +313,8 @@ export class UnderfluidSliceScene {
       },
       onDefeated: () => {
         this.physics.bossArenaLocked = false;
+        this.physics.vexKharVeilSolid = false;
+        this.environment.setBossVeilActive(false);
         this.environment.setBossArenaState({ locked: false, phase2: false });
         this.audio.setBossMusicPhase(0);
         this.audio.playBossDefeatedChord();
@@ -252,13 +323,15 @@ export class UnderfluidSliceScene {
         this._recordCodexDefeat(this.boss);
         setTimeout(() => this.xenolang.speak('player', 'victory', { priority: true }), 1400);
 
+        this._sessionStats.bossKills += 1;
+        this.physics.zone2Unlocked = true;
+        this.chasmEnv.setSealOpen(true);
+
         const isAnyBaseTas = this.bot.mode === 'tas' && this.bot.tasCategory === 'any';
         if (!isAnyBaseTas) {
           const depth = this.progression.state.currentDepth;
           const reward = this.progression.recordBossDefeat(depth);
           this.progression.markZone2Unlocked();
-          this.physics.zone2Unlocked = true;
-          this.chasmEnv.setSealOpen(true);
           const unlockedStriker = this.progression.unlockDrone('striker');
           this.droneSquad.setUnlockedDrones(this.progression.state.unlockedDrones);
           if (unlockedStriker) {
@@ -271,7 +344,7 @@ export class UnderfluidSliceScene {
             4000
           );
         } else {
-          this.hud.flashBanner('ANY% BASE TAS COMPLETE · HEIR OF SILICA FRACTURED!', 3200);
+          this.hud.flashBanner('VEX-KHAR FRACTURED · ADVANCING INTO LEVEL 2 FRACTURE CHASM!', 2800);
         }
       },
     });
@@ -354,7 +427,10 @@ export class UnderfluidSliceScene {
         }
       },
       onDefeated: () => {
+        this._sessionStats.bossKills += 1;
         this.physics.zone2BossLocked = false;
+        this.physics.khorVexisVeilSolid = false;
+        this.chasmEnv.setBossVeilActive(false);
         this.audio.playBossDefeatedChord();
         visitorStream.recordDemoEvent('demo_boss_defeat', { force: true });
         this._recordCodexDefeat(this.khorVexis);
@@ -365,26 +441,48 @@ export class UnderfluidSliceScene {
           'ARBITER VANQUISHED · +1 BOSS CORE & +2600 RESONANCE SHARDS!',
           4200
         );
+        if (this.bot.mode === 'human') {
+          // Let Khor-Vexis's 2.5s implosion death finish before rolling celebratory Victory Credits!
+          this._creditsDelayTimer = 3.2;
+        }
       },
     });
     this.worldRoot.add(this.khorVexis.group);
 
-    this.allCombatTargets = [
-      ...this.standardEnemies,
-      this.boss,
-      ...this.biomeEnemies,
-      this.apexBoss,
-      ...this.zone2Enemies,
-      this.khorVexis,
-    ];
+    this.allCombatTargets = this.act3Enabled
+      ? [
+          ...this.standardEnemies,
+          this.boss,
+          ...this.biomeEnemies,
+          this.apexBoss,
+          ...this.zone2Enemies,
+          this.khorVexis,
+        ]
+      : [
+          ...this.standardEnemies,
+          this.boss,
+          ...this.zone2Enemies,
+          this.khorVexis,
+        ];
+    if (!this.act3Enabled) {
+      for (const be of this.biomeEnemies) {
+        be.alive = false;
+        be.group.visible = false;
+      }
+      this.apexBoss.alive = false;
+      this.apexBoss.engaged = false;
+      this.apexBoss.group.visible = false;
+    }
 
     // Golden Conduit Fracture Portal (spawns in Abyssal Cathedral after Vex-Khar defeat)
     this._buildConduitFracturePortal();
 
     // Live-Camera Reusable 3D Droste Strange-Loop Portal
+    const dIn = LEVEL1_LANDMARKS.drosteEntry;
+    const dOut = LEVEL1_LANDMARKS.drosteExit;
     this.portal = new DrosteFluidPortal({
-      entryPos: new THREE.Vector3(-7.6, -2.4, 3.2),
-      exitPos: new THREE.Vector3(0.0, 9.2, -8.2),
+      entryPos: new THREE.Vector3(dIn.x, dIn.y, dIn.z),
+      exitPos: new THREE.Vector3(dOut.x, dOut.y, dOut.z),
       radius: 2.35,
       scaleFactor: 0.14,
       onTraverse: ({ depth, chainCount }) => {
@@ -398,9 +496,7 @@ export class UnderfluidSliceScene {
         }
         const tag = chainCount >= 1 ? ` · CHAIN ×${chainCount + 1}` : '';
         this.hud.flashBanner(`DROSTE STRANGE LOOP · DEPTH ${depth}${tag}`, 1500);
-        if (this.tutorial.recordEvent('drosteLoop')) {
-          this._onTutorialCompleted();
-        }
+        this._recordTutorialProgress('drosteLoop');
       },
       onEnemyLured: (enemy) => {
         this.audio.playPortalLoop();
@@ -444,7 +540,7 @@ export class UnderfluidSliceScene {
     });
     this.nexusRealm.skillLatticeMount.add(this.skillLattice.group);
 
-    this.combat = new CombatSystem(this.scene);
+    this.combat = new CombatSystem(this.scene, { dropContainer: this.worldRoot });
     this.tutorial = new TutorialGuide();
     if (this.progression.state.nexusUnlocked) {
       this.tutorial.skip();
@@ -492,9 +588,13 @@ export class UnderfluidSliceScene {
       onOpenLoadout: () => this._toggleLoadoutDrawer(),
       onOpenCodex: () => this._openCodexModal(),
       onOpenMap: () => this._openWorldMap(),
+      onOpenObjectives: () => this._openObjectivesModal(),
+      onOpenHub: () => this._toggleExpeditionHub(),
       onOpenOptions: () => this._openPauseOptions({ tab: 'audio' }),
       onCycleDroneStance: () => this._cycleDroneStance(),
       onTriggerDroneCombo: () => this._triggerDroneCombo(),
+      onExitTrailer: () => this._stopTrailerMode(),
+      onRecordTrailer: () => this._startTrailerMode({ autoRecord: true }),
       onSkipTutorial: () => {
         this.tutorial.skip();
         if (this.activeRealm === 'tutorial') {
@@ -682,14 +782,68 @@ export class UnderfluidSliceScene {
         this.loadoutDrawer.update(this._getLoadoutSnapshot());
       },
       onTeleportBiome: (key) => this._teleportToBiomeLandmark(key),
+      onSwitchHub: (dest) => this._switchExpeditionHub(dest),
     });
 
     // Live 3D Title Screen, Unified Pause/Options Modal, Progressive 3D Codex, 3D World Map, Gamepad UI & World Markers
     this.worldMarkers = new WorldMarkersOverlay();
     this.gamepadNav = new GamepadUiNavigator();
+    this.creditsOverlay = new CreditsOverlay({
+      onNewGamePlus: (nextDepth) => this._startEndlessDepthNgPlus(nextDepth),
+      onReturnTitle: () => {
+        this.audio.stopCreditsTheme();
+        this._showTitleScreen();
+      },
+      onKeepExploring: () => {
+        this.audio.stopCreditsTheme();
+        this.audio.startAmbience();
+        this.hud.show();
+        this.worldMarkers.show();
+        this._syncModalInputFlag();
+      },
+    });
 
     this.worldMap = new WorldMapModal({
       onClose: () => {
+        this._syncModalInputFlag();
+      },
+      onFastTravel: (regionId) => {
+        this._fastTravelToMapRegion(regionId);
+      },
+      onSwitchHub: (dest) => this._switchExpeditionHub(dest),
+    });
+
+    this.objectivesModal = new ObjectivesModal({
+      onClose: () => {
+        this._syncModalInputFlag();
+      },
+      onSwitchHub: (dest) => this._switchExpeditionHub(dest),
+      onClaimReward: (objectiveId) => this._claimObjectiveDirective(objectiveId),
+      onToggleHudPin: (enabled) => {
+        this.progression.updateOptions({ showObjectivePin: Boolean(enabled) });
+        this._applyGameOptions();
+        if (this.objectivesModal?.isOpen) {
+          this.objectivesModal.update(this._getObjectivesSnapshot());
+        }
+      },
+    });
+
+    this.lootDiscoveryModal = new LootDiscoveryModal({
+      onResume: () => {
+        this._syncModalInputFlag();
+      },
+      onOpenInLoadout: ({ tab, highlightUid, highlightCoreId } = {}) => {
+        this._lastHubTab = 'loadout';
+        if (this.worldMap?.isOpen) this.worldMap.close();
+        if (this.objectivesModal?.isOpen) this.objectivesModal.close();
+        if (this.codexModal?.isOpen) this.codexModal.close();
+        if (this.pauseOptions?.isOpen) this.pauseOptions.close();
+        this.progression.setShards(this.player.shards);
+        if (document.pointerLockElement) document.exitPointerLock?.();
+        this.loadoutDrawer.open(this._getLoadoutSnapshot(), tab || 'gear', {
+          highlightUid,
+          highlightCoreId,
+        });
         this._syncModalInputFlag();
       },
     });
@@ -697,14 +851,6 @@ export class UnderfluidSliceScene {
     this.codexModal = new CodexModal({
       onClose: () => {
         this._syncModalInputFlag();
-        if (this.onTitleScreen) {
-          this.titleScreen.refresh({
-            slots: this.progression.getSaveSlotSummaries(),
-            activeSlot: this.progression.saveSlot,
-            codexStats: this.progression.getCodexProgress(),
-            musicActive: this.audio._titleThemeActive,
-          });
-        }
       },
       onToggleRevealAll: () => {
         this.codexRevealAll = !this.codexRevealAll;
@@ -713,6 +859,7 @@ export class UnderfluidSliceScene {
           this.pauseOptions.update(this._getPauseOptionsSnapshot());
         }
       },
+      onSwitchHub: (dest) => this._switchExpeditionHub(dest),
     });
 
     this.pauseOptions = new PauseOptionsModal({
@@ -733,6 +880,15 @@ export class UnderfluidSliceScene {
       },
       onExitToPortfolio: () => this.onExitToGames?.(),
       onOptionsChange: (patch) => {
+        if (
+          (patch.masterVolume > 0 ||
+            patch.musicVolume > 0 ||
+            patch.sfxVolume > 0 ||
+            patch.voiceVolume > 0) &&
+          this.audio.isGlobalMuted()
+        ) {
+          this.audio.unmuteForGame();
+        }
         const next = this.progression.updateOptions(patch);
         this._applyGameOptions(next);
         this.pauseOptions.update(this._getPauseOptionsSnapshot());
@@ -773,6 +929,7 @@ export class UnderfluidSliceScene {
         }
       },
       onExportSlot: (slot) => this.progression.exportSlotJson(slot),
+      onExportTelemetry: (fmt) => this._downloadTelemetryReport(fmt),
       onImportSlot: (rawJson) => {
         const res = this.progression.importSlotJson(this.progression.saveSlot, rawJson);
         if (res.ok) {
@@ -832,9 +989,9 @@ export class UnderfluidSliceScene {
 
     this.titleScreen = new TitleScreenOverlay({
       onFirstInteraction: () => {
-        if (this.onTitleScreen && !this.audio._titleThemeActive) {
+        if (this.onTitleScreen && !this.audio._titleThemeActive && !this.audio.isGlobalMuted()) {
           const started = this.audio.startTitleTheme();
-          if (started) this.titleScreen.setMusicActive(true);
+          if (started) this.titleScreen.setMusicActive(true, false);
         }
       },
       onContinue: (slot) => {
@@ -843,6 +1000,9 @@ export class UnderfluidSliceScene {
       },
       onNewGame: () => {
         this.audio.playUiClick(true);
+        this._pendingLevel0Deploy = false;
+        this._creditsDelayTimer = 0;
+        this.creditsOverlay?.close();
         this.progression.resetProfile();
         this.player.shards = 0;
         this._syncActiveStatsToEntities();
@@ -879,13 +1039,18 @@ export class UnderfluidSliceScene {
         this.audio.playUiClick(true);
         this._beginPlayFromTitle({ watchAiDemo: true });
       },
+      onWatchTrailer: () => {
+        this.audio.playUiClick(true);
+        this._startTrailerMode({ autoRecord: false });
+      },
       onToggleMusic: () => {
         if (this.audio._titleThemeActive) {
           this.audio.stopTitleTheme();
-          this.titleScreen.setMusicActive(false);
+          this.titleScreen.setMusicActive(false, this.audio.isGlobalMuted());
         } else {
+          this.audio.unmuteForGame();
           const started = this.audio.startTitleTheme();
-          this.titleScreen.setMusicActive(started);
+          this.titleScreen.setMusicActive(started, this.audio.isGlobalMuted());
         }
       },
       onCycleDifficulty: () => {
@@ -919,8 +1084,65 @@ export class UnderfluidSliceScene {
     this.chasmEnv.setSealOpen(z2Open);
     this.chasmEnv.setCheckpointState({
       lit: this.progression.state.checkpointZone === 'chasm_rest',
+      entryLit:
+        this.progression.state.checkpointZone === 'chasm_entry' ||
+        this.progression.state.checkpointZone === 'chasm_rest' ||
+        Boolean(this.progression.state.discoveredZones?.includes('chasm')),
       shortcutUnlocked: Boolean(this.progression.state.chasmShortcutUnlocked),
     });
+    this.environment.setMidCheckpointState({
+      lit:
+        this.progression.state.checkpointZone === 'mid_trench' ||
+        Boolean(this.progression.state.midTrenchShortcutUnlocked),
+      shortcutUnlocked: Boolean(this.progression.state.midTrenchShortcutUnlocked),
+    });
+    this.environment.syncClaimedCaches(this.progression.state.claimedCaches);
+    this.chasmEnv.syncClaimedCaches(this.progression.state.claimedCaches);
+    this.environment.syncClaimedRelics(this.progression.state.claimedRelics);
+    this.chasmEnv.syncClaimedRelics(this.progression.state.claimedRelics);
+    const caveSyncPayload = {
+      unlockedGates: this.progression.state.unlockedGates || [],
+      collectedKeys: this.progression.state.collectedKeys || [],
+      activatedPylons: this.progression.state.activatedPylons || [],
+      brokenSecrets: this.progression.state.brokenSecrets || [],
+    };
+    this.environment.caveNetwork?.syncState(caveSyncPayload);
+    this.chasmEnv.caveNetwork?.syncState(caveSyncPayload);
+    this.fauna.setMonolithLit(
+      Boolean(
+        this.progression.state.nexusUnlocked ||
+          this.progression.state.unlockedDrones?.includes('bulwark')
+      )
+    );
+    this._syncBossVeilStates();
+  }
+
+  _syncBossVeilStates() {
+    const isAiRun = this.bot.mode !== 'human';
+    if (isAiRun) {
+      // Autonomous AI Demo & TAS traverse seamlessly without waiting on interact prompts
+      this.physics.vexKharVeilSolid = false;
+      this.physics.khorVexisVeilSolid = false;
+      this.environment.setBossVeilActive(false);
+      this.chasmEnv.setBossVeilActive(false);
+      if (this.boss.alive && this.boss.veilLocked) {
+        this.boss.veilLocked = false;
+        this.boss.setVisible(true);
+      }
+      if (this.khorVexis.alive && this.khorVexis.veilLocked) {
+        this.khorVexis.veilLocked = false;
+        this.khorVexis.group.visible = true;
+      }
+      return;
+    }
+
+    const vexVeilUp = this.boss.alive && !this.boss.engaged;
+    this.environment.setBossVeilActive(vexVeilUp);
+    this.physics.vexKharVeilSolid = vexVeilUp && this.boss.veilLocked;
+
+    const khorVeilUp = this.khorVexis.alive && !this.khorVexis.engaged;
+    this.chasmEnv.setBossVeilActive(khorVeilUp);
+    this.physics.khorVexisVeilSolid = khorVeilUp && this.khorVexis.veilLocked;
   }
 
   _syncModalInputFlag() {
@@ -930,7 +1152,10 @@ export class UnderfluidSliceScene {
         this.pauseOptions?.isOpen ||
         this.codexModal?.isOpen ||
         this.worldMap?.isOpen ||
+        this.objectivesModal?.isOpen ||
+        this.lootDiscoveryModal?.isOpen ||
         this.loadoutDrawer?.isOpen ||
+        this.creditsOverlay?.isOpen ||
         this.skillLattice?.isOpen ||
         this.waypointModalOpen
     );
@@ -958,6 +1183,8 @@ export class UnderfluidSliceScene {
     this.tuning.lookSensitivity = this.input.lookSensitivity;
     this.hud.setControlsHintVisible(opts.showControlsHint !== false);
     this.worldMarkers.setEnabled(opts.showWorldMarkers !== false);
+    this._showObjectivePin = Boolean(opts.showObjectivePin);
+    this._showAiTelemetry = Boolean(opts.showAiTelemetry);
     this._reducedMotion = Boolean(opts.reducedMotion);
 
     if (Number.isFinite(Number(opts.fogDensity))) {
@@ -974,6 +1201,24 @@ export class UnderfluidSliceScene {
   }
 
   _getPauseOptionsSnapshot() {
+    const codexStats = computeCodexStats(this.progression.state.codex, {
+      includeAct3: this.act3Enabled,
+    });
+    const ls = this.progression.state.lootStats || {
+      totalRolls: 0,
+      rareDrops: 0,
+      pityTriggers: 0,
+      worldPickups: 0,
+    };
+    const ev1 = computeLootTableExpectedRareRate(1);
+    const ev2 = computeLootTableExpectedRareRate(2);
+    const streamSnap = visitorStream.getDemoTelemetrySnapshot?.() || {};
+    const brokerEvents = Array.isArray(streamSnap.events) ? streamSnap.events.length : 0;
+    const combatEvents =
+      this._sessionStats.parries +
+      this._sessionStats.dodges +
+      this._sessionStats.kills +
+      this._sessionStats.bossKills;
     return {
       options: this.progression.getOptions(),
       voiceMode: this.progression.state.voiceMode,
@@ -982,10 +1227,84 @@ export class UnderfluidSliceScene {
       saveSlots: this.progression.getSaveSlotSummaries(),
       botMode: this.bot.mode,
       codexRevealAll: this.codexRevealAll,
+      codexTotal: codexStats.total,
       inTutorial: this.activeRealm === 'tutorial',
+      activeDevice: this.input?.activeDevice || 'kbm',
       tuning: this.tuning,
-      telemetry: visitorStream.getDemoTelemetrySnapshot(),
+      telemetry: streamSnap,
+      telemetrySummary: {
+        actualRarePct:
+          ls.totalRolls > 0 ? Math.round((ls.rareDrops / ls.totalRolls) * 1000) / 10 : 0,
+        expectedZ1Pct: ev1.pityAdjustedRarePct,
+        expectedZ2Pct: ev2.pityAdjustedRarePct,
+        pityTriggers: ls.pityTriggers || 0,
+        worldPickups: ls.worldPickups || 0,
+        kafkaEvents: brokerEvents + combatEvents,
+      },
     };
+  }
+
+  _downloadTelemetryReport(format = 'json') {
+    const tel = this._getTelemetrySnapshot({ forceInclude: true });
+    const derived = this._getActiveDerivedStats();
+    const codexStats = computeCodexStats(this.progression.state.codex, {
+      includeAct3: this.act3Enabled,
+    });
+    const objectivesSummary = evaluateObjectives(this.progression.state, {
+      codexMastered: codexStats.mastered,
+      xenoglossRank: derived.xenoglossRank || 0,
+    });
+    const report = buildTelemetryExportReport({
+      sessionStats: this._sessionStats,
+      progressionState: this.progression.state,
+      botSnap: this.bot.getHudSnapshot(),
+      codexStats,
+      objectivesSummary,
+      kafkaEvents: tel.kafkaEvents,
+      rollingDps: tel.rollingDps,
+      parryRate: tel.parryRate,
+    });
+
+    const isCsv = format === 'csv';
+    const content = isCsv ? telemetryReportToCsv(report) : JSON.stringify(report, null, 2);
+    const mime = isCsv ? 'text/csv;charset=utf-8' : 'application/json;charset=utf-8';
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const filename = `silicate-underfluid-telemetry-${stamp}.${isCsv ? 'csv' : 'json'}`;
+    try {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch {
+      // ignore in headless/non-DOM envs
+    }
+    return report;
+  }
+
+  _captureSafeSavePosition() {
+    if (this.activeRealm === 'tutorial') return null;
+    if (this.activeRealm === 'nexus') {
+      return {
+        x: this.physics.position.x,
+        y: this.physics.position.y,
+        z: this.physics.position.z,
+        realm: 'nexus',
+        yaw: this.cameraYaw,
+      };
+    }
+    const pos = this.physics.position.clone();
+    // If quitting mid-boss fight, step cleanly outside the veil threshold so Continue never soft-locks!
+    if (this.physics.bossArenaLocked && this.boss.alive) {
+      pos.set(0, 0.5, LEVEL1_LANDMARKS.vexKharVeilZ + 6.5);
+    } else if (this.physics.zone2BossLocked && this.khorVexis.alive) {
+      pos.set(0, -21.0, LEVEL2_TOPOLOGY.khorVexisVeilZ + 7.5);
+    }
+    return { x: pos.x, y: pos.y, z: pos.z, realm: 'world', yaw: this.cameraYaw };
   }
 
   _saveCurrentProgress(showFeedback = false) {
@@ -995,6 +1314,10 @@ export class UnderfluidSliceScene {
         : isInSanctuarySafeZone(this.physics.position.x, this.physics.position.y, this.physics.position.z)
         ? 'sanctuary'
         : this.physics.currentBiome;
+    const safePos = this._captureSafeSavePosition();
+    if (safePos && this.bot.mode === 'human') {
+      this.progression.setLastPos(safePos, { realm: safePos.realm, yaw: safePos.yaw });
+    }
     const res = this.progression.saveNow({
       lastZone: zone,
       lastBiome: this.physics.currentBiome,
@@ -1007,13 +1330,98 @@ export class UnderfluidSliceScene {
     }
   }
 
+  _openCreditsSequence() {
+    this._creditsDelayTimer = 0;
+    this._cancelBossCutscene();
+    if (this.bot.mode !== 'human') return;
+    this._saveCurrentProgress(false);
+    this.paused = false;
+    this.hud.hide();
+    this.worldMarkers.hide();
+    if (document.pointerLockElement) document.exitPointerLock?.();
+    this.audio.stopAmbience();
+    this.audio.startCreditsTheme();
+    const codex = computeCodexStats(this.progression.state.codex, { includeAct3: this.act3Enabled });
+    this.creditsOverlay.open({
+      currentDepth: this.progression.state.currentDepth || 1,
+      playtimeSec: (this.progression.state.playtimeSec || 0) + this._playtimeAccumSec,
+      shards: this.player.shards,
+      bossCores: this.progression.state.bossCores,
+      codexDiscovered: codex.discovered,
+      codexTotal: codex.total,
+      kills: this._sessionStats.kills,
+      parries: this._sessionStats.parries,
+      activeDevice: this.input?.activeDevice || 'kbm',
+    });
+    this._syncModalInputFlag();
+  }
+
+  _startEndlessDepthNgPlus(nextDepth) {
+    this.audio.stopCreditsTheme();
+    this.progression.setCurrentDepth(nextDepth);
+    this.progression.setCheckpointZone('sanctuary');
+    this.progression.setLastPos(SANCTUARY_SPAWN_POS, { realm: 'world', yaw: 0 });
+    this.progression.clearFractureDrop();
+    this._syncActiveStatsToEntities();
+
+    this.activeRealm = 'world';
+    this.worldRoot.visible = true;
+    this.nexusRealm.group.visible = false;
+    this.level0Realm.group.visible = false;
+    this.physics.isNexusMode = false;
+    this.physics.bossArenaLocked = false;
+    this.physics.zone2BossLocked = false;
+    this.environment.setBossArenaState({ locked: false, phase2: false });
+
+    this.physics.position.set(SANCTUARY_SPAWN_POS.x, SANCTUARY_SPAWN_POS.y, SANCTUARY_SPAWN_POS.z);
+    this.physics.velocity.set(0, 0, 0);
+    this.cameraYaw = 0;
+    this.cameraPitch = 0.14;
+    this.player.group.visible = true;
+    this.player.resetTrails(this.physics.position);
+    this.player.restoreFull();
+    this.droneSquad.restoreAllFull(this.physics.position);
+    this._resetRegularEnemies();
+    this.boss.reset({ veilLocked: true });
+    this.khorVexis.reset({ veilLocked: true });
+    this._syncBossDefeatedStates();
+    this._syncProgressionWorldFlags();
+    this.combat.clearLockOn();
+
+    this.audio.startAmbience();
+    this.audio.setRealmMode('world');
+    this.hud.show();
+    this.worldMarkers.show();
+    this._syncModalInputFlag();
+    this.hud.flashBanner(
+      `ENDLESS DEPTH ${nextDepth} (NG+) · SOVEREIGNS REBORN · ENEMIES & SHARDS SCALED!`,
+      3800
+    );
+  }
+
   _showTitleScreen() {
+    // Persist exact player location before leaving active gameplay so Continue returns right here!
+    if (!this.onTitleScreen && !this._trailerActive && this.bot.mode === 'human') {
+      this._saveCurrentProgress(false);
+    }
+    this._cancelBossCutscene();
+    this._creditsDelayTimer = 0;
+    this.creditsOverlay?.close();
+    this.audio.stopCreditsTheme();
+    if (this._trailerActive) this._stopTrailerMode({ returnToTitle: false });
     this.onTitleScreen = true;
+    this._titleReelTime = 0;
+    this._titleShotIdx = -1;
     this.paused = false;
     this.bot.setMode('human');
     this.pauseOptions?.close();
     this.codexModal?.close();
     this.loadoutDrawer?.close();
+    this.worldMap?.close();
+    this.activeRealm = 'world';
+    this.worldRoot.visible = true;
+    this.nexusRealm.group.visible = false;
+    this.level0Realm.group.visible = false;
     this.hud.hide();
     this.worldMarkers.hide();
     if (document.pointerLockElement) document.exitPointerLock?.();
@@ -1025,25 +1433,253 @@ export class UnderfluidSliceScene {
       activeSlot: this.progression.saveSlot,
       codexStats: this.progression.getCodexProgress(),
       musicActive: musicOn,
+      globalMuted: this.audio.isGlobalMuted(),
       difficulty: this.progression.getOptions().difficulty || 'classic',
+      gamepadConnected: this.input.gamepadConnected,
     });
     this._syncModalInputFlag();
   }
 
   _openWorldMap() {
+    this._lastHubTab = 'map';
     if (this.pauseOptions?.isOpen) this.pauseOptions.close();
+    if (this.objectivesModal?.isOpen) this.objectivesModal.close();
     if (this.codexModal?.isOpen) this.codexModal.close();
     if (this.loadoutDrawer?.isOpen) this.loadoutDrawer.close();
     if (document.pointerLockElement) document.exitPointerLock?.();
     this.worldMap.open({
       discoveredZones: this.progression.state.discoveredZones,
       state: this.progression.state,
+      activeRealm: this.activeRealm,
+      activeDevice: this.input?.activeDevice || 'kbm',
+      includeAct3: this.act3Enabled,
+      bossLocked: Boolean(this.physics.bossArenaLocked || this.physics.zone2BossLocked),
+      bosses: [this.boss, this.khorVexis],
       playerPos: this.physics.position,
       corpsePos: this.combat.fractureDrop?.position || null,
       zone2Unlocked: this.progression.state.zone2Unlocked,
       chasmShortcutUnlocked: this.progression.state.chasmShortcutUnlocked,
     });
     this._syncModalInputFlag();
+  }
+
+  _getObjectivesSnapshot() {
+    const derived = this._getActiveDerivedStats();
+    const codexStats = computeCodexStats(this.progression.state.codex, {
+      includeAct3: this.act3Enabled,
+    });
+    return {
+      state: this.progression.state,
+      codexStats,
+      xenoglossRank: derived.xenoglossRank || 0,
+      showObjectivePin: Boolean(this._showObjectivePin),
+      activeDevice: this.input?.activeDevice || 'kbm',
+    };
+  }
+
+  _openObjectivesModal() {
+    this._lastHubTab = 'objectives';
+    if (this.pauseOptions?.isOpen) this.pauseOptions.close();
+    if (this.worldMap?.isOpen) this.worldMap.close();
+    if (this.codexModal?.isOpen) this.codexModal.close();
+    if (this.loadoutDrawer?.isOpen) this.loadoutDrawer.close();
+    if (document.pointerLockElement) document.exitPointerLock?.();
+    this.objectivesModal.open(this._getObjectivesSnapshot());
+    this._syncModalInputFlag();
+  }
+
+  _claimObjectiveDirective(objectiveId) {
+    const dir = OPTIONAL_DIRECTIVES.find((d) => d.id === objectiveId);
+    if (!dir) return;
+    const ok = this.progression.claimObjectiveReward(objectiveId, {
+      shards: dir.rewardShards || 0,
+      socketCoreId: dir.rewardCoreId || null,
+    });
+    if (!ok) return;
+    this.player.shards = this.progression.state.shards;
+    this.audio.playAttune();
+    this.hud.pushLootToast({
+      rarity: 'relic',
+      title: `DIRECTIVE COMPLETE: ${dir.title}`,
+      detail: dir.rewardLabel,
+      accent: '#fde047',
+    });
+    if (this.objectivesModal?.isOpen) {
+      this.objectivesModal.update(this._getObjectivesSnapshot());
+    }
+  }
+
+  _toggleExpeditionHub() {
+    if (
+      this.worldMap?.isOpen ||
+      this.objectivesModal?.isOpen ||
+      this.codexModal?.isOpen ||
+      this.loadoutDrawer?.isOpen
+    ) {
+      if (this.worldMap?.isOpen) this.worldMap.close();
+      if (this.objectivesModal?.isOpen) this.objectivesModal.close();
+      if (this.codexModal?.isOpen) this.codexModal.close();
+      if (this.loadoutDrawer?.isOpen) this.loadoutDrawer.close();
+      return;
+    }
+    this._switchExpeditionHub(this._lastHubTab || 'map');
+  }
+
+  _switchExpeditionHub(dest) {
+    if (dest === 'nexus') {
+      if (this.worldMap?.isOpen) this.worldMap.close();
+      if (this.objectivesModal?.isOpen) this.objectivesModal.close();
+      if (this.codexModal?.isOpen) this.codexModal.close();
+      if (this.loadoutDrawer?.isOpen) this.loadoutDrawer.close();
+      if (this.progression.state.nexusUnlocked && this.activeRealm !== 'nexus') {
+        this.enterNexus();
+      }
+      return;
+    }
+    if (dest === 'map') {
+      this._openWorldMap();
+    } else if (dest === 'objectives') {
+      this._openObjectivesModal();
+    } else if (dest === 'codex') {
+      this._openCodexModal();
+    } else if (dest === 'loadout') {
+      this._lastHubTab = 'loadout';
+      if (this.worldMap?.isOpen) this.worldMap.close();
+      if (this.objectivesModal?.isOpen) this.objectivesModal.close();
+      if (this.codexModal?.isOpen) this.codexModal.close();
+      if (!this.loadoutDrawer?.isOpen) this._toggleLoadoutDrawer();
+    }
+  }
+
+  _fastTravelToMapRegion(regionId) {
+    if (this.physics.bossArenaLocked || this.physics.zone2BossLocked) {
+      this.hud.flashBanner('FAST TRAVEL LOCKED DURING ACTIVE BOSS ENCOUNTER', 1800);
+      return;
+    }
+    if (this.activeRealm === 'tutorial') {
+      this.hud.flashBanner('COMPLETE OR SKIP LEVEL 0 BEFORE FAST TRAVELING', 1800);
+      return;
+    }
+    if (regionId === 'nexus') {
+      if (!this.progression.state.nexusUnlocked) return;
+      this.enterNexus();
+      return;
+    }
+
+    const regions = getWorldMapRegions({ includeAct3: this.act3Enabled, includeNexus: false });
+    const target = regions.find((r) => r.id === regionId);
+    if (!target || !target.fastTravelPos) return;
+
+    const discovered = new Set(this.progression.state.discoveredZones || ['sanctuary', 'shallows']);
+    if (!target.alwaysDiscovered && !discovered.has(target.id)) {
+      this.hud.flashBanner('SECTOR UNCHARTED · DISCOVER IT FIRST TO FAST TRAVEL', 1800);
+      return;
+    }
+
+    // Leave Nexus cleanly without respawning regular enemies or defeated bosses
+    if (this.activeRealm === 'nexus') {
+      this.skillLattice.close();
+      this._closeWaypointModal();
+      this.activeRealm = 'world';
+      this.nexusRealm.group.visible = false;
+      this.worldRoot.visible = true;
+      this.scene.background.setHex(WORLD_BG_HEX);
+      this.scene.fog.color.setHex(WORLD_BG_HEX);
+      this.scene.fog.density = this.tuning.fogDensity;
+      this.audio.setRealmMode('world');
+      this.physics.isNexusMode = false;
+      this._syncActiveStatsToEntities();
+      this._syncBossDefeatedStates();
+    }
+
+    this.physics.bossArenaLocked = false;
+    this.physics.zone2BossLocked = false;
+    this.environment.setBossArenaState({ locked: false, phase2: false });
+    this.audio.setBossMusicPhase(0);
+    this.combat.clearLockOn();
+
+    const [tx, ty, tz] = target.fastTravelPos;
+    this.physics.position.set(tx, ty, tz);
+    this.physics.velocity.set(0, 0, 0);
+    this.cameraYaw = 0;
+    this.cameraPitch = 0.14;
+    this.player.resetTrails(this.physics.position);
+    this.droneSquad.restoreAllFull(this.physics.position);
+    this.audio.playPortalLoop();
+    this.hud.flashBanner(`FAST TRAVELED TO ${target.name}`, 2000);
+  }
+
+  _resetRegularEnemies() {
+    for (const e of this.standardEnemies) e.reset();
+    for (const z2e of this.zone2Enemies) z2e.reset();
+    if (this.act3Enabled) {
+      for (const be of this.biomeEnemies) be.reset();
+    } else {
+      for (const be of this.biomeEnemies) {
+        be.alive = false;
+        be.group.visible = false;
+      }
+    }
+  }
+
+  /**
+   * Enforces Souls-classic hybrid boss persistence:
+   * Defeated bosses stay permanently dead across Nexus visits, fast travel, checkpoint rests,
+   * deaths, and reloads — unless explicitly re-challenged via Nexus Boss Echo or a new Depth.
+   */
+  _syncBossDefeatedStates({ forceVexKhar = false, forceKhorVexis = false } = {}) {
+    const isAiRun = this.bot.mode !== 'human';
+    const vexDead = !forceVexKhar && !isAiRun && Boolean(this.progression.state.vexKharDefeated);
+    const khorDead = !forceKhorVexis && !isAiRun && Boolean(this.progression.state.khorVexisDefeated);
+
+    if (vexDead) {
+      this.boss.alive = false;
+      this.boss.engaged = false;
+      this.boss.veilLocked = false;
+      this.boss.setVisible(false);
+      this.physics.bossArenaLocked = false;
+      this.environment.setBossVeilActive(false);
+      this.environment.setBossArenaState({ locked: false, phase2: false });
+      this.chasmEnv.setSealOpen(true);
+    } else if (forceVexKhar || !this.boss.alive) {
+      this.boss.reset({ veilLocked: !(forceVexKhar || isAiRun) });
+    }
+
+    if (khorDead) {
+      this.khorVexis.alive = false;
+      this.khorVexis.engaged = false;
+      this.khorVexis.veilLocked = false;
+      this.khorVexis.group.visible = false;
+      this.physics.zone2BossLocked = false;
+      this.chasmEnv.setBossVeilActive(false);
+    } else if (forceKhorVexis || !this.khorVexis.alive) {
+      this.khorVexis.reset({ veilLocked: !(forceKhorVexis || isAiRun) });
+    }
+
+    if (!this.act3Enabled) {
+      this.apexBoss.alive = false;
+      this.apexBoss.engaged = false;
+      this.apexBoss.group.visible = false;
+      for (const be of this.biomeEnemies) {
+        be.alive = false;
+        be.group.visible = false;
+      }
+    } else if (this.progression.state.rpg?.apexDefeated && !isAiRun) {
+      this.apexBoss.alive = false;
+      this.apexBoss.engaged = false;
+      this.apexBoss.group.visible = false;
+    }
+
+    this._syncBossVeilStates();
+  }
+
+  _restorePersistedFractureDrop() {
+    this.combat.clearCorpseDrop();
+    this.combat.clearLootOrbs();
+    const drop = this.progression.state.fractureDrop;
+    if (drop && drop.shards > 0) {
+      this.combat.spawnCorpseDrop(new THREE.Vector3(drop.x, drop.y, drop.z), drop.shards);
+    }
   }
 
   _warpToZone2() {
@@ -1057,9 +1693,7 @@ export class UnderfluidSliceScene {
     this.physics.bossArenaLocked = false;
     this.physics.zone2BossLocked = false;
     this.environment.setBossArenaState({ locked: false, phase2: false });
-    this.boss.reset();
-    this.apexBoss.reset();
-    this.khorVexis.reset();
+    this._syncBossDefeatedStates();
     this.combat.clearLockOn();
     const ent = ZONE2_LANDMARKS.chasmEntrance;
     this.physics.position.set(ent.x, ent.y, ent.z);
@@ -1071,7 +1705,311 @@ export class UnderfluidSliceScene {
     this.hud.flashBanner('THE FRACTURE CHASM (ZONE 2) · DESCEND TO THE ARBITRAL SANCTUM', 3000);
   }
 
-  _beginPlayFromTitle({ freshSpawn = false, watchAiDemo = false, startInLevel0 = false } = {}) {
+  _recordDamageTelemetry(amount) {
+    const dmg = Math.max(0, Number(amount) || 0);
+    if (!dmg) return;
+    const now = performance.now() * 0.001;
+    this._sessionStats.damageLog.push({ t: now, dmg });
+    // Keep last 12 seconds bounded
+    while (this._sessionStats.damageLog.length > 0 && now - this._sessionStats.damageLog[0].t > 12) {
+      this._sessionStats.damageLog.shift();
+    }
+  }
+
+  _getTelemetrySnapshot({ forceInclude = false } = {}) {
+    const enabled = Boolean(this._showAiTelemetry || this.bot.mode !== 'human');
+    if (!enabled && !forceInclude) return { enabled: false };
+    const now = performance.now() * 0.001;
+    const recent = this._sessionStats.damageLog.filter((d) => now - d.t <= 10);
+    const totalDmg = recent.reduce((acc, d) => acc + d.dmg, 0);
+    const rollingDps = Math.round(totalDmg / 10);
+    const attempts = Math.max(1, this._sessionStats.parryAttempts);
+    const parryRate =
+      this._sessionStats.parryAttempts > 0
+        ? Math.min(100, Math.round((this._sessionStats.parries / attempts) * 100))
+        : 0;
+    const streamSnap = visitorStream.getDemoTelemetrySnapshot?.() || {};
+    const brokerEvents = Array.isArray(streamSnap.events) ? streamSnap.events.length : 0;
+    const combatEvents =
+      this._sessionStats.parries +
+      this._sessionStats.dodges +
+      this._sessionStats.kills +
+      this._sessionStats.bossKills;
+    const ls = this.progression.state.lootStats || { totalRolls: 0, rareDrops: 0, pityTriggers: 0 };
+    const inZ2 = isInZone2(this.physics?.position?.z || 0);
+    const ev = computeLootTableExpectedRareRate(inZ2 ? 2 : 1);
+    const actualRarePct =
+      ls.totalRolls > 0 ? Math.round((ls.rareDrops / ls.totalRolls) * 100) : 0;
+    return {
+      enabled,
+      rollingDps,
+      parries: this._sessionStats.parries,
+      parryRate,
+      dodges: this._sessionStats.dodges,
+      kills: this._sessionStats.kills,
+      bossKills: Math.min(2, this._sessionStats.bossKills),
+      kafkaEvents: brokerEvents + combatEvents,
+      actualRarePct,
+      expectedRarePct: Math.round(ev.pityAdjustedRarePct),
+      pityCount: this.progression.state.lootPityCount || 0,
+      pityTriggers: ls.pityTriggers || 0,
+    };
+  }
+
+  _startTrailerMode({ autoRecord = false } = {}) {
+    this._cancelBossCutscene();
+    this.onTitleScreen = false;
+    this._trailerActive = true;
+    this._trailerTime = 0;
+    this._trailerShotIdx = -1;
+    this.paused = false;
+    this.titleScreen.hide();
+    this.worldMarkers.hide();
+    if (document.pointerLockElement) document.exitPointerLock?.();
+
+    this.audio.unmuteForGame();
+    this.audio.stopAmbience();
+    this.audio.startTitleTheme();
+
+    const first = TITLE_CAMERA_SHOTS[0];
+    this.hud.showTrailerOverlay({
+      chapter: `TRAILER · 01/${TITLE_CAMERA_SHOTS.length} · ${first.label}`,
+      headline: first.headline,
+      sub: first.sub,
+      recording: Boolean(autoRecord),
+    });
+    if (autoRecord) {
+      this._startTrailerRecording();
+    }
+    this._syncModalInputFlag();
+  }
+
+  _startTrailerRecording() {
+    this._stopTrailerRecording(false);
+    const canvas = document.querySelector('canvas.webgl');
+    if (!canvas || typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+      this.hud.showToast('EXPORT UNAVAILABLE', 'Browser does not support MediaRecorder canvas capture.', '#fb7185');
+      return false;
+    }
+    try {
+      const videoStream = canvas.captureStream(60);
+      const audioStream = this.audio.getCaptureStream();
+      const tracks = [
+        ...videoStream.getVideoTracks(),
+        ...(audioStream ? audioStream.getAudioTracks() : []),
+      ];
+      const combined = new MediaStream(tracks);
+      const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+        ? 'video/webm;codecs=vp9,opus'
+        : 'video/webm';
+      this._trailerChunks = [];
+      const rec = new MediaRecorder(combined, { mimeType, videoBitsPerSecond: 6_000_000 });
+      rec.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) this._trailerChunks.push(ev.data);
+      };
+      rec.onstop = () => {
+        if (!this._trailerChunks.length) return;
+        const blob = new Blob(this._trailerChunks, { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        if (typeof window !== 'undefined' && window.__underfluidTrailer) {
+          window.__underfluidTrailer.lastBlobUrl = url;
+          window.__underfluidTrailer.recordingDone = true;
+        }
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'silicate-underfluid-trailer.webm';
+        a.click();
+        this.hud.showToast('✓ TRAILER EXPORTED', 'Saved silicate-underfluid-trailer.webm', '#34d399');
+      };
+      rec.start(500);
+      this._trailerRecorder = rec;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  _stopTrailerRecording(finalize = true) {
+    if (!this._trailerRecorder) return;
+    const rec = this._trailerRecorder;
+    this._trailerRecorder = null;
+    if (!finalize) this._trailerChunks = [];
+    if (rec.state !== 'inactive') {
+      try {
+        rec.stop();
+      } catch {
+        // ignore stop errors
+      }
+    }
+  }
+
+  _stopTrailerMode({ returnToTitle = true } = {}) {
+    if (!this._trailerActive) return;
+    this._stopTrailerRecording(true);
+    this._trailerActive = false;
+    this._trailerTime = 0;
+    this._trailerShotIdx = -1;
+    this.hud.hideTrailerOverlay();
+    this.player.group.visible = true;
+    this.worldRoot.visible = true;
+    this.nexusRealm.group.visible = false;
+    this._syncBossDefeatedStates();
+    if (returnToTitle) {
+      this._showTitleScreen();
+    }
+  }
+
+  _updateScenicCameraReel(rawDt, elapsedTime, { isTrailer = false } = {}) {
+    const shots = TITLE_CAMERA_SHOTS;
+    const totalDuration = shots.reduce((s, sh) => s + sh.durationSec, 0);
+    if (isTrailer) {
+      this._trailerTime += rawDt;
+      if (this._trailerTime >= totalDuration) {
+        this._stopTrailerMode({ returnToTitle: true });
+        return;
+      }
+    } else {
+      this._titleReelTime = (this._titleReelTime + rawDt) % totalDuration;
+    }
+
+    const clock = isTrailer ? this._trailerTime : this._titleReelTime;
+    let accum = 0;
+    let shotIdx = 0;
+    let localT = 0;
+    for (let i = 0; i < shots.length; i += 1) {
+      if (clock < accum + shots[i].durationSec || i === shots.length - 1) {
+        shotIdx = i;
+        localT = Math.min(1, Math.max(0, (clock - accum) / shots[i].durationSec));
+        break;
+      }
+      accum += shots[i].durationSec;
+    }
+    const shot = shots[shotIdx];
+    const prevIdx = isTrailer ? this._trailerShotIdx : this._titleShotIdx;
+
+    // On shot switch: switch active realm visibility, fog/lighting palette, and showcase bosses cleanly
+    if (shotIdx !== prevIdx) {
+      if (isTrailer) this._trailerShotIdx = shotIdx;
+      else this._titleShotIdx = shotIdx;
+
+      const isNexusShot = shot.realm === 'nexus';
+      this.worldRoot.visible = !isNexusShot;
+      this.nexusRealm.group.visible = isNexusShot;
+      this.level0Realm.group.visible = false;
+      this.player.group.visible = false;
+
+      if (shot.palette === 'zone2') {
+        this.scene.background.copy(ZONE2_PALETTE.bg);
+        this.scene.fog.color.copy(ZONE2_PALETTE.fog);
+        this.scene.fog.density = ZONE2_PALETTE.fogDensity;
+        this.worldAmbientLight.color.copy(ZONE2_PALETTE.ambient);
+        this.worldSunLight.color.copy(ZONE2_PALETTE.sun);
+        this.worldSunLight.intensity = ZONE2_PALETTE.sunIntensity;
+      } else if (shot.palette === 'nexus') {
+        this.scene.background.setHex(NEXUS_BG_HEX);
+        this.scene.fog.color.setHex(NEXUS_BG_HEX);
+        this.scene.fog.density = 0.011;
+      } else {
+        const fp = BIOME_PALETTES.fluid;
+        this.scene.background.copy(fp.bg);
+        this.scene.fog.color.copy(fp.fog);
+        this.scene.fog.density = 0.013;
+        this.worldAmbientLight.color.copy(fp.ambient);
+        this.worldSunLight.color.copy(fp.sun);
+        this.worldSunLight.intensity = fp.sunIntensity;
+      }
+
+      // Showcase live bosses dramatically in Trailer Mode even if already defeated in current save!
+      if (isTrailer && shot.revealBoss === 'vex-khar') {
+        this.environment.setBossVeilActive(false);
+        this.boss.deathAnim?.reset();
+        this.boss.group.scale.setScalar(1);
+        this.boss.group.position.copy(this.boss.homePos);
+        this.boss.setVisible(true);
+        this.combat.spawnFractureBurst(this.boss.homePos, 0xf43f5e, 28);
+        this.audio.playShockwave();
+      } else if (isTrailer && shot.revealBoss === 'khor-vexis') {
+        this.chasmEnv.setBossVeilActive(false);
+        this.khorVexis.deathAnim?.reset();
+        this.khorVexis.group.scale.setScalar(1);
+        this.khorVexis.group.position.copy(this.khorVexis.homePos);
+        this.khorVexis.group.visible = true;
+        this.combat.spawnFractureBurst(this.khorVexis.homePos, 0xfbbf24, 28);
+        this.audio.playShockwave();
+      }
+
+      if (!isTrailer) {
+        this.titleScreen.setVistaLabel(
+          `CAM 0${shotIdx + 1}/0${shots.length} · ${shot.label}`
+        );
+      }
+    }
+
+    // Animate whichever realm is on camera
+    if (shot.realm === 'nexus') {
+      this.nexusRealm.update(rawDt, elapsedTime, this.nexusRealm.spawnPos);
+      this.skillLattice.update(rawDt, elapsedTime);
+    } else {
+      this.environment.update(elapsedTime, rawDt);
+      this.atollEnv.update(elapsedTime, rawDt);
+      this.chasmEnv.update(elapsedTime, rawDt);
+      this.environment.caveNetwork?.update(rawDt, elapsedTime, this.camera.position, { showAll: true });
+      this.chasmEnv.caveNetwork?.update(rawDt, elapsedTime, this.camera.position, { showAll: true });
+      this.combat.update(rawDt, elapsedTime, this.camera);
+      this.turbidity.material.uniforms.uTime.value = elapsedTime;
+      this.flora.update(rawDt, elapsedTime, this.camera.position, 0, null);
+      this.fauna.update(rawDt, elapsedTime, this.camera.position);
+      if (isTrailer && shot.revealBoss === 'vex-khar') {
+        this.boss._updateVisuals?.(rawDt, elapsedTime, 0.35);
+      } else if (isTrailer && shot.revealBoss === 'khor-vexis') {
+        this.khorVexis.core.rotation.y += rawDt * 1.4;
+      }
+    }
+
+    // Smooth cosine-eased dolly interpolation (guaranteed non-clipping along corridor axes!)
+    const ease = 0.5 - 0.5 * Math.cos(localT * Math.PI);
+    const cx = shot.from[0] + (shot.to[0] - shot.from[0]) * ease;
+    const cy = shot.from[1] + (shot.to[1] - shot.from[1]) * ease + Math.sin(elapsedTime * 0.7) * 0.22;
+    const cz = shot.from[2] + (shot.to[2] - shot.from[2]) * ease;
+    const lx = shot.lookFrom[0] + (shot.lookTo[0] - shot.lookFrom[0]) * ease;
+    const ly = shot.lookFrom[1] + (shot.lookTo[1] - shot.lookFrom[1]) * ease;
+    const lz = shot.lookFrom[2] + (shot.lookTo[2] - shot.lookFrom[2]) * ease;
+
+    this.camera.position.set(cx, cy, cz);
+    this.camera.lookAt(lx, ly, lz);
+    this._updateSkybox(rawDt, elapsedTime, {
+      overrideZone: shot.palette === 'zone2' ? 1.0 : 0.0,
+      overrideNexus: shot.palette === 'nexus' ? 1.0 : 0.0,
+      snap: true,
+    });
+    if (shot.realm !== 'nexus') {
+      this.turbidity.points.position.set(cx, cy * 0.5, cz);
+    }
+
+    if (isTrailer) {
+      const cardVisible = localT < 0.88;
+      this.hud.updateTrailerOverlay({
+        chapter: `TRAILER · 0${shotIdx + 1}/0${shots.length} · ${shot.label}`,
+        headline: shot.headline,
+        sub: shot.sub,
+        progress: clock / totalDuration,
+        cardVisible,
+        recording: Boolean(this._trailerRecorder),
+      });
+    }
+  }
+
+  _beginPlayFromTitle({
+    freshSpawn = false,
+    continueSaved = false,
+    watchAiDemo = false,
+    startInLevel0 = false,
+  } = {}) {
+    if (this._trailerActive) this._stopTrailerMode({ returnToTitle: false });
+    this._creditsDelayTimer = 0;
+    this.creditsOverlay?.close();
+    this.audio.stopCreditsTheme();
+    this.player.group.visible = true;
     this.onTitleScreen = false;
     this.paused = false;
     this.titleScreen.hide();
@@ -1079,6 +2017,7 @@ export class UnderfluidSliceScene {
     this.audio.startAmbience();
 
     if (startInLevel0 && !watchAiDemo) {
+      this._pendingLevel0Deploy = false;
       this.enterLevel0Tutorial();
       this.hud.show();
       this.worldMarkers.hide();
@@ -1089,31 +2028,87 @@ export class UnderfluidSliceScene {
 
     this.audio.setRealmMode(this.activeRealm);
 
-    if (freshSpawn || watchAiDemo) {
+    let resumedBanner = 'SANCTUARY TUNNEL (SAFE ZONE) · SWIM NORTH THROUGH THE ARCH';
+
+    if (freshSpawn || continueSaved || watchAiDemo) {
       this.activeRealm = 'world';
       this.worldRoot.visible = true;
       this.nexusRealm.group.visible = false;
       this.level0Realm.group.visible = false;
       this.physics.isNexusMode = false;
       this.physics.bossArenaLocked = false;
+      this.physics.zone2BossLocked = false;
       this.environment.setBossArenaState({ locked: false, phase2: false });
-      this.physics.position.set(
-        SANCTUARY_SPAWN_POS.x,
-        SANCTUARY_SPAWN_POS.y,
-        watchAiDemo ? 13.5 : SANCTUARY_SPAWN_POS.z
-      );
+
+      if (continueSaved && !watchAiDemo) {
+        const lp = this.progression.state.lastPos;
+        if (lp && lp.realm === 'nexus' && this.progression.state.nexusUnlocked) {
+          this._resetRegularEnemies();
+          this._syncBossDefeatedStates();
+          this._restorePersistedFractureDrop();
+          this._syncProgressionWorldFlags();
+          this.enterNexus();
+          this.hud.show();
+          this.worldMarkers.show();
+          this._syncModalInputFlag();
+          return;
+        }
+        if (lp && Number.isFinite(lp.x) && Number.isFinite(lp.y) && Number.isFinite(lp.z)) {
+          this.physics.position.set(lp.x, lp.y, lp.z);
+          this.cameraYaw = Number.isFinite(lp.yaw) ? lp.yaw : 0;
+          const lbl = getAtollZoneLabel(lp.x, lp.y, lp.z, 'fluid');
+          resumedBanner = `EXPEDITION RESUMED · ${lbl}`;
+        } else {
+          // Older saves without lastPos fall back cleanly to their saved checkpoint!
+          const cpId = this.progression.state.checkpointZone;
+          if (cpId === 'chasm_rest') {
+            const cp = ZONE2_LANDMARKS.chasmCheckpoint;
+            this.physics.position.set(cp.x, cp.y + 0.5, cp.z + 3.5);
+            resumedBanner = 'EXPEDITION RESUMED · CHASM REST MONOLITH';
+          } else if (cpId === 'chasm_entry') {
+            const ecp = LEVEL2_TOPOLOGY.chasmEntrance;
+            this.physics.position.set(ecp.x, ecp.y, ecp.z);
+            resumedBanner = 'EXPEDITION RESUMED · FRACTURE CHASM ENTRY';
+          } else if (cpId === 'mid_trench') {
+            const mcp = LEVEL1_LANDMARKS.midTrenchCheckpoint;
+            this.physics.position.set(mcp.x, mcp.y + 0.8, mcp.z + 3.5);
+            resumedBanner = 'EXPEDITION RESUMED · MID-TRENCH MONOLITH';
+          } else {
+            this.physics.position.set(SANCTUARY_SPAWN_POS.x, SANCTUARY_SPAWN_POS.y, SANCTUARY_SPAWN_POS.z);
+          }
+          this.cameraYaw = 0;
+        }
+      } else {
+        this.physics.position.set(
+          SANCTUARY_SPAWN_POS.x,
+          SANCTUARY_SPAWN_POS.y,
+          watchAiDemo ? 13.5 : SANCTUARY_SPAWN_POS.z
+        );
+        this.cameraYaw = 0;
+      }
+
       this.physics.velocity.set(0, 0, 0);
-      this.cameraYaw = 0;
       this.cameraPitch = 0.14;
+      this._camPos.set(
+        this.physics.position.x + Math.sin(this.cameraYaw) * 7.4,
+        this.physics.position.y + 2.2,
+        this.physics.position.z + Math.cos(this.cameraYaw) * 7.4
+      );
+      this._camLook.copy(this.physics.position).add(new THREE.Vector3(0, 0.7, 0));
+      this.camera.position.copy(this._camPos);
+      this.camera.lookAt(this._camLook);
+
       this.player.resetTrails(this.physics.position);
       this.player.restoreFull();
       this.droneSquad.restoreAllFull(this.physics.position);
-      for (const e of this.standardEnemies) e.reset();
-      for (const be of this.biomeEnemies) be.reset();
-      this.boss.reset();
-      this.apexBoss.reset();
-      for (const z2e of this.zone2Enemies) z2e.reset();
-      this.khorVexis.reset();
+      this._resetRegularEnemies();
+      if (watchAiDemo) {
+        this.boss.reset({ veilLocked: false });
+        this.khorVexis.reset({ veilLocked: false });
+      } else {
+        this._syncBossDefeatedStates();
+      }
+      this._restorePersistedFractureDrop();
       this._syncProgressionWorldFlags();
     }
 
@@ -1123,11 +2118,12 @@ export class UnderfluidSliceScene {
 
     if (watchAiDemo) {
       this.bot.setMode('bot');
+      this._syncBossVeilStates();
       visitorStream.recordDemoEvent('demo_ai_spectate', { force: true });
       this.hud.flashBanner('AUTONOMOUS AI SHOWCASE ACTIVE · PRESS [B] TO TAKE CONTROL', 2800);
     } else {
       visitorStream.recordDemoEvent('demo_start', { force: true });
-      this.hud.flashBanner('SANCTUARY TUNNEL (SAFE ZONE) · SWIM NORTH THROUGH THE ARCH', 2800);
+      this.hud.flashBanner(resumedBanner, 2800);
     }
   }
 
@@ -1136,7 +2132,13 @@ export class UnderfluidSliceScene {
     this.player.shards = this.progression.state.shards;
     this._syncActiveStatsToEntities();
     if (!stayInMenu) {
-      this._beginPlayFromTitle({ freshSpawn: true });
+      const hasProgress = Boolean(
+        this.progression.state.lastPos ||
+          this.progression.state.savedAt ||
+          this.progression.state.shards > 0 ||
+          this.progression.state.bossCores > 0
+      );
+      this._beginPlayFromTitle({ freshSpawn: true, continueSaved: hasProgress });
       this.hud.showToast('✓ SAVE LOADED', `Slot 0${slot} active`, '#38bdf8');
     } else if (this.onTitleScreen) {
       this.titleScreen.refresh({
@@ -1151,7 +2153,13 @@ export class UnderfluidSliceScene {
     if (this.codexModal?.isOpen) this.codexModal.close();
     if (this.loadoutDrawer?.isOpen) this.loadoutDrawer.close();
     if (document.pointerLockElement) document.exitPointerLock?.();
-    if (!fromTitle) this.paused = true;
+    if (!fromTitle) {
+      this.paused = true;
+      if (this.bot.mode === 'human') {
+        const sp = this._captureSafeSavePosition();
+        if (sp) this.progression.setLastPos(sp, { realm: sp.realm, yaw: sp.yaw });
+      }
+    }
     this.pauseOptions.open(this._getPauseOptionsSnapshot(), { tab, fromTitle });
     this._syncModalInputFlag();
     if (!fromTitle) {
@@ -1160,13 +2168,19 @@ export class UnderfluidSliceScene {
   }
 
   _openCodexModal(initialEntryId = null) {
+    this._lastHubTab = 'codex';
     if (this.pauseOptions?.isOpen) this.pauseOptions.close();
+    if (this.objectivesModal?.isOpen) this.objectivesModal.close();
     if (this.loadoutDrawer?.isOpen) this.loadoutDrawer.close();
+    if (this.worldMap?.isOpen) this.worldMap.close();
     if (document.pointerLockElement) document.exitPointerLock?.();
     this.codexModal.open({
       codexState: this.progression.state.codex,
       revealAll: this.codexRevealAll,
       initialEntryId,
+      includeAct3: this.act3Enabled,
+      activeDevice: this.input?.activeDevice || 'kbm',
+      nexusUnlocked: Boolean(this.progression.state.nexusUnlocked),
     });
     this._syncModalInputFlag();
     this._recordTutorialProgress('codex');
@@ -1178,7 +2192,11 @@ export class UnderfluidSliceScene {
     const res = this.progression.recordCodexEncounter(entryId);
     if (res.changed && res.entry) {
       this.audio.playCodexUnlock();
-      this.hud.showToast('✦ CODEX DISCOVERED', `${res.entry.name} · Press [J] to inspect`, '#38bdf8');
+      const hint =
+        this.input?.activeDevice === 'gamepad'
+          ? 'Open Hub [View] -> Codex to inspect'
+          : 'Press [J] to inspect';
+      this.hud.showToast('✦ CODEX DISCOVERED', `${res.entry.name} · ${hint}`, '#38bdf8');
       visitorStream.recordDemoEvent('demo_codex_unlock');
     }
   }
@@ -1199,7 +2217,7 @@ export class UnderfluidSliceScene {
     const pPos = this.physics.position;
     if (isInSanctuarySafeZone(pPos.x, pPos.y, pPos.z)) return;
     for (const target of this.allCombatTargets) {
-      if (!target || !target.alive || !target.position) continue;
+      if (!target || !target.alive || !target.position || target.veilLocked) continue;
       const range = target.isBoss ? 36 : 23;
       if (target.engaged || target.position.distanceTo(pPos) <= range) {
         this._recordCodexEncounter(target);
@@ -1275,6 +2293,9 @@ export class UnderfluidSliceScene {
       unlockedDrones: this.progression.state.unlockedDrones || [],
       rpg: this.progression.state.rpg,
       saveSlots: this.progression.getSaveSlotSummaries(),
+      activeDevice: this.input?.activeDevice || 'kbm',
+      nexusUnlocked: Boolean(this.progression.state.nexusUnlocked),
+      act3Enabled: this.act3Enabled,
     };
   }
 
@@ -1282,7 +2303,10 @@ export class UnderfluidSliceScene {
     if (this.loadoutDrawer.isOpen) {
       this.loadoutDrawer.close();
     } else {
+      this._lastHubTab = 'loadout';
       if (this.codexModal?.isOpen) this.codexModal.close();
+      if (this.objectivesModal?.isOpen) this.objectivesModal.close();
+      if (this.worldMap?.isOpen) this.worldMap.close();
       if (this.pauseOptions?.isOpen) this.pauseOptions.close();
       this.progression.setShards(this.player.shards);
       this.input.uiModalOpen = true;
@@ -1377,6 +2401,7 @@ export class UnderfluidSliceScene {
   }
 
   _handleEnemyKilledRewards(enemy, shardsAwarded) {
+    this._sessionStats.kills += 1;
     this.player.shards += shardsAwarded;
     this._recordCodexDefeat(enemy);
     this.combat.spawnShardMotes(enemy.position, shardsAwarded);
@@ -1395,20 +2420,27 @@ export class UnderfluidSliceScene {
         }
       }
 
-      const biome = enemy.biome || this.physics.currentBiome || 'fluid';
-      const loot = rollBiomeLootDrop(biome, {
+      // Roll Hybrid Deterministic Milestone + Weighted Probabilistic + Pity-Protected Loot Orb!
+      const dropZone = enemy.isZone2 || isInZone2(enemy.position?.z || 0) ? 2 : 1;
+      const drop = rollEnemyLootDrop({
+        enemyId: enemy.id || '',
+        speciesId: enemy.speciesId || enemy.archetype || '',
+        zone: dropZone,
+        isBoss: Boolean(enemy.isBoss),
         isElite: Boolean(enemy.isElite),
-        isStronghold: false,
+        claimedMilestones: this.progression.state.claimedMilestones || [],
+        pityCount: this.progression.state.lootPityCount || 0,
       });
-      this.progression.addBiomeLoot(loot);
-      if (loot.item && !this._hasShownLootHint) {
-        this._hasShownLootHint = true;
-        this.hud.showToast(
-          `✦ GEAR FOUND: ${loot.item.name}`,
-          'Press [I] / [View] to equip & preview in 3D!',
-          '#38bdf8'
-        );
+      if (drop.milestoneKey) {
+        this.progression.claimDropMilestone(drop.milestoneKey);
       }
+      this.progression.recordLootRoll({
+        nextPityCount: drop.nextPityCount,
+        isRareOrBetter: drop.isRareOrBetter,
+        wasPityTriggered: drop.wasPityTriggered,
+      });
+      // Physically spawn magnetized 3D Loot Orb with vertical rarity beam!
+      this.combat.spawnLootOrb(enemy.position, drop);
 
       // Check if killing this enemy cleared a Biome Stronghold!
       if (enemy.strongholdKey) {
@@ -1459,7 +2491,11 @@ export class UnderfluidSliceScene {
   _speakCurrentTutorialStep() {
     const step = this.tutorial.getCurrentStep();
     if (!step) return;
-    const line = this.tutorial.getVoiceLineForStep(step, this.progression.state.locale);
+    const line = this.tutorial.getVoiceLineForStep(
+      step,
+      this.progression.state.locale,
+      this.input?.activeDevice || 'kbm'
+    );
     if (line) {
       this.voiceover.speakTutorial(line, { playAlienRelay: true });
     }
@@ -1472,7 +2508,24 @@ export class UnderfluidSliceScene {
     this.audio.playShardPickup();
     if (this.tutorial.completed) {
       if (this.activeRealm === 'tutorial') {
-        this.exitLevel0ToWorld({ skipped: false });
+        const anyModalOpen = Boolean(
+          this.pauseOptions?.isOpen ||
+            this.loadoutDrawer?.isOpen ||
+            this.codexModal?.isOpen ||
+            this.worldMap?.isOpen
+        );
+        if (anyModalOpen) {
+          // Don't yank the player out of Pause/Loadout the instant they open it!
+          // Deploy cleanly to Level 1 as soon as they close the modal.
+          this._pendingLevel0Deploy = true;
+          this.hud.showToast(
+            '✓ CALIBRATION COMPLETE',
+            'Close this menu when ready to deploy to Level 1!',
+            '#34d399'
+          );
+        } else {
+          this.exitLevel0ToWorld({ skipped: false });
+        }
       } else {
         this._onTutorialCompleted(false);
       }
@@ -1484,6 +2537,7 @@ export class UnderfluidSliceScene {
 
   enterLevel0Tutorial() {
     if (this.bot.mode !== 'human') this._restoreHumanControl();
+    this._pendingLevel0Deploy = false;
     this.tutorial.reset();
     this.activeRealm = 'tutorial';
     this.worldRoot.visible = false;
@@ -1646,10 +2700,9 @@ export class UnderfluidSliceScene {
     this.physics.isNexusMode = false;
     this.environment.setBossArenaState({ locked: false, phase2: false });
     this.audio.setBossMusicPhase(0);
-    for (const e of this.standardEnemies) e.reset();
-    for (const be of this.biomeEnemies) be.reset();
-    this.boss.reset();
-    this.apexBoss.reset();
+    // Souls-classic hybrid: visiting Nexus does NOT respawn cleared regular enemies or defeated bosses.
+    // Only explicit Boss Echo rematches force-respawn Vex-Khar!
+    this._syncBossDefeatedStates({ forceVexKhar: Boolean(bossEcho || zoneId === 'boss-echo') });
     this.droneSquad.restoreAllFull(this.physics.position);
     this.combat.clearLockOn();
 
@@ -1658,7 +2711,8 @@ export class UnderfluidSliceScene {
       this.player.restoreFull();
       return;
     } else if (bossEcho || zoneId === 'boss-echo') {
-      this.physics.position.set(0, 0.5, -26.5);
+      const ve = LEVEL1_LANDMARKS.vexKharEntryPos;
+      this.physics.position.set(ve.x, ve.y, ve.z);
       this.physics.velocity.set(0, 0, -5.0);
       this.cameraYaw = 0;
       this.hud.flashBanner(
@@ -1666,15 +2720,16 @@ export class UnderfluidSliceScene {
         2200
       );
     } else if (zoneId === 'cathedral') {
-      this.physics.position.set(0, 0.5, -22.5);
+      this.physics.position.set(0, 0.5, LEVEL1_LANDMARKS.vexKharVeilZ + 6.5);
       this.physics.velocity.set(0, 0, 0);
       this.cameraYaw = 0;
       this.hud.flashBanner(`ABYSSAL CATHEDRAL GATE · ${this._getActiveDepthModifiers().label}`, 1800);
     } else if (zoneId === 'canyon') {
-      this.physics.position.set(0, 1.2, -3.5);
+      const mcp = LEVEL1_LANDMARKS.midTrenchCheckpoint;
+      this.physics.position.set(mcp.x, mcp.y + 0.8, mcp.z + 3.5);
       this.physics.velocity.set(0, 0, 0);
       this.cameraYaw = 0;
-      this.hud.flashBanner(`THERMAL CANYON · ${this._getActiveDepthModifiers().label}`, 1800);
+      this.hud.flashBanner(`MID-TRENCH & THERMAL CANYON · ${this._getActiveDepthModifiers().label}`, 1800);
     } else {
       this.physics.position.set(0, -1.6, 13.5);
       this.physics.velocity.set(0, 0, 0);
@@ -1728,6 +2783,7 @@ export class UnderfluidSliceScene {
     this.bot.timeScale = 1.0;
     this.player.shards = this.progression.state.shards;
     this._syncActiveStatsToEntities();
+    this._syncBossVeilStates();
     this.hud.flashBanner('MANUAL HUMAN CONTROL RESTORED', 1400);
   }
 
@@ -1740,6 +2796,7 @@ export class UnderfluidSliceScene {
       this._startFreshTasRun();
     } else if (mode === 'bot') {
       this._syncActiveStatsToEntities();
+      this._syncBossVeilStates();
       this.hud.flashBanner('AUTONOMOUS DUELIST BOT ENGAGED', 1800);
     } else {
       this._restoreHumanControl();
@@ -1766,7 +2823,12 @@ export class UnderfluidSliceScene {
     this.portal.momentumTimer = 0;
     this.portal.cooldown = 0;
     for (const e of this.standardEnemies) e.reset();
-    this.boss.reset();
+    for (const z2e of this.zone2Enemies) z2e.reset();
+    this.boss.reset({ veilLocked: false });
+    this.khorVexis.reset({ veilLocked: false });
+    this.physics.zone2Unlocked = false;
+    this.chasmEnv.setSealOpen(false);
+    this._syncBossVeilStates();
     this.combat.clearLockOn();
     const tag =
       this.bot.tasCategory === 'depth'
@@ -1784,9 +2846,10 @@ export class UnderfluidSliceScene {
     this.physics.bossArenaLocked = false;
     this.environment.setBossArenaState({ locked: false, phase2: false });
     this.audio.setBossMusicPhase(0);
-    this.boss.reset();
-    this.physics.position.set(0, 0.5, -22.5);
-    this.physics.velocity.set(0, 0, -4.5);
+    this.boss.reset({ veilLocked: this.bot.mode === 'human' });
+    this._syncBossVeilStates();
+    this.physics.position.set(0, 0.5, LEVEL1_LANDMARKS.vexKharVeilZ + 6.5);
+    this.physics.velocity.set(0, 0, 0);
     this.cameraYaw = 0;
     this.player.restoreFull();
     this.player.resetTrails(this.physics.position);
@@ -1911,6 +2974,7 @@ export class UnderfluidSliceScene {
 
   _attemptParry() {
     if (this.player.startParry()) {
+      this._sessionStats.parryAttempts += 1;
       this.audio.playFloraChime(1.65);
       this._recordTutorialProgress('parry');
     }
@@ -1933,11 +2997,12 @@ export class UnderfluidSliceScene {
     this.physics.isNexusMode = false;
     this.environment.setBossArenaState({ locked: false, phase2: false });
     this.audio.setBossMusicPhase(0);
-    for (const e of this.standardEnemies) e.reset();
-    for (const be of this.biomeEnemies) be.reset();
-    this.boss.reset();
-    this.apexBoss.reset();
+    // Explicit Checkpoint Monolith attunement refills flasks & resets regular enemies,
+    // while preserving defeated boss status.
+    this._resetRegularEnemies();
+    this._syncBossDefeatedStates();
     this.droneSquad.restoreAllFull(this.physics.position);
+    this.fauna.setMonolithLit(true);
     this.combat.clearLockOn();
     this.audio.playAttune();
     this.xenolang.speak('monolith', 'attune', { priority: true });
@@ -1969,6 +3034,7 @@ export class UnderfluidSliceScene {
 
     // 1. Check Perfect Resonant Parry
     if (this.player.isParrying()) {
+      this._sessionStats.parries += 1;
       this.player.parryTimer = 0;
       this.player.parryDome.visible = false;
       this.combat.handlePerfectParry(
@@ -1995,7 +3061,10 @@ export class UnderfluidSliceScene {
       return meta.isProjectile ? 'reflected' : 'parried';
     }
 
-    if (this.physics.isInvulnerable()) return 'dodged';
+    if (this.physics.isInvulnerable()) {
+      this._sessionStats.dodges += 1;
+      return 'dodged';
+    }
 
     const kbScale = 1 - (stats.knockbackReduction || 0);
     this.physics.velocity.addScaledVector(pushDir, 10.5 * kbScale);
@@ -2040,6 +3109,11 @@ export class UnderfluidSliceScene {
         this.player.shards = 0;
         if (!(this.bot.mode === 'tas' && this.bot.tasCategory === 'any')) {
           this.progression.setShards(0);
+          this.progression.setFractureDrop(
+            this.physics.position,
+            lostShards,
+            isInZone2(this.physics.position.z) ? 'chasm' : 'shallows'
+          );
         }
       }
       this.physics.bossArenaLocked = false;
@@ -2058,12 +3132,27 @@ export class UnderfluidSliceScene {
       this.combat.cameraShake = 0.85;
 
       const diedInZone2 = isInZone2(this.physics.position.z);
-      const useChasmCp = diedInZone2 && this.progression.state.checkpointZone === 'chasm_rest';
-      this._deathRespawnTarget = useChasmCp ? 'chasm_rest' : 'sanctuary';
+      const cp = this.progression.state.checkpointZone;
+      const useChasmRest = diedInZone2 && cp === 'chasm_rest';
+      const useChasmEntry = diedInZone2 && !useChasmRest && (cp === 'chasm_entry' || this.progression.state.zone2Unlocked);
+      const useMidTrenchCp = !diedInZone2 && cp === 'mid_trench';
+      this._deathRespawnTarget = useChasmRest
+        ? 'chasm_rest'
+        : useChasmEntry
+        ? 'chasm_entry'
+        : useMidTrenchCp
+        ? 'mid_trench'
+        : 'sanctuary';
       this._deathSequenceTimer = this.bot.mode === 'tas' ? 0.35 : 2.6;
       this.hud.showDeathScreen(
         lostShards,
-        useChasmCp ? 'CHASM REST MONOLITH' : 'SANCTUARY TUNNEL'
+        useChasmRest
+          ? 'CHASM REST MONOLITH'
+          : useChasmEntry
+          ? 'CHASM ENTRY MONOLITH'
+          : useMidTrenchCp
+          ? 'MID-TRENCH MONOLITH'
+          : 'SANCTUARY TUNNEL'
       );
       if (this.bot.mode === 'tas') this.bot.resetTasRun();
     }
@@ -2076,6 +3165,12 @@ export class UnderfluidSliceScene {
     if (this._deathRespawnTarget === 'chasm_rest') {
       const cp = ZONE2_LANDMARKS.chasmCheckpoint;
       this.physics.position.set(cp.x, cp.y + 0.5, cp.z + 3.5);
+    } else if (this._deathRespawnTarget === 'chasm_entry') {
+      const ecp = LEVEL2_TOPOLOGY.chasmEntrance;
+      this.physics.position.set(ecp.x, ecp.y, ecp.z);
+    } else if (this._deathRespawnTarget === 'mid_trench') {
+      const mcp = LEVEL1_LANDMARKS.midTrenchCheckpoint;
+      this.physics.position.set(mcp.x, mcp.y + 0.8, mcp.z + 3.5);
     } else {
       this.physics.position.set(SANCTUARY_SPAWN_POS.x, SANCTUARY_SPAWN_POS.y, SANCTUARY_SPAWN_POS.z);
     }
@@ -2085,16 +3180,182 @@ export class UnderfluidSliceScene {
     this.player.resetTrails(this.physics.position);
     this.player.restoreFull();
     this.droneSquad.restoreAllFull(this.physics.position);
-    for (const e of this.standardEnemies) e.reset();
-    for (const be of this.biomeEnemies) be.reset();
-    for (const z2e of this.zone2Enemies) z2e.reset();
-    this.boss.reset();
-    this.apexBoss.reset();
-    this.khorVexis.reset();
+    // Death respawns regular enemies & resets undefeated bosses, while defeated bosses stay dead!
+    this._resetRegularEnemies();
+    if (!this.progression.state.vexKharDefeated) this.boss.reset();
+    if (!this.progression.state.khorVexisDefeated) this.khorVexis.reset();
+    this._syncBossDefeatedStates();
     this.combat.clearLockOn();
   }
 
+  _startBossIntroCutscene(bossId) {
+    if (this._bossCutscene) return;
+    const isKhor = bossId === 'khor-vexis';
+    const boss = isKhor ? this.khorVexis : this.boss;
+    if (!boss?.alive) return;
+
+    this.combat.clearLockOn();
+    this.physics.velocity.set(0, 0, 0);
+    this.cameraYaw = 0;
+    this.cameraPitch = 0.12;
+
+    if (isKhor) {
+      const ke = LEVEL2_TOPOLOGY.khorVexisEntryPos;
+      this.physics.position.set(ke.x, ke.y, ke.z);
+      this.physics.khorVexisVeilSolid = false;
+      this.physics.zone2BossLocked = true;
+      this.chasmEnv.setBossVeilActive(true);
+      this.progression.discoverZone('arbitral_sanctum');
+    } else {
+      const ve = LEVEL1_LANDMARKS.vexKharEntryPos;
+      this.physics.position.set(ve.x, ve.y, ve.z);
+      this.physics.vexKharVeilSolid = false;
+      this.physics.bossArenaLocked = true;
+      this.environment.setBossArenaState({ locked: true, phase2: false });
+      this.progression.discoverZone('cathedral');
+    }
+
+    this.player.resetTrails(this.physics.position);
+    this.droneSquad.restoreAllFull(this.physics.position);
+    this.audio.playPortalLoop();
+    this.audio.setCutsceneDucking(true);
+    this.worldMarkers.hide();
+
+    this.hud.showBossCutscene({
+      title: isKhor ? 'KHOR-VEXIS' : 'VEX-KHAR',
+      subtitle: isKhor
+        ? 'THE ABYSSAL ARBITER · SOVEREIGN OF THE FRACTURE CHASM'
+        : 'THE PIEZO-CONDUIT · WARDEN OF THE ABYSSAL CATHEDRAL',
+      accent: isKhor ? '#fbbf24' : '#f43f5e',
+      activeDevice: this.input?.activeDevice || 'kbm',
+    });
+
+    this._bossCutscene = {
+      bossId,
+      boss,
+      isKhor,
+      timer: 0,
+      duration: 3.5,
+      revealed: false,
+      startPos: this.physics.position.clone().add(new THREE.Vector3(4.5, 2.2, 6.2)),
+      targetPos: boss.homePos.clone(),
+    };
+  }
+
+  _finishBossIntroCutscene() {
+    const cut = this._bossCutscene;
+    if (!cut) return;
+    this._bossCutscene = null;
+    this.hud.hideBossCutscene();
+    this.audio.setCutsceneDucking(false);
+    if (!this.onTitleScreen && this.activeRealm === 'world') {
+      this.worldMarkers.show();
+    }
+    if (!cut.revealed) {
+      cut.boss.revealForCutscene();
+    }
+    if (cut.isKhor) {
+      cut.boss.awaken();
+    } else {
+      cut.boss.awaken(this.xenolang);
+    }
+    // Reset follow camera smoothly behind player
+    this._camPos.set(
+      this.physics.position.x,
+      this.physics.position.y + 2.8,
+      this.physics.position.z + 9.2
+    );
+    this._camLook.copy(cut.boss.homePos);
+  }
+
+  _cancelBossCutscene() {
+    if (!this._bossCutscene) return;
+    this._bossCutscene = null;
+    this.hud.hideBossCutscene();
+    this.audio.setCutsceneDucking(false);
+  }
+
+  _updateBossIntroCutscene(rawDt, elapsedTime, humanInput) {
+    const cut = this._bossCutscene;
+    if (!cut) return;
+    cut.timer += rawDt;
+
+    // Keep arena visuals, flora, and particle bursts alive during the cinematic
+    this.combat.update(rawDt, elapsedTime, this.camera);
+    this.environment.update(elapsedTime, rawDt);
+    this.chasmEnv.update(elapsedTime, rawDt);
+    this.environment.caveNetwork?.update(rawDt, elapsedTime, this.physics.position);
+    this.chasmEnv.caveNetwork?.update(rawDt, elapsedTime, this.physics.position);
+    this.turbidity.material.uniforms.uTime.value = elapsedTime;
+    this.player.update(rawDt, elapsedTime, this.physics, { hasDrosteMomentum: false });
+
+    // Allow clean skip after 0.35s via Space / A / Confirm
+    if (cut.timer > 0.35 && (humanInput.actions.jump || humanInput.actions.uiConfirm)) {
+      this._finishBossIntroCutscene();
+      return;
+    }
+
+    // Reveal beat at 1.05s: boss materializes out of crystalline resonance with shockwave & title card!
+    if (!cut.revealed && cut.timer >= 1.05) {
+      cut.revealed = true;
+      cut.boss.revealForCutscene();
+      this.combat.spawnFractureBurst(
+        cut.boss.homePos,
+        cut.isKhor ? 0xfbbf24 : 0xf43f5e,
+        32
+      );
+      this.combat.cameraShake = 0.65;
+      this.audio.playShockwave();
+      if (!cut.isKhor) {
+        this.xenolang.speak('boss', 'awaken', { priority: true });
+      }
+      this.hud.setBossCutsceneTitleVisible(true);
+    }
+
+    // Smooth cinematic orbital camera sweep toward boss perch
+    const t = Math.min(1, cut.timer / cut.duration);
+    const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    const sweepAngle = -0.35 + ease * 0.72;
+    const orbitDist = cut.isKhor ? 17.5 - ease * 3.5 : 18.5 - ease * 4.0;
+    const camX = cut.targetPos.x + Math.sin(sweepAngle) * orbitDist;
+    const camZ = cut.targetPos.z + Math.cos(sweepAngle) * orbitDist;
+    const camY = cut.targetPos.y - 1.2 + ease * 3.6;
+
+    this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, rawDt * 4.2));
+    if (!this._reducedMotion && this.combat.cameraShake > 0.005) {
+      this.camera.position.x += (Math.random() - 0.5) * this.combat.cameraShake;
+      this.camera.position.y += (Math.random() - 0.5) * this.combat.cameraShake;
+    }
+    const lookTarget = cut.targetPos.clone().add(new THREE.Vector3(0, 1.4, 0));
+    this.camera.lookAt(lookTarget);
+
+    if (cut.timer >= cut.duration) {
+      this._finishBossIntroCutscene();
+    }
+  }
+
   handleEscape() {
+    if (this.creditsOverlay?.isOpen) {
+      if (this.creditsOverlay.phase === 'scrolling') {
+        this.creditsOverlay.skipToChoices();
+      } else {
+        this.creditsOverlay.close();
+        this.audio.stopCreditsTheme();
+        this.audio.startAmbience();
+        this.hud.show();
+        this.worldMarkers.show();
+        this._syncModalInputFlag();
+      }
+      return true;
+    }
+    if (this._trailerActive) {
+      this._stopTrailerMode({ returnToTitle: true });
+      return true;
+    }
+    if (this._bossCutscene) {
+      this._finishBossIntroCutscene();
+      return true;
+    }
     if (this.worldMap?.isOpen) {
       this.worldMap.close();
       return true;
@@ -2140,10 +3401,43 @@ export class UnderfluidSliceScene {
     this._applyGameOptions();
     this.input.attach(document.querySelector('canvas.webgl'));
     this.player.resetTrails(this.physics.position);
-    this._showTitleScreen();
+    if (typeof window !== 'undefined') {
+      window.__underfluidTrailer = {
+        start: (opts = {}) => this._startTrailerMode(opts),
+        stop: () => this._stopTrailerMode({ returnToTitle: true }),
+        startRecording: () => this._startTrailerMode({ autoRecord: true }),
+        getStatus: () => ({
+          active: this._trailerActive,
+          recording: Boolean(this._trailerRecorder),
+          time: this._trailerTime,
+          shotIdx: this._trailerShotIdx,
+        }),
+        lastBlobUrl: null,
+        recordingDone: false,
+      };
+    }
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    if (params?.get('trailer') === 'record') {
+      this._startTrailerMode({ autoRecord: true });
+    } else if (params?.get('trailer') === 'play') {
+      this._startTrailerMode({ autoRecord: false });
+    } else {
+      this._showTitleScreen();
+    }
   }
 
   onExit() {
+    if (!this.onTitleScreen && !this._trailerActive && this.bot.mode === 'human') {
+      this._saveCurrentProgress(false);
+    }
+    this._cancelBossCutscene();
+    this._creditsDelayTimer = 0;
+    this.creditsOverlay?.close();
+    this.audio.stopCreditsTheme();
+    if (this._trailerActive) this._stopTrailerMode({ returnToTitle: false });
+    if (typeof window !== 'undefined' && window.__underfluidTrailer) {
+      delete window.__underfluidTrailer;
+    }
     this._isActive = false;
     this.paused = false;
     this.onTitleScreen = false;
@@ -2181,10 +3475,30 @@ export class UnderfluidSliceScene {
     const humanInput = this.input.poll(rawDt);
 
     // Route Gamepad UI Focus Navigation to whichever 2D overlay is currently topmost
-    const topmostUi = this.pauseOptions?.isOpen
+    const topmostUi = this.creditsOverlay?.isOpen
+      ? {
+          el: this.creditsOverlay.card,
+          onBack: () => {
+            if (this.creditsOverlay.phase === 'scrolling') {
+              this.creditsOverlay.skipToChoices();
+            } else {
+              this.creditsOverlay.close();
+              this.audio.stopCreditsTheme();
+              this.audio.startAmbience();
+              this.hud.show();
+              this.worldMarkers.show();
+              this._syncModalInputFlag();
+            }
+          },
+        }
+      : this.lootDiscoveryModal?.isOpen
+      ? { el: this.lootDiscoveryModal.card, onBack: () => this.lootDiscoveryModal.resume() }
+      : this.pauseOptions?.isOpen
       ? { el: this.pauseOptions.card, onBack: () => this.pauseOptions.close() }
       : this.codexModal?.isOpen
       ? { el: this.codexModal.card, onBack: () => this.codexModal.close() }
+      : this.objectivesModal?.isOpen
+      ? { el: this.objectivesModal.card, onBack: () => this.objectivesModal.close() }
       : this.worldMap?.isOpen
       ? { el: this.worldMap.card, onBack: () => this.worldMap.close() }
       : this.loadoutDrawer?.isOpen
@@ -2205,37 +3519,61 @@ export class UnderfluidSliceScene {
         }
       : null;
 
+    const wasModalOpen = Boolean(topmostUi || this.skillLattice.isOpen);
+
     if (topmostUi) {
       if (humanInput.actions.audioUnlock && this.onTitleScreen && !this.audio._titleThemeActive) {
+        this.audio.unmuteForGame();
         const started = this.audio.startTitleTheme();
-        if (started) this.titleScreen.setMusicActive(true);
+        if (started) this.titleScreen.setMusicActive(true, false);
       }
       this.gamepadNav.update(rawDt, humanInput, topmostUi.el, {
         onBack: topmostUi.onBack,
         onClickSound: (confirm) => this.audio.playUiClick(confirm),
+        disableLeftStick: Boolean(this.worldMap?.isOpen),
       });
     } else {
       this.gamepadNav.clearFocus();
     }
 
-    // 0. Live 3D Attract-Mode Camera Loop while on Title Screen
-    if (this.onTitleScreen) {
-      this.environment.update(elapsedTime, rawDt);
-      this.atollEnv.update(elapsedTime, rawDt);
-      this.chasmEnv.update(elapsedTime, rawDt);
-      this.turbidity.material.uniforms.uTime.value = elapsedTime;
-      this.flora.update(rawDt, elapsedTime, this.physics.position, 0, null);
-      this.fauna.update(rawDt, elapsedTime, this.physics.position);
-      this.livingFauna.update(rawDt, elapsedTime, this.physics.position);
-      this.player.update(rawDt, elapsedTime, this.physics, { hasDrosteMomentum: false });
+    // 0A. Celebratory Victory Credits Scenic Backdrop (after defeating Khor-Vexis)
+    if (this.creditsOverlay?.isOpen) {
+      if (
+        this.creditsOverlay.phase === 'scrolling' &&
+        (humanInput.actions.jump || humanInput.actions.uiConfirm)
+      ) {
+        this.creditsOverlay.skipToChoices();
+      }
+      this._updateScenicCameraReel(rawDt * 0.75, elapsedTime, { isTrailer: false });
+      return;
+    }
 
-      // Sweeping scenic orbit showcasing the sunlit Atoll, Fluid Surface & Sanctuary Arch
-      const orbitA = elapsedTime * 0.14;
-      const camX = Math.sin(orbitA) * 26.0;
-      const camZ = 14.0 + Math.cos(orbitA) * 14.0;
-      const camY = 6.5 + Math.sin(elapsedTime * 0.25) * 3.8;
-      this.camera.position.set(camX, camY, camZ);
-      this.camera.lookAt(0, 2.2, -4.0);
+    // Delayed trigger into Credits after Khor-Vexis's 2.5s implosion finishes
+    if (this._creditsDelayTimer > 0) {
+      this._creditsDelayTimer -= rawDt;
+      if (this._creditsDelayTimer <= 0) {
+        this._openCreditsSequence();
+        return;
+      }
+    }
+
+    // 0A. Live In-Engine Cinematic Trailer Mode (PRES-02)
+    if (this._trailerActive) {
+      if (
+        this._trailerTime > 0.5 &&
+        (humanInput.actions.jump || humanInput.actions.uiConfirm || humanInput.actions.uiCancel)
+      ) {
+        this._stopTrailerMode({ returnToTitle: true });
+        return;
+      }
+      this._updateScenicCameraReel(rawDt, elapsedTime, { isTrailer: true });
+      return;
+    }
+
+    // 0. Live Multi-Scene Non-Clipping Attract-Mode Camera Reel on Title Screen (PRES-01)
+    if (this.onTitleScreen) {
+      this.titleScreen.setGamepadConnected(humanInput.gamepadConnected);
+      this._updateScenicCameraReel(rawDt, elapsedTime, { isTrailer: false });
       return;
     }
 
@@ -2260,7 +3598,28 @@ export class UnderfluidSliceScene {
       return;
     }
 
+    // 0C. Cinematic Skippable Boss Intro Cutscene (triggered by traversing a Resonance Veil)
+    if (this._bossCutscene) {
+      this._updateBossIntroCutscene(rawDt, elapsedTime, humanInput);
+      return;
+    }
+
     this._playtimeAccumSec += rawDt;
+    if (
+      this.bot.mode === 'human' &&
+      (this.activeRealm === 'world' || this.activeRealm === 'nexus') &&
+      !this.physics.bossArenaLocked &&
+      !this.physics.zone2BossLocked
+    ) {
+      this._posSaveAccum += rawDt;
+      if (this._posSaveAccum >= 8.0) {
+        this._posSaveAccum = 0;
+        this.progression.setLastPos(this.physics.position, {
+          realm: this.activeRealm,
+          yaw: this.cameraYaw,
+        });
+      }
+    }
 
     // 1. Global gameplay hotkeys
     if (humanInput.actions.audioUnlock) this.audio.startAmbience();
@@ -2289,12 +3648,38 @@ export class UnderfluidSliceScene {
       if (this.pauseOptions.isOpen) this.pauseOptions.close();
       else this._openPauseOptions({ tab: 'audio' });
     }
+    if (effectiveHumanInput.actions.toggleHub && !this.skillLattice.isOpen && !this.waypointModalOpen) {
+      if (this.activeRealm === 'tutorial') {
+        this._toggleLoadoutDrawer();
+      } else {
+        this._toggleExpeditionHub();
+      }
+    }
+    if (effectiveHumanInput.actions.toggleNexus && !this.skillLattice.isOpen && !this.waypointModalOpen) {
+      if (this.activeRealm === 'nexus') {
+        this.exitNexusToZone('shallows');
+      } else if (this.progression.state.nexusUnlocked && this.activeRealm === 'world') {
+        if (this.physics.bossArenaLocked || this.physics.zone2BossLocked) {
+          this.hud.flashBanner('NEXUS WARP LOCKED DURING ACTIVE BOSS ENCOUNTER', 1800);
+        } else {
+          this.enterNexus();
+        }
+      }
+    }
     if (effectiveHumanInput.actions.toggleCodex && !this.skillLattice.isOpen && !this.waypointModalOpen) {
       if (this.codexModal.isOpen) {
         this.codexModal.close();
       } else {
         this._openCodexModal();
       }
+    }
+    if (
+      effectiveHumanInput.actions.toggleObjectives &&
+      !this.skillLattice.isOpen &&
+      !this.waypointModalOpen
+    ) {
+      if (this.objectivesModal.isOpen) this.objectivesModal.close();
+      else this._openObjectivesModal();
     }
     if (effectiveHumanInput.actions.toggleMap && !this.skillLattice.isOpen && !this.waypointModalOpen) {
       if (this.worldMap.isOpen) this.worldMap.close();
@@ -2304,22 +3689,58 @@ export class UnderfluidSliceScene {
       this._toggleLoadoutDrawer();
     }
     if (humanInput.actions.uiCancel) {
-      if (this.worldMap.isOpen) this.worldMap.close();
+      if (this.lootDiscoveryModal?.isOpen) this.lootDiscoveryModal.resume();
+      else if (this.worldMap.isOpen) this.worldMap.close();
+      else if (this.objectivesModal.isOpen) this.objectivesModal.close();
       else if (this.codexModal.isOpen) this.codexModal.close();
       else if (this.pauseOptions.isOpen) this.pauseOptions.close();
       else if (this.loadoutDrawer.isOpen) this.loadoutDrawer.close();
     }
 
+    // Full 3D viewport camera controls (Orbit + Pan + Zoom + Reset) while 3D Map or Codex is open!
+    if (this.worldMap.isOpen) {
+      this.worldMap.applyGamepadCamera(rawDt, {
+        lookX: humanInput.lookX,
+        lookY: humanInput.lookY,
+        panX: humanInput.activeDevice === 'gamepad' ? humanInput.right : 0,
+        panZ: humanInput.activeDevice === 'gamepad' ? humanInput.forward : 0,
+        lt: humanInput.lt || 0,
+        rt: humanInput.rt || 0,
+        reset: Boolean(humanInput.actions.lockOn),
+      });
+    }
+    if (this.codexModal.isOpen && Math.abs(humanInput.lookX) > 0.001) {
+      this.codexModal.rotateBy(humanInput.lookX * 1.6);
+    }
+
     if (
       this.paused ||
+      this.lootDiscoveryModal?.isOpen ||
       this.pauseOptions.isOpen ||
       this.codexModal.isOpen ||
+      this.objectivesModal.isOpen ||
       this.worldMap.isOpen ||
       this.loadoutDrawer.isOpen
     ) {
       if (this.activeRealm === 'tutorial') {
         this._syncHud(effectiveHumanInput, null);
       }
+      return;
+    }
+
+    // If a modal closed on this exact frame (e.g., pressing B or Esc), consume the frame so
+    // closing a menu never triggers an accidental dodge/jump/attack in gameplay!
+    if (wasModalOpen) {
+      if (this._pendingLevel0Deploy && this.activeRealm === 'tutorial') {
+        this._pendingLevel0Deploy = false;
+        this.exitLevel0ToWorld({ skipped: false });
+      }
+      return;
+    }
+
+    if (this._pendingLevel0Deploy && this.activeRealm === 'tutorial') {
+      this._pendingLevel0Deploy = false;
+      this.exitLevel0ToWorld({ skipped: false });
       return;
     }
 
@@ -2355,10 +3776,19 @@ export class UnderfluidSliceScene {
             physics: this.physics,
             player: this.player,
             enemies: this.standardEnemies,
+            zone2Enemies: this.zone2Enemies,
             boss: this.boss,
+            khorVexis: this.khorVexis,
             portal: this.portal,
             combat: this.combat,
             cameraYaw: this.cameraYaw,
+            dungeonState: {
+              collectedKeys: this.progression.state.collectedKeys || [],
+              activatedPylons: this.progression.state.activatedPylons || [],
+              unlockedGates: this.progression.state.unlockedGates || [],
+              brokenSecrets: this.progression.state.brokenSecrets || [],
+            },
+            elapsedTime: this._skyClock || 0,
           });
 
     const activeTargets =
@@ -2448,6 +3878,40 @@ export class UnderfluidSliceScene {
       ) {
         this.enterNexus();
         return;
+      } else if (this.activeRealm === 'world' && this.environment.isNearMidCheckpoint(this.physics.position)) {
+        // Light & Rest at Level 1 Mid-Trench Checkpoint Monolith + Unlock Loop-Back Droste Shortcut!
+        this.player.restoreFull();
+        this.progression.discoverZone('canyon');
+        this.progression.setCheckpointZone('mid_trench');
+        this.progression.markMidTrenchShortcutUnlocked();
+        this._syncProgressionWorldFlags();
+        this.droneSquad.restoreAllFull(this.physics.position);
+        for (const e of this.standardEnemies) e.reset();
+        this.audio.playAttune();
+        this.hud.flashBanner(
+          'MID-TRENCH MONOLITH LIT · FLASKS RESTORED · DROSTE SHORTCUT UNSEALED!',
+          2900
+        );
+      } else if (this.activeRealm === 'world' && this.environment.isNearMidShortcut(this.physics.position)) {
+        this.audio.playPortalLoop();
+        this.physics.position.set(SANCTUARY_SPAWN_POS.x, SANCTUARY_SPAWN_POS.y, SANCTUARY_SPAWN_POS.z);
+        this.physics.velocity.set(0, 0, 0);
+        this.player.resetTrails(this.physics.position);
+        this.droneSquad.restoreAllFull(this.physics.position);
+        this.hud.flashBanner('MID-TRENCH DROSTE SHORTCUT · RETURNED TO SANCTUARY TUNNEL', 2200);
+      } else if (this.activeRealm === 'world' && this.chasmEnv.isNearEntryCheckpoint(this.physics.position)) {
+        // Light & Rest at Level 2 Entrance Checkpoint Monolith!
+        this.player.restoreFull();
+        this.progression.discoverZone('chasm');
+        this.progression.setCheckpointZone('chasm_entry');
+        this._syncProgressionWorldFlags();
+        this.droneSquad.restoreAllFull(this.physics.position);
+        for (const z2e of this.zone2Enemies) z2e.reset();
+        this.audio.playAttune();
+        this.hud.flashBanner(
+          'CHASM ENTRY MONOLITH LIT · LEVEL 2 CHECKPOINT SET & FLASKS RESTORED!',
+          2600
+        );
       } else if (this.activeRealm === 'world' && this.chasmEnv.isNearCheckpoint(this.physics.position)) {
         // Light & Rest at Zone 2 Chasm Rest Monolith (Bonfire Checkpoint + Siphon-03 + Droste Shortcut!)
         this.player.restoreFull();
@@ -2474,6 +3938,112 @@ export class UnderfluidSliceScene {
         this.player.resetTrails(this.physics.position);
         this.droneSquad.restoreAllFull(this.physics.position);
         this.hud.flashBanner('DROSTE SHORTCUT TRAVERSED · RETURNED TO SANCTUARY TUNNEL', 2200);
+      } else if (
+        this.activeRealm === 'world' &&
+        this.chasmEnv.caveNetwork?.findNearInactivePylon(this.physics.position)
+      ) {
+        const pylon = this.chasmEnv.caveNetwork.findNearInactivePylon(this.physics.position);
+        this.progression.activateDungeonPylon(pylon.id);
+        this._syncProgressionWorldFlags();
+        this.combat.spawnFractureBurst(
+          new THREE.Vector3(pylon.pos[0], pylon.pos[1] + 1.4, pylon.pos[2]),
+          pylon.colorHex || 0x5eead4,
+          36
+        );
+        this.audio.playAttune();
+        this.audio.playShockwave();
+        this.input.rumble({ duration: 240, weak: 0.6, strong: 0.85 });
+
+        // Check if all required pylons for the target gate are now activated -> auto-unseal!
+        const targetGate = (LEVEL2_DUNGEON_GRAPH.gates || []).find((g) => g.id === pylon.gateId);
+        const allActivated =
+          targetGate &&
+          isGateRequirementMet(targetGate, {
+            activatedPylons: this.progression.state.activatedPylons || [],
+          });
+        if (allActivated && !(this.progression.state.unlockedGates || []).includes(targetGate.id)) {
+          this.progression.unlockDungeonGate(targetGate.id);
+          this._syncProgressionWorldFlags();
+          this.combat.spawnFractureBurst(
+            new THREE.Vector3(targetGate.pos[0], targetGate.pos[1], targetGate.pos[2]),
+            targetGate.colorHex || 0xc084fc,
+            42
+          );
+          this.hud.flashBanner(`✦ BOTH PYLONS ACTIVE · ${targetGate.name} SHATTERED!`, 3200);
+          this.hud.showToast(
+            `⚡ GATE UNSEALED: ${targetGate.name}`,
+            'Both Twin-Fault Resonance Pylons aligned — descent to Abyssal Basin is open!',
+            '#5eead4'
+          );
+        } else {
+          const activeCnt = (targetGate?.requiredPylons || []).filter((pid) =>
+            (this.progression.state.activatedPylons || []).includes(pid)
+          ).length;
+          const reqCnt = targetGate?.requiredPylons?.length || 2;
+          this.hud.flashBanner(`${pylon.name} ACTIVATED (${activeCnt}/${reqCnt})`, 2600);
+          this.hud.showToast(
+            `✦ ${pylon.name} ONLINE (${activeCnt}/${reqCnt})`,
+            pylon.desc,
+            '#38bdf8'
+          );
+        }
+      } else if (
+        this.activeRealm === 'world' &&
+        (this.environment.caveNetwork?.findNearLockedGate(this.physics.position) ||
+          this.chasmEnv.caveNetwork?.findNearLockedGate(this.physics.position))
+      ) {
+        const gate =
+          this.environment.caveNetwork?.findNearLockedGate(this.physics.position) ||
+          this.chasmEnv.caveNetwork?.findNearLockedGate(this.physics.position);
+        const canUnlock = isGateRequirementMet(gate, {
+          collectedKeys: this.progression.state.collectedKeys || [],
+          activatedPylons: this.progression.state.activatedPylons || [],
+        });
+        if (canUnlock) {
+          this.progression.unlockDungeonGate(gate.id);
+          this._syncProgressionWorldFlags();
+          this.combat.spawnFractureBurst(
+            new THREE.Vector3(gate.pos[0], gate.pos[1], gate.pos[2]),
+            gate.colorHex || 0xfde047,
+            34
+          );
+          this.audio.playAttune();
+          this.audio.playShockwave();
+          this.input.rumble({ duration: 240, weak: 0.65, strong: 0.85 });
+          this.hud.flashBanner(`${gate.name} UNSEALED · PASSAGE OPEN!`, 2600);
+          this.hud.showToast(
+            `✦ GATE UNLOCKED: ${gate.name}`,
+            gate.keyName
+              ? `Used ${gate.keyName} — passage ahead is open!`
+              : 'All resonance seals aligned — passage ahead is open!',
+            '#fde047'
+          );
+        } else {
+          this.audio.playUiClick(false);
+          this.hud.flashBanner(
+            gate.keyName
+              ? `LOCKED: REQUIRES ${gate.keyName}`
+              : 'LOCKED: ACTIVATE BOTH RESONANCE PYLONS',
+            2400
+          );
+          this.hud.showToast(`🔒 ${gate.name} LOCKED`, gate.hint, '#fbbf24');
+        }
+      } else if (
+        this.activeRealm === 'world' &&
+        this.boss.alive &&
+        this.boss.veilLocked &&
+        this.environment.isNearBossVeil(this.physics.position)
+      ) {
+        this._startBossIntroCutscene('vex-khar');
+        return;
+      } else if (
+        this.activeRealm === 'world' &&
+        this.khorVexis.alive &&
+        this.khorVexis.veilLocked &&
+        this.chasmEnv.isNearBossVeil(this.physics.position)
+      ) {
+        this._startBossIntroCutscene('khor-vexis');
+        return;
       } else if (this.fauna.isPlayerNearMonolith(this.physics.position)) {
         this._attuneAtMonolith();
         if (this.activeRealm === 'nexus') return;
@@ -2681,6 +4251,12 @@ export class UnderfluidSliceScene {
         colliders: this.allWorldColliders,
         updrafts: this.allUpdrafts,
         elapsedTime,
+        dungeonState: {
+          level1Graph: LEVEL1_DUNGEON_GRAPH,
+          level2Graph: LEVEL2_DUNGEON_GRAPH,
+          unlockedGates: this.progression.state.unlockedGates || [],
+          brokenSecrets: this.progression.state.brokenSecrets || [],
+        },
         onBiomeTransition: ({ from, to, position }) => {
           if (from === 'fluid' || to === 'fluid') {
             this.audio.playSurfaceBreach(to === 'fluid');
@@ -2722,12 +4298,115 @@ export class UnderfluidSliceScene {
     }
     this.portal.checkEnemyTraversal(this.standardEnemies);
 
-    // Track zone discovery automatically (Zone 1 & Interconnected Zone 2!)
-    if (this.physics.position.z < 4) this.progression.discoverZone('canyon');
-    if (this.physics.position.z < -24) this.progression.discoverZone('cathedral');
-    if (this.physics.position.z < -64) this.progression.discoverZone('chasm');
-    if (this.physics.position.z < -150) this.progression.discoverZone('chasm_rest');
-    if (this.physics.position.z < -204) this.progression.discoverZone('arbitral_sanctum');
+    // Track zone discovery automatically across the expanded 777m Level 1 & Level 2 slice!
+    if (this.physics.position.z < -130) this.progression.discoverZone('canyon');
+    if (this.physics.position.z < LEVEL1_LANDMARKS.vexKharVeilZ + 1.0) {
+      this.progression.discoverZone('cathedral');
+    }
+    if (this.physics.position.z < LEVEL2_TOPOLOGY.gateZ - 2.0) {
+      this.progression.discoverZone('chasm');
+      // Auto-advance respawn checkpoint to Level 2 Entrance when playing straight through past Vex-Khar!
+      if (
+        this.bot.mode === 'human' &&
+        (this.progression.state.checkpointZone === 'sanctuary' ||
+          this.progression.state.checkpointZone === 'mid_trench')
+      ) {
+        this.progression.setCheckpointZone('chasm_entry');
+        this._syncProgressionWorldFlags();
+        this.hud.showToast(
+          '✦ LEVEL 2 CHECKPOINT SET',
+          'Respawn updated to Fracture Chasm Entry',
+          '#34d399'
+        );
+      }
+    }
+    if (this.physics.position.z < LEVEL2_TOPOLOGY.chasmCheckpoint.z + 18.0) {
+      this.progression.discoverZone('chasm_rest');
+    }
+    if (this.physics.position.z < LEVEL2_TOPOLOGY.khorVexisVeilZ + 1.5) {
+      this.progression.discoverZone('arbitral_sanctum');
+    }
+
+    // Hidden Resonance Caches rewarding curiosity across Level 1 & Level 2
+    const foundCache =
+      this.environment.checkHiddenCachePickup(this.physics.position) ||
+      this.chasmEnv.checkHiddenCachePickup(this.physics.position);
+    if (foundCache) {
+      const gained = Math.round(foundCache.shards * (depthMods.shardScale || 1));
+      this.player.shards += gained;
+      if (!(this.bot.mode === 'tas' && this.bot.tasCategory === 'any')) {
+        this.progression.setShards(this.player.shards);
+        this.progression.claimCache(foundCache.id);
+      }
+      this.player.restoreFull();
+      this.combat.spawnFractureBurst(foundCache.position, 0xfde047, 26);
+      this.audio.playAttune();
+      this.hud.showToast(
+        `✦ SECRET DISCOVERED: ${foundCache.name}`,
+        `+${gained} Resonance Shards & Full Mend`,
+        '#fde047'
+      );
+      this.hud.flashBanner(`${foundCache.name} CLAIMED · +${gained} SHARDS!`, 2400);
+    }
+
+    // Hand-Placed World Relic Pickups (off-axis Gear, Socket Core & Catalyst discoveries!)
+    const foundRelic =
+      this.environment.checkWorldRelicPickup(this.physics.position) ||
+      this.chasmEnv.checkWorldRelicPickup(this.physics.position);
+    if (foundRelic) {
+      const gainedShards = Math.round((foundRelic.shards || 0) * (depthMods.shardScale || 1));
+      const relicItem = foundRelic.itemId ? createItemInstance(foundRelic.itemId) : null;
+      this.player.shards += gainedShards;
+      if (!(this.bot.mode === 'tas' && this.bot.tasCategory === 'any')) {
+        this.progression.setShards(this.player.shards);
+        this.progression.claimWorldRelic(foundRelic.id);
+        this.progression.addBiomeLoot({
+          essenceKey: foundRelic.essenceKey || null,
+          essenceAmt: foundRelic.essenceAmt || 0,
+          catalystKey: foundRelic.catalystKey || null,
+          catalystAmt: foundRelic.catalystAmt || 0,
+          socketCoreId: foundRelic.socketCoreId || null,
+          item: relicItem,
+        });
+      }
+      this.combat.spawnFractureBurst(foundRelic.position, foundRelic.rarityHex || 0x38bdf8, 30);
+      this.audio.playAttune();
+      const parts = [];
+      if (relicItem) parts.push(relicItem.name);
+      if (foundRelic.socketCoreId && SOCKET_CORE_MAP[foundRelic.socketCoreId]) {
+        parts.push(SOCKET_CORE_MAP[foundRelic.socketCoreId].name);
+      }
+      if (foundRelic.catalystKey && foundRelic.catalystAmt) {
+        parts.push(`+${foundRelic.catalystAmt} ${foundRelic.catalystKey.replace('_', ' ').toUpperCase()}`);
+      }
+      if (gainedShards > 0) parts.push(`+${gainedShards} Shards`);
+      this.hud.pushLootToast({
+        rarity: foundRelic.rarity || 'relic',
+        title: `RELIC DISCOVERED: ${foundRelic.name}`,
+        detail: parts.join(' · '),
+        accent: foundRelic.rarityColor || '#c084fc',
+      });
+      if (this.bot.mode === 'human' && !this._trailerActive) {
+        if (document.pointerLockElement) document.exitPointerLock?.();
+        this.lootDiscoveryModal.enqueue(
+          {
+            sourceLabel: 'WORLD RELIC DISCOVERY',
+            rarity: foundRelic.rarity || 'relic',
+            rarityColor: foundRelic.rarityColor || '#c084fc',
+            title: foundRelic.name,
+            item: relicItem,
+            socketCoreId: foundRelic.socketCoreId || null,
+            catalystKey: foundRelic.catalystKey || null,
+            catalystAmt: foundRelic.catalystAmt || 0,
+            essenceKey: foundRelic.essenceKey || null,
+            essenceAmt: foundRelic.essenceAmt || 0,
+            shards: gainedShards,
+          },
+          this.input?.activeDevice || 'kbm'
+        );
+        this._syncModalInputFlag();
+      }
+    }
 
     // Animate & check golden Conduit Fracture portal after boss kill
     if (this._conduitFractureActive) {
@@ -2760,6 +4439,7 @@ export class UnderfluidSliceScene {
       this.player.shards += recoveredShards;
       if (!(this.bot.mode === 'tas' && this.bot.tasCategory === 'any')) {
         this.progression.setShards(this.player.shards);
+        this.progression.clearFractureDrop();
       }
       this.audio.playShardPickup();
       this.hud.flashBanner(`FRACTURE-DROP RECOVERED · +${recoveredShards} SHARDS`, 2000);
@@ -2771,10 +4451,95 @@ export class UnderfluidSliceScene {
     this.environment.update(elapsedTime, dt);
     this.atollEnv.update(elapsedTime, dt);
     this.chasmEnv.update(elapsedTime, dt);
+
+    // Phase 8A + 8B: Update Level 1 & Level 2 Cave Networks (rhythmic traps, key relics, pylons & secret walls!)
+    const handleTrapHit = ({ damage, knockback, label }) => {
+      const effDmg = Math.round(damage * this.damageTakenScale);
+      this.player.takeDamage(effDmg, knockback, this.physics);
+      this.combat.spawnFractureBurst(this.physics.position, 0xf97316, 16);
+      this.audio.playLithicHit(true);
+      this.input.rumble({ duration: 150, weak: 0.5, strong: 0.72 });
+      const pt = this._projectToScreen(this.physics.position);
+      if (pt) this.hud.spawnDamagePopup(pt.x, pt.y - 24, `${label} -${effDmg}`, '#fb923c');
+      if (this.player.integrity <= 0) {
+        this._triggerPlayerDeath();
+      }
+    };
+
+    for (const net of [this.environment.caveNetwork, this.chasmEnv.caveNetwork]) {
+      if (!net) continue;
+      net.update(dt, elapsedTime, this.physics.position, {
+        isPlayerInvulnerable: this.physics.isInvulnerable(),
+        onTrapHit: handleTrapHit,
+      });
+
+      const foundKey = net.checkKeyPickup(this.physics.position);
+      if (foundKey) {
+        this.progression.collectDungeonKey(foundKey.id);
+        this._syncProgressionWorldFlags();
+        this.combat.spawnFractureBurst(
+          new THREE.Vector3(foundKey.pos[0], foundKey.pos[1], foundKey.pos[2]),
+          foundKey.colorHex || 0xfde047,
+          30
+        );
+        this.audio.playAttune();
+        this.hud.flashBanner(`KEY ITEM ACQUIRED: ${foundKey.name}!`, 2800);
+        this.hud.showToast(`🔑 KEY RELIC: ${foundKey.name}`, foundKey.desc, '#fde047');
+      }
+    }
     this.combat.updateShardMotes(dt, this.physics.position, () => {
       this.audio.playShardPickup();
     });
+    this.combat.updateLootOrbs(dt, elapsedTime, this.physics.position, (drop) => {
+      this.progression.addBiomeLoot({
+        essenceKey: drop.essenceKey,
+        essenceAmt: drop.essenceAmt,
+        catalystKey: drop.catalystKey,
+        catalystAmt: drop.catalystAmt,
+        socketCoreId: drop.socketCoreId,
+        item: drop.item,
+      });
+      this.audio.playShardPickup();
+      if (drop.isRareOrBetter || drop.item || drop.socketCoreId) {
+        this.audio.playAttune();
+      }
+      this.hud.pushLootToast({
+        rarity: drop.rarityLabel || drop.rarity || 'common',
+        title: drop.title || 'RESONANCE DROP',
+        detail: drop.detail || '',
+        accent: drop.rarityColor || '#5eead4',
+      });
+      // For ANY Rare+ discovery (Gear Item, Socket Core, Rare Catalyst, or Boss/Miniboss Milestone),
+      // present the unmistakable Loot Discovery Spotlight with 1-click "Open in Loadout" or "Resume"!
+      const isSignificant = Boolean(
+        drop.isRareOrBetter || drop.item || drop.socketCoreId || drop.deterministic
+      );
+      if (isSignificant && this.bot.mode === 'human' && !this._trailerActive) {
+        if (document.pointerLockElement) document.exitPointerLock?.();
+        this.lootDiscoveryModal.enqueue(
+          {
+            sourceLabel: drop.deterministic ? 'SOVEREIGN MILESTONE DROP' : 'COMBAT LOOT DISCOVERY',
+            rarity: drop.rarity || 'rare',
+            rarityColor: drop.rarityColor || '#38bdf8',
+            title: drop.title,
+            item: drop.item || null,
+            socketCoreId: drop.socketCoreId || null,
+            catalystKey: drop.catalystKey || null,
+            catalystAmt: drop.catalystAmt || 0,
+            essenceKey: drop.essenceKey || null,
+            essenceAmt: drop.essenceAmt || 0,
+          },
+          this.input?.activeDevice || 'kbm'
+        );
+        this._syncModalInputFlag();
+      }
+    });
     this.turbidity.material.uniforms.uTime.value = elapsedTime;
+    this.turbidity.points.position.set(
+      this.physics.position.x,
+      this.physics.position.y * 0.5,
+      this.physics.position.z
+    );
     const lowPerf = this.progression.getOptions().graphicsQuality === 'performance';
     this.turbidity.points.visible = !lowPerf && this.physics.currentBiome === 'fluid';
     this.flora.update(
@@ -2784,8 +4549,14 @@ export class UnderfluidSliceScene {
       this.physics.velocity.length(),
       this.audio
     );
-    this.fauna.update(dt, elapsedTime, this.physics.position);
-    this.livingFauna.update(dt, elapsedTime, this.physics.position);
+    this.fauna.update(dt, elapsedTime, this.physics.position, {
+      playerSpeed: this.physics.velocity.length(),
+      dashing: this.physics.dashTimer > 0,
+      attacking: this.player.attackTimer > 0,
+    });
+    if (this.act3Enabled) {
+      this.livingFauna.update(dt, elapsedTime, this.physics.position);
+    }
 
     // Smoothly grade sky, fog, and lighting to Zone 2 (Fracture Chasm) or active Zone 1 biome palette
     const inZ2 = isInZone2(this.physics.position.z);
@@ -2826,25 +4597,27 @@ export class UnderfluidSliceScene {
       { telegraphScale: effTelegraphScale }
     );
 
-    // Update Land, Air & Abyssal Vent Stronghold Guardians + 3-Phase Tri-Biome Apex Boss
-    for (const be of this.biomeEnemies) {
-      be.update(
+    // Update Land, Air & Abyssal Vent Stronghold Guardians + 3-Phase Tri-Biome Apex Boss (Act III only)
+    if (this.act3Enabled) {
+      for (const be of this.biomeEnemies) {
+        be.update(
+          dt,
+          elapsedTime,
+          this.physics.position,
+          this.audio,
+          (dmg, dir, attacker, meta) => this._handlePlayerHit(dmg, dir, attacker, meta),
+          { telegraphScale: effTelegraphScale }
+        );
+      }
+
+      this.apexBoss.update(
         dt,
         elapsedTime,
         this.physics.position,
-        this.audio,
         (dmg, dir, attacker, meta) => this._handlePlayerHit(dmg, dir, attacker, meta),
         { telegraphScale: effTelegraphScale }
       );
     }
-
-    this.apexBoss.update(
-      dt,
-      elapsedTime,
-      this.physics.position,
-      (dmg, dir, attacker, meta) => this._handlePlayerHit(dmg, dir, attacker, meta),
-      { telegraphScale: effTelegraphScale }
-    );
 
     // Update Interconnected Zone 2 Enemies & 3-Phase Boss KHOR-VEXIS
     for (const z2e of this.zone2Enemies) {
@@ -2908,6 +4681,7 @@ export class UnderfluidSliceScene {
       lockedTarget: this.combat.lockedTarget,
       inNexus: false,
       onHitEnemy: ({ enemy, result, damage }) => {
+        this._recordDamageTelemetry(damage);
         const pt = this._projectToScreen(enemy.position);
         if (pt) this.hud.spawnDamagePopup(pt.x, pt.y - 12, `DRONE ${damage}`, '#5eead4');
         if (result?.killed) {
@@ -2920,6 +4694,7 @@ export class UnderfluidSliceScene {
     this.combat.updateRangedPulses(dt, this.allCombatTargets, this.audio, this.input, {
       derivedStats,
       onHitEnemy: ({ enemy, damageDealt }) => {
+        this._recordDamageTelemetry(damageDealt);
         const pt = this._projectToScreen(enemy.position);
         if (pt) this.hud.spawnDamagePopup(pt.x, pt.y - 16, `${damageDealt} PULSE`, '#c084fc');
       },
@@ -2934,7 +4709,8 @@ export class UnderfluidSliceScene {
       this.input,
       {
         derivedStats,
-        onHitEnemy: ({ enemy, result, attackKind, counterTriggered }) => {
+        onHitEnemy: ({ enemy, result, attackKind, counterTriggered, damageDealt }) => {
+          this._recordDamageTelemetry(damageDealt || 28);
           const pt = this._projectToScreen(enemy.position);
           if (pt) {
             const label = result.armorShattered
@@ -3009,6 +4785,35 @@ export class UnderfluidSliceScene {
       }
     }
 
+    // Test player strikes against Cracked Secret Crystal/Obsidian Walls in Level 1 & Level 2!
+    if (this.player.attackTimer > 0 && !this.player.attackDidHit) {
+      const isHeavy = this.player.attackKind === 'heavy' || this.player.attackKind === 'plunge';
+      const activeNet =
+        this.physics.position.z < LEVEL2_TOPOLOGY.gateZ
+          ? this.chasmEnv.caveNetwork
+          : this.environment.caveNetwork;
+      const swRes = activeNet?.damageSecretWall(this.physics.position, 20, {
+        heavy: isHeavy,
+        plunge: this.player.attackKind === 'plunge',
+      });
+      if (swRes?.hit) {
+        this.player.attackDidHit = true;
+        this.audio.playLithicHit(isHeavy || swRes.broken);
+        this.combat.spawnFractureBurst(swRes.position, 0xc084fc, swRes.broken ? 34 : 12);
+        this.input.rumble({ duration: swRes.broken ? 220 : 90, weak: 0.5, strong: swRes.broken ? 0.85 : 0.4 });
+        if (swRes.broken) {
+          this.progression.breakSecretWall(swRes.wall.id);
+          this.audio.playAttune();
+          this.audio.playShockwave();
+          this.hud.flashBanner(`SECRET WALL SHATTERED · ${swRes.wall.rewardHint}`, 3200);
+          this.hud.showToast('✦ SECRET PASSAGE REVEALED', swRes.wall.rewardHint, '#c084fc');
+        } else {
+          const pt = this._projectToScreen(swRes.position);
+          if (pt) this.hud.spawnDamagePopup(pt.x, pt.y - 18, 'CRACKING! (HEAVY TO SHATTER)', '#c084fc');
+        }
+      }
+    }
+
     // Progressive Codex proximity encounter scan (every 0.35s)
     this._encounterCheckAccum += rawDt;
     if (this._encounterCheckAccum >= 0.35) {
@@ -3022,26 +4827,80 @@ export class UnderfluidSliceScene {
       this.portal.renderLivePortals(renderer, this.scene, this.camera);
     }
 
-    // Update projected world-space faction markers (Only Unlocked Allies vs Hostiles vs Bosses)
+    // Update projected world-space faction markers (Only Unlocked Allies vs Hostiles vs Bosses + Lost Shards + Checkpoints)
     this.worldMarkers.update({
       camera: this.camera,
       playerPos: this.physics.position,
       drones: this.droneSquad.getUnlockedDrones(),
       targets: this.allCombatTargets,
+      checkpoints: [
+        {
+          id: 'sanctuary-monolith',
+          name: 'SANCTUARY MONOLITH',
+          position: this.fauna.monolithPos,
+          lit: Boolean(this.fauna.monolithLit),
+        },
+        {
+          id: 'mid-trench',
+          name: 'MID-TRENCH MONOLITH',
+          position: LEVEL1_LANDMARKS.midTrenchCheckpoint,
+          lit: Boolean(this.environment.midCheckpointLit),
+        },
+        {
+          id: 'chasm-entry',
+          name: 'CHASM ENTRY MONOLITH',
+          position: LEVEL2_TOPOLOGY.chasmEntryCheckpoint,
+          lit: Boolean(this.chasmEnv.entryCheckpointLit),
+        },
+        {
+          id: 'chasm-rest',
+          name: 'CHASM REST MONOLITH',
+          position: ZONE2_LANDMARKS.chasmCheckpoint,
+          lit: Boolean(this.chasmEnv.checkpointLit),
+        },
+      ],
       lockedTarget: this.combat.lockedTarget,
+      corpseDrop: this.combat.fractureDrop,
+      activeDevice: frameInput.activeDevice,
       viewportWidth: this.viewportWidth,
       viewportHeight: this.viewportHeight,
     });
 
     this.audio.updateDepth(this.physics.position.y, this.physics.currentBiome);
+    const activeRadarEnemies = inZ2
+      ? this.zone2Enemies
+      : [...this.standardEnemies, ...(this.act3Enabled ? this.biomeEnemies : [])];
+    const activeRadarBoss = inZ2
+      ? this.khorVexis
+      : this.act3Enabled && this.apexBoss.alive && this.apexBoss.engaged
+      ? this.apexBoss
+      : this.boss;
     this._syncHud(frameInput, {
       playerPos: this.physics.position,
       cameraYaw: this.cameraYaw,
-      enemies: [...this.standardEnemies, ...this.biomeEnemies],
-      boss: this.apexBoss.alive && this.apexBoss.engaged ? this.apexBoss : this.boss,
+      enemies: activeRadarEnemies,
+      boss: activeRadarBoss,
       monolithPos: this.fauna.monolithPos,
-      portal: this.portal,
-      updrafts: this.allUpdrafts,
+      checkpoints: [
+        { x: this.fauna.monolithPos.x, z: this.fauna.monolithPos.z, lit: Boolean(this.progression.state.nexusUnlocked) },
+        {
+          x: LEVEL1_LANDMARKS.midTrenchCheckpoint.x,
+          z: LEVEL1_LANDMARKS.midTrenchCheckpoint.z,
+          lit: Boolean(this.environment.midCheckpointLit),
+        },
+        {
+          x: LEVEL2_TOPOLOGY.chasmEntryCheckpoint.x,
+          z: LEVEL2_TOPOLOGY.chasmEntryCheckpoint.z,
+          lit: Boolean(this.chasmEnv.entryCheckpointLit),
+        },
+        {
+          x: ZONE2_LANDMARKS.chasmCheckpoint.x,
+          z: ZONE2_LANDMARKS.chasmCheckpoint.z,
+          lit: Boolean(this.chasmEnv.checkpointLit),
+        },
+      ],
+      portal: inZ2 ? null : this.portal,
+      updrafts: inZ2 ? this.chasmEnv.updrafts : this.allUpdrafts,
       corpsePos: this.combat.fractureDrop?.position || null,
     });
   }
@@ -3158,7 +5017,32 @@ export class UnderfluidSliceScene {
       this.physics.position.y + Math.sin(this.cameraPitch) * camDist + 1.8,
       this.physics.position.z + Math.cos(this.cameraYaw) * Math.cos(this.cameraPitch) * camDist
     );
-    idealPos.y = Math.max(this.physics.floorY + 0.5, idealPos.y);
+    // Use dynamic seabed floor Y across Level 1 & Level 2 (incl. sunken vaults) + smooth cave wall clamping!
+    let camFloor = this.activeRealm === 'world' ? getZoneFloorY(idealPos.z) : this.physics.floorY;
+    const camCaveGraph =
+      this.activeRealm === 'world' && !this.bossArenaLocked && !this.physics.zone2BossLocked
+        ? this.physics.position.z > LEVEL2_TOPOLOGY.gateZ + 1.5 && this.physics.position.z < 14.5
+          ? LEVEL1_DUNGEON_GRAPH
+          : this.physics.position.z < LEVEL2_TOPOLOGY.gateZ - 1.5
+          ? LEVEL2_DUNGEON_GRAPH
+          : null
+        : null;
+    if (camCaveGraph) {
+      const ch = findNearestChamber(this.physics.position.x, this.physics.position.y, this.physics.position.z, camCaveGraph);
+      if (ch && typeof ch.floorY === 'number') {
+        camFloor = Math.min(camFloor, ch.floorY + 0.35);
+      }
+      const camClamped = clampPointToDungeon(idealPos, camCaveGraph, {
+        margin: 0.65,
+        maxSkylightY: camCaveGraph.zone === 2 ? 4.2 : 13.0,
+        unlockedGates: this.progression.state.unlockedGates || [],
+        brokenSecrets: this.progression.state.brokenSecrets || [],
+      });
+      if (!camClamped.inside) {
+        idealPos.set(camClamped.x, camClamped.y, camClamped.z);
+      }
+    }
+    idealPos.y = Math.max(camFloor + 0.85, idealPos.y);
 
     this._camPos.lerp(idealPos, Math.min(1, rawDt * 9.0));
     const idealLook = this.combat.lockedTarget?.alive
@@ -3172,6 +5056,40 @@ export class UnderfluidSliceScene {
       this.camera.position.y += (Math.random() - 0.5) * this.combat.cameraShake;
     }
     this.camera.lookAt(this._camLook);
+    this._updateSkybox(rawDt, this._skyClock + rawDt);
+  }
+
+  _updateSkybox(dt, elapsedTime, { overrideZone = null, overrideNexus = null, snap = false } = {}) {
+    this._skyClock = elapsedTime;
+    if (!this.skyboxMesh || !this.skyboxMat) return;
+    this.skyboxMesh.position.copy(this.camera.position);
+    this.skyboxMat.uniforms.uTime.value = elapsedTime;
+
+    const targetNexus =
+      overrideNexus !== null
+        ? overrideNexus
+        : this.activeRealm === 'nexus'
+        ? 1.0
+        : this.activeRealm === 'tutorial'
+        ? 0.45
+        : 0.0;
+    const targetZone =
+      overrideZone !== null
+        ? overrideZone
+        : this.activeRealm === 'world' && isInZone2(this.camera.position.z)
+        ? 1.0
+        : 0.0;
+
+    if (snap) {
+      this.skyboxMat.uniforms.uNexusBlend.value = targetNexus;
+      this.skyboxMat.uniforms.uZoneBlend.value = targetZone;
+    } else {
+      const k = Math.min(1, dt * 3.0);
+      this.skyboxMat.uniforms.uNexusBlend.value +=
+        (targetNexus - this.skyboxMat.uniforms.uNexusBlend.value) * k;
+      this.skyboxMat.uniforms.uZoneBlend.value +=
+        (targetZone - this.skyboxMat.uniforms.uZoneBlend.value) * k;
+    }
   }
 
   _syncHud(frameInput, radarData) {
@@ -3204,8 +5122,52 @@ export class UnderfluidSliceScene {
         Math.hypot(this.physics.position.x - sancPos.x, this.physics.position.z - sancPos.z) < 6.5 &&
         Math.abs(this.physics.position.y - sancPos.y) < 4.5;
 
+      const nearPylon = this.chasmEnv.caveNetwork?.findNearInactivePylon(this.physics.position);
+      const nearGate =
+        this.environment.caveNetwork?.findNearLockedGate(this.physics.position) ||
+        this.chasmEnv.caveNetwork?.findNearLockedGate(this.physics.position);
+      const nearSecret =
+        this.environment.caveNetwork?.findNearSecretWall(this.physics.position) ||
+        this.chasmEnv.caveNetwork?.findNearSecretWall(this.physics.position);
       if (downedDrone) {
         contextPrompt = `{KEY} FIELD-REPAIR ${downedDrone.name}`;
+      } else if (nearPylon) {
+        contextPrompt = `{KEY} ACTIVATE ${nearPylon.name} · ALIGN TWIN-FAULT SEAL`;
+      } else if (nearGate) {
+        const canUnlock = isGateRequirementMet(nearGate, {
+          collectedKeys: this.progression.state.collectedKeys || [],
+          activatedPylons: this.progression.state.activatedPylons || [],
+        });
+        if (canUnlock) {
+          contextPrompt = `{KEY} UNLOCK ${nearGate.name}${nearGate.keyName ? ` (USE ${nearGate.keyName})` : ''}`;
+        } else if (Array.isArray(nearGate.requiredPylons) && nearGate.requiredPylons.length > 0) {
+          const activeCnt = nearGate.requiredPylons.filter((pid) =>
+            (this.progression.state.activatedPylons || []).includes(pid)
+          ).length;
+          contextPrompt = `🔒 LOCKED: ${nearGate.name} (${activeCnt}/${nearGate.requiredPylons.length} PYLONS ACTIVE · WEST GALLERY & EAST PIT)`;
+        } else {
+          contextPrompt = `🔒 LOCKED: ${nearGate.name} · FIND ${nearGate.keyName} IN WEST SUNKEN VAULT`;
+        }
+      } else if (nearSecret) {
+        contextPrompt = `✦ ${nearSecret.def.name} · SHATTER WITH HEAVY STRIKE [RT / RMB]`;
+      } else if (
+        this.boss.alive &&
+        this.boss.veilLocked &&
+        this.environment.isNearBossVeil(this.physics.position)
+      ) {
+        contextPrompt = '{KEY} TRAVERSE RESONANCE VEIL · ABYSSAL CATHEDRAL';
+      } else if (
+        this.khorVexis.alive &&
+        this.khorVexis.veilLocked &&
+        this.chasmEnv.isNearBossVeil(this.physics.position)
+      ) {
+        contextPrompt = '{KEY} TRAVERSE RESONANCE VEIL · THE ARBITRAL SANCTUM';
+      } else if (this.environment.isNearMidCheckpoint(this.physics.position)) {
+        contextPrompt = '{KEY} LIGHT MID-TRENCH MONOLITH · RESTORE FLASKS & SET CHECKPOINT';
+      } else if (this.environment.isNearMidShortcut(this.physics.position)) {
+        contextPrompt = '{KEY} TRAVERSE DROSTE SHORTCUT → SANCTUARY TUNNEL';
+      } else if (this.chasmEnv.isNearEntryCheckpoint(this.physics.position)) {
+        contextPrompt = '{KEY} ATTUNE CHASM ENTRY MONOLITH · SET LEVEL 2 CHECKPOINT & RESTORE FLASKS';
       } else if (this.chasmEnv.isNearCheckpoint(this.physics.position)) {
         contextPrompt = `{KEY} LIGHT CHASM REST MONOLITH · RESTORE FLASKS & SET CHECKPOINT`;
       } else if (this.chasmEnv.isNearShortcut(this.physics.position)) {
@@ -3264,6 +5226,7 @@ export class UnderfluidSliceScene {
       hasCorpseDrop: this.activeRealm === 'world' && Boolean(this.combat.fractureDrop),
       contextPrompt,
       activeDevice: frameInput.activeDevice,
+      humanDevice: this.input?.activeDevice || 'kbm',
       gamepadConnected: frameInput.gamepadConnected,
       pointerLocked: frameInput.pointerLocked,
       tutorialSnap:
@@ -3271,6 +5234,15 @@ export class UnderfluidSliceScene {
           ? this.tutorial.getSnapshot(frameInput.activeDevice)
           : null,
       botSnap: this.bot.getHudSnapshot(),
+      telemetrySnap: this._getTelemetrySnapshot(),
+      activeObjectivePin: this._showObjectivePin
+        ? evaluateObjectives(this.progression.state, {
+            codexMastered: computeCodexStats(this.progression.state.codex, {
+              includeAct3: this.act3Enabled,
+            }).mastered,
+            xenoglossRank: derived.xenoglossRank || 0,
+          }).activePin
+        : null,
       paused: this.paused,
       radarData,
     });
@@ -3288,7 +5260,10 @@ export class UnderfluidSliceScene {
     this.titleScreen?.dispose();
     this.pauseOptions?.dispose();
     this.codexModal?.dispose();
+    this.objectivesModal?.dispose();
+    this.lootDiscoveryModal?.dispose();
     this.worldMap?.dispose();
     this.worldMarkers?.dispose();
+    this.creditsOverlay?.dispose();
   }
 }

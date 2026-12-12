@@ -52,6 +52,11 @@ export class UnderfluidAudio {
     this._titleThemeStep = 0;
     this._titlePadNodes = null;
 
+    // Upbeat Celebratory Underfluid Credits Theme (D Major / Lydian sparkling quartz-bell groove)
+    this._creditsThemeActive = false;
+    this._creditsTimer = null;
+    this._creditsStep = 0;
+
     // Adaptive Multi-Layer Exploration / Combat / Nexus / Per-Boss Score Engine
     this._adaptiveTimer = null;
     this._adaptiveStep = 0;
@@ -66,15 +71,57 @@ export class UnderfluidAudio {
     this._bossStep = 0;
     this._realmMode = 'world'; // 'world' | 'nexus'
     this._voiceDucked = false;
+    this._cutsceneDucked = false;
+  }
+
+  setCutsceneDucking(active) {
+    this._cutsceneDucked = Boolean(active);
+    if (this._ctx && this._musicGain) {
+      const now = this._ctx.currentTime;
+      const target = this._cutsceneDucked ? this._musicVolume * 0.08 : this._musicVolume;
+      this._musicGain.gain.setTargetAtTime(target, now, 0.14);
+    }
   }
 
   getContext() {
     return this._ensureGraph();
   }
 
+  /**
+   * Returns a live MediaStream tapped from _masterGain so the Hybrid Trailer
+   * MediaRecorder can capture synchronized procedural Web Audio alongside 60fps WebGL!
+   */
+  getCaptureStream() {
+    const ctx = this._ensureGraph();
+    if (!ctx || !this._masterGain || typeof ctx.createMediaStreamDestination !== 'function') {
+      return null;
+    }
+    if (!this._captureDest) {
+      this._captureDest = ctx.createMediaStreamDestination();
+      this._masterGain.connect(this._captureDest);
+    }
+    return this._captureDest.stream;
+  }
+
   getVoiceDestination() {
     this._ensureGraph();
-    return this._depthFilter;
+    return this._voiceGain || this._depthFilter;
+  }
+
+  getVoiceVolume() {
+    if (audioEngine.isMuted()) return 0;
+    return Math.max(0, Math.min(1, this._voiceVolume * this._masterVolume));
+  }
+
+  isGlobalMuted() {
+    return audioEngine.isMuted();
+  }
+
+  unmuteForGame() {
+    if (audioEngine.isMuted()) {
+      audioEngine.setMuted(false);
+    }
+    return this._ensureGraph();
   }
 
   _ensureGraph() {
@@ -105,6 +152,10 @@ export class UnderfluidAudio {
       this._musicGain = ctx.createGain();
       this._musicGain.gain.value = this._musicVolume;
       this._musicGain.connect(this._masterGain);
+
+      this._voiceGain = ctx.createGain();
+      this._voiceGain.gain.value = this._voiceVolume;
+      this._voiceGain.connect(this._masterGain);
 
       this._sfxGain = ctx.createGain();
       this._sfxGain.gain.value = this._sfxVolume;
@@ -142,6 +193,7 @@ export class UnderfluidAudio {
       this._masterGain?.gain.setTargetAtTime(0.48 * this._masterVolume, now, 0.04);
       this._musicGain?.gain.setTargetAtTime(this._musicVolume, now, 0.04);
       this._sfxGain?.gain.setTargetAtTime(this._sfxVolume, now, 0.04);
+      this._voiceGain?.gain.setTargetAtTime(this._voiceVolume, now, 0.04);
     }
   }
 
@@ -396,7 +448,7 @@ export class UnderfluidAudio {
       oscA.connect(bedFilter);
       oscB.connect(bedFilter);
       bedFilter.connect(bedGain);
-      bedGain.connect(this._depthFilter);
+      bedGain.connect(this._musicGain);
 
       oscA.start(now);
       oscB.start(now);
@@ -484,7 +536,7 @@ export class UnderfluidAudio {
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
     src.connect(bp);
     bp.connect(g);
-    g.connect(this._masterGain);
+    g.connect(this._sfxGain);
     src.start(now);
   }
 
@@ -502,7 +554,7 @@ export class UnderfluidAudio {
       g.gain.linearRampToValueAtTime(downed ? 0.14 : 0.1, now + idx * 0.08 + 0.02);
       g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.18);
       osc.connect(g);
-      g.connect(this._masterGain);
+      g.connect(this._sfxGain);
       osc.start(now + idx * 0.08);
       osc.stop(now + idx * 0.08 + 0.2);
     });
@@ -561,7 +613,7 @@ export class UnderfluidAudio {
       g.gain.exponentialRampToValueAtTime(0.0001, now + (heavy ? 0.44 : 0.24));
 
       osc.connect(g);
-      g.connect(this._depthFilter);
+      g.connect(this._musicGain);
       osc.start(now);
       osc.stop(now + (heavy ? 0.46 : 0.26));
     });
@@ -584,7 +636,7 @@ export class UnderfluidAudio {
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
 
       osc.connect(g);
-      g.connect(this._depthFilter);
+      g.connect(this._musicGain);
       osc.start(now);
       osc.stop(now + 0.36);
     });
@@ -668,7 +720,7 @@ export class UnderfluidAudio {
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
 
       osc.connect(g);
-      g.connect(this._depthFilter);
+      g.connect(this._musicGain);
       osc.start(now);
       osc.stop(now + 0.75);
     });
@@ -712,7 +764,7 @@ export class UnderfluidAudio {
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
 
       osc.connect(g);
-      g.connect(this._depthFilter);
+      g.connect(this._musicGain);
       osc.start(now);
       osc.stop(now + 0.52);
     });
@@ -808,7 +860,7 @@ export class UnderfluidAudio {
 
       bass.connect(filt);
       filt.connect(g);
-      g.connect(this._depthFilter);
+      g.connect(this._musicGain);
       bass.start(now);
       bass.stop(now + 0.28);
     }
@@ -826,7 +878,7 @@ export class UnderfluidAudio {
       kg.gain.exponentialRampToValueAtTime(0.0001, now + 0.17);
 
       kick.connect(kg);
-      kg.connect(this._depthFilter);
+      kg.connect(this._musicGain);
       kick.start(now);
       kick.stop(now + 0.19);
     }
@@ -855,7 +907,7 @@ export class UnderfluidAudio {
 
         osc.connect(filt);
         filt.connect(g);
-        g.connect(this._depthFilter);
+        g.connect(this._musicGain);
         osc.start(now);
         osc.stop(now + 1.1);
       });
@@ -876,7 +928,7 @@ export class UnderfluidAudio {
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
 
       osc.connect(g);
-      g.connect(this._depthFilter);
+      g.connect(this._musicGain);
       osc.start(now);
       osc.stop(now + 0.15);
     }
@@ -1269,14 +1321,88 @@ export class UnderfluidAudio {
       g.gain.exponentialRampToValueAtTime(0.0001, now + 2.5);
       osc.connect(lp);
       lp.connect(g);
-      g.connect(this._masterGain);
+      g.connect(this._sfxGain);
       osc.start(now + i * 0.05);
       osc.stop(now + 2.6);
     });
   }
 
+  /**
+   * Upbeat, Celebratory Underfluid Credits Score (122 BPM bright D Major / Lydian quartz arpeggios,
+   * warm submerged chord swells, buoyant hydro-pulse groove & shimmering harmonic bells).
+   */
+  startCreditsTheme() {
+    const ctx = this._ensureGraph();
+    if (!ctx) return false;
+    this.stopTitleTheme();
+    this._stopAdaptiveLoop();
+    this.setBossMusicPhase(0);
+    if (this._creditsThemeActive) return true;
+    this._creditsThemeActive = true;
+    this._creditsStep = 0;
+
+    // 122 BPM eighth-note pulse (~246ms per step)
+    const tick = () => {
+      if (!this._creditsThemeActive || !this._ctx || !this._musicGain) return;
+      const dest = this._musicGain;
+      const step = this._creditsStep;
+      this._creditsStep += 1;
+
+      const barStep = step % 8;
+      const barIdx = Math.floor(step / 8) % 4;
+      // Uplifting I -> V -> vi -> IV/Lydian progression (D -> A -> Bm -> Gmaj7#11)
+      const roots = [146.83, 110.0, 123.47, 98.0];
+      const root = roots[barIdx];
+      const chords = [
+        [0, 4, 7, 11, 14], // Dmaj9
+        [0, 4, 7, 12, 16], // A add9
+        [0, 3, 7, 10, 14], // Bm9
+        [0, 4, 7, 11, 18], // Gmaj7#11 (bright aquatic Lydian sparkle!)
+      ];
+      const chord = chords[barIdx];
+
+      // Buoyant warm underwater kick & upbeat syncopated pulse
+      if (barStep === 0 || barStep === 4) {
+        this._musicDrum(this._ctx, dest, 92, 0.11);
+      }
+      if (barStep === 2 || barStep === 6) {
+        this._musicDrum(this._ctx, dest, 148, 0.048);
+      }
+
+      // Warm sustained submerged chord bloom on beat 1
+      if (barStep === 0) {
+        this._musicNote(this._ctx, dest, root * 0.5, 'sine', 0.085, 1.85);
+        this._musicNote(this._ctx, dest, root * Math.pow(2, chord[1] / 12), 'triangle', 0.045, 1.65, 950);
+        this._musicNote(this._ctx, dest, root * Math.pow(2, chord[3] / 12), 'sine', 0.038, 1.65);
+      }
+
+      // Shimmering upbeat crystalline quartz marimba arpeggio
+      const arpNote = root * 2 * Math.pow(2, chord[(step + barIdx) % chord.length] / 12);
+      this._musicNote(this._ctx, dest, arpNote, 'triangle', 0.052, 0.38, 1800);
+
+      // Sparkling high bell harmonic accents on upbeat off-beats
+      if (barStep === 1 || barStep === 3 || barStep === 6) {
+        const bell = root * 4 * Math.pow(2, chord[(barStep + barIdx) % chord.length] / 12);
+        this._musicNote(this._ctx, dest, bell, 'sine', 0.028, 0.65);
+      }
+    };
+
+    tick();
+    this._creditsTimer = setInterval(tick, 246);
+    return true;
+  }
+
+  stopCreditsTheme() {
+    this._creditsThemeActive = false;
+    if (this._creditsTimer) {
+      clearInterval(this._creditsTimer);
+      this._creditsTimer = null;
+    }
+  }
+
   dispose() {
     this.stopTitleTheme();
+    this.stopCreditsTheme();
     this._stopAdaptiveLoop();
     this.stopAmbience();
   }

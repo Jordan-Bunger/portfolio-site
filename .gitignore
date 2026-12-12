@@ -52,3 +52,6 @@ Thumbs.db
 
 # Private local R&D prototypes (never tracked in public repository)
 src/private/
+
+# Private internal game design docs (never tracked or deployed)
+docs/internal/

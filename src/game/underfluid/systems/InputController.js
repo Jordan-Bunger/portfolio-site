@@ -48,6 +48,7 @@ export class InputController {
     this._draggingLook = false;
     this._lastMouseX = 0;
     this._lastMouseY = 0;
+    this._mouseInitialized = false;
     this._enabled = false;
     this._canvas = null;
     this.uiModalOpen = false;
@@ -95,10 +96,14 @@ export class InputController {
         this._actions.toggleLoadout = true;
       } else if (e.code === 'KeyJ') {
         this._actions.toggleCodex = true;
+      } else if (e.code === 'KeyL') {
+        this._actions.toggleObjectives = true;
       } else if (e.code === 'KeyO') {
         this._actions.toggleOptions = true;
       } else if (e.code === 'KeyM') {
         this._actions.toggleMap = true;
+      } else if (e.code === 'KeyN') {
+        this._actions.toggleNexus = true;
       } else if (e.code === 'KeyG') {
         this._actions.cycleDroneStance = true;
       } else if (e.code === 'KeyV') {
@@ -169,10 +174,12 @@ export class InputController {
     this._onMouseMove = (e) => {
       if (!this._enabled) return;
       if (document.pointerLockElement) {
+        this.activeDevice = 'kbm';
         const ySign = this.invertY ? -1 : 1;
         this._lookDeltaX += e.movementX * 0.0028 * this.lookSensitivity;
         this._lookDeltaY += e.movementY * 0.0024 * this.lookSensitivity * ySign;
       } else if (this._draggingLook) {
+        this.activeDevice = 'kbm';
         const ySign = this.invertY ? -1 : 1;
         const dx = e.clientX - this._lastMouseX;
         const dy = e.clientY - this._lastMouseY;
@@ -181,8 +188,20 @@ export class InputController {
         this._lookDeltaX += dx * 0.0044 * this.lookSensitivity;
         this._lookDeltaY += dy * 0.0038 * this.lookSensitivity * ySign;
       } else {
-        this._lastMouseX = e.clientX;
-        this._lastMouseY = e.clientY;
+        if (!this._mouseInitialized) {
+          this._mouseInitialized = true;
+          this._lastMouseX = e.clientX;
+          this._lastMouseY = e.clientY;
+          return;
+        }
+        const dx = e.clientX - this._lastMouseX;
+        const dy = e.clientY - this._lastMouseY;
+        const threshold = this.gamepadConnected && this.activeDevice === 'gamepad' ? 24 : 8;
+        if (Math.hypot(dx, dy) > threshold) {
+          this.activeDevice = 'kbm';
+          this._lastMouseX = e.clientX;
+          this._lastMouseY = e.clientY;
+        }
       }
     };
 
@@ -284,6 +303,8 @@ export class InputController {
     // 2. Native Xbox / Standard Gamepad polling
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     let activePad = null;
+    let ltAnalog = 0;
+    let rtAnalog = 0;
     for (const p of pads) {
       if (p && p.connected) {
         activePad = p;
@@ -294,6 +315,8 @@ export class InputController {
     this.gamepadConnected = Boolean(activePad);
     if (activePad) {
       this.gamepadLabel = activePad.id || 'Xbox Controller';
+      ltAnalog = activePad.buttons?.[6]?.value || 0;
+      rtAnalog = activePad.buttons?.[7]?.value || 0;
 
       const ls = applyStickDeadzone(activePad.axes[0] || 0, activePad.axes[1] || 0);
       const rs = applyStickDeadzone(activePad.axes[2] || 0, activePad.axes[3] || 0);
@@ -333,20 +356,29 @@ export class InputController {
 
       if (justPressed(0)) {
         this.activeDevice = 'gamepad';
-        actions.jump = true;
-        actions.uiConfirm = true;
+        if (this.uiModalOpen) {
+          actions.uiConfirm = true;
+        } else {
+          actions.jump = true;
+        }
         actions.audioUnlock = true;
       }
       if (justPressed(1)) {
         this.activeDevice = 'gamepad';
-        actions.dodge = true;
-        actions.uiCancel = true;
+        if (this.uiModalOpen) {
+          actions.uiCancel = true;
+        } else {
+          actions.dodge = true;
+        }
         actions.audioUnlock = true;
       }
       if (justPressed(3)) {
         this.activeDevice = 'gamepad';
-        actions.heal = true;
-        actions.uiRespec = true;
+        if (this.uiModalOpen) {
+          actions.uiRespec = true;
+        } else {
+          actions.heal = true;
+        }
         actions.audioUnlock = true;
       }
       if (justPressed(10)) {
@@ -418,7 +450,7 @@ export class InputController {
         if (btnDown(4)) {
           actions.toggleCodex = true;
         } else {
-          actions.toggleLoadout = true;
+          actions.toggleHub = true;
         }
       }
       if (justPressed(9)) {
@@ -437,6 +469,8 @@ export class InputController {
       vertical,
       lookX,
       lookY,
+      lt: ltAnalog,
+      rt: rtAnalog,
       actions,
       activeDevice: this.activeDevice,
       gamepadConnected: this.gamepadConnected,

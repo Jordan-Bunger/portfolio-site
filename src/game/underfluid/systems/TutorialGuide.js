@@ -17,6 +17,13 @@ export const TUTORIAL_STEPS = Object.freeze([
     kbm: 'Click the canvas (or Right-Drag) and sweep the mouse to look around the Calibration Chamber.',
     gamepad: 'Tilt [Right Stick] to sweep the camera around the Calibration Chamber.',
     hint: 'Pointer-lock mouse look keeps 360° fluid steering smooth.',
+    hintGamepad: 'Smooth Right Stick sweeps keep 360° fluid steering locked on target.',
+    voiceKbm: {
+      en: 'Calibration Chamber online. Click the canvas and sweep your mouse to orient your sensors.',
+    },
+    voiceGamepad: {
+      en: 'Calibration Chamber online. Tilt the Right Stick to orient your sensors.',
+    },
     voice: {
       en: 'Calibration Chamber online. Sweep your camera with the mouse or Right Stick to orient your sensors.',
       de: 'Kalibrierungskammer aktiv. Bewege die Kamera mit der Maus oder dem rechten Stick.',
@@ -35,6 +42,12 @@ export const TUTORIAL_STEPS = Object.freeze([
     kbm: 'Hold [W A S D] to glide horizontally through the dense abyssal fluid.',
     gamepad: 'Push [Left Stick] to glide horizontally through the dense abyssal fluid.',
     hint: 'Movement is always camera-relative.',
+    voiceKbm: {
+      en: 'Good. Now hold W, A, S, or D to glide forward and strafe.',
+    },
+    voiceGamepad: {
+      en: 'Good. Now push the Left Stick to glide forward and strafe.',
+    },
     voice: {
       en: 'Good. Now hold W, A, S, D or push the Left Stick to glide forward and strafe.',
       de: 'Gut. Halte nun W, A, S, D oder bewege den linken Stick zum Gleiten.',
@@ -49,10 +62,16 @@ export const TUTORIAL_STEPS = Object.freeze([
   {
     id: 'ascend',
     controlKey: 'ascend',
-    title: '03 · Ascend / Jump / Glide',
-    kbm: 'Hold [Space] to ascend vertically in fluid (and jump or glide on land & sky spires).',
-    gamepad: 'Hold [A] to ascend vertically in fluid (and jump or glide on land & sky spires).',
+    title: '03 · Ascend Vertically',
+    kbm: 'Hold [Space] to ascend vertically through the fluid column.',
+    gamepad: 'Hold [A] to ascend vertically through the fluid column.',
     hint: 'Vertical trim lets you climb over attacks and reach upper conduits.',
+    voiceKbm: {
+      en: 'Hold Space to rise upward through the fluid column.',
+    },
+    voiceGamepad: {
+      en: 'Hold A to rise upward through the fluid column.',
+    },
     voice: {
       en: 'Hold Space or A to rise upward through the fluid column.',
       de: 'Halte Leertaste oder A, um im Fluid aufzusteigen.',
@@ -67,10 +86,17 @@ export const TUTORIAL_STEPS = Object.freeze([
   {
     id: 'descend',
     controlKey: 'descend',
-    title: '04 · Descend / Meteor Dive',
-    kbm: 'Hold [C] to dive downward in fluid (or Meteor Dive from the sky).',
-    gamepad: 'Hold [LT] to dive downward in fluid (or Meteor Dive from the sky).',
-    hint: 'Combine Space and C for full 6-degree 3D traversal.',
+    title: '04 · Descend Vertically',
+    kbm: 'Hold [C] to dive downward through the fluid column.',
+    gamepad: 'Hold [LT] to dive downward through the fluid column.',
+    hint: 'Combine [Space] and [C] for full 6-degree 3D traversal.',
+    hintGamepad: 'Combine [A] and [LT] for full 6-degree 3D traversal.',
+    voiceKbm: {
+      en: 'Now hold C to dive back down.',
+    },
+    voiceGamepad: {
+      en: 'Now hold Left Trigger to dive back down.',
+    },
     voice: {
       en: 'Now hold C or Left Trigger to dive back down.',
       de: 'Halte nun C oder LT, um abzutauchen.',
@@ -89,6 +115,12 @@ export const TUTORIAL_STEPS = Object.freeze([
     kbm: 'Press [Shift] while moving to hydro-dash with invulnerability frames.',
     gamepad: 'Press [B] while moving to hydro-dash with invulnerability frames.',
     hint: 'Dashing leaves a cavitation ring and consumes Piezo-Charge.',
+    voiceKbm: {
+      en: 'Press Shift to trigger a cavitation impulse dash with invulnerability frames.',
+    },
+    voiceGamepad: {
+      en: 'Press B to trigger a cavitation impulse dash with invulnerability frames.',
+    },
     voice: {
       en: 'Press Shift or B to trigger a cavitation impulse dash with invulnerability frames.',
       de: 'Drücke Shift oder B für einen Kavitations-Impuls mit Unverwundbarkeit.',
@@ -107,6 +139,12 @@ export const TUTORIAL_STEPS = Object.freeze([
     kbm: 'Tap [Left Click] 3 times in rhythm to complete the 3-hit Piezo-Lance combo.',
     gamepad: 'Tap [RB] 3 times in rhythm to complete the 3-hit Piezo-Lance combo.',
     hint: 'Attacking right after a dodge performs a lunging Cavitation Dash-Strike.',
+    voiceKbm: {
+      en: 'Tap Left Click three times in rhythm to chain into the piercing Piezo-Lance.',
+    },
+    voiceGamepad: {
+      en: 'Tap Right Bumper three times in rhythm to chain into the piercing Piezo-Lance.',
+    },
     voice: {
       en: 'Tap Left Click or RB three times in rhythm to chain into the piercing Piezo-Lance.',
       de: 'Drücke dreimal Linksklick oder RB im Rhythmus für die 3er-Piezo-Kombo.',
@@ -125,6 +163,12 @@ export const TUTORIAL_STEPS = Object.freeze([
     kbm: 'Press [Right Click], [F], or [X] to unleash a Heavy Shatter or Ranged Pulse.',
     gamepad: 'Press [RT] to unleash a Heavy Shatter or Biome Ranged Pulse.',
     hint: 'Heavy strikes shatter armor and stagger targets.',
+    voiceKbm: {
+      en: 'Press Right Click, F, or X to fire a heavy shatter or ranged pulse.',
+    },
+    voiceGamepad: {
+      en: 'Press Right Trigger to fire a heavy shatter or ranged pulse.',
+    },
     voice: {
       en: 'Press Right Click, F, X, or Right Trigger to fire a heavy shatter or ranged pulse.',
       de: 'Drücke Rechtsklick, F, X oder RT für einen schweren Impulsschlag.',
@@ -143,6 +187,12 @@ export const TUTORIAL_STEPS = Object.freeze([
     kbm: 'Press [E] to raise your golden Piezo-Deflect barrier dome.',
     gamepad: 'Press [LB] to raise your golden Piezo-Deflect barrier dome.',
     hint: 'Timed right before an enemy wave, Parry staggers hostiles & refunds +50 Charge!',
+    voiceKbm: {
+      en: 'Press E to project your golden Piezo-Deflect parry dome.',
+    },
+    voiceGamepad: {
+      en: 'Press Left Bumper to project your golden Piezo-Deflect parry dome.',
+    },
     voice: {
       en: 'Press E or LB to project your golden Piezo-Deflect parry dome.',
       de: 'Drücke E oder LB, um die goldene Piezo-Abwehrkuppel zu aktivieren.',
@@ -160,7 +210,13 @@ export const TUTORIAL_STEPS = Object.freeze([
     title: '09 · Spatial Lock-On',
     kbm: 'Press [Tab] (or Middle Click) near the Resonance Dummy to lock on in 3D space.',
     gamepad: 'Click [R3] (Right Stick) near the Resonance Dummy to lock on in 3D space.',
-    hint: 'Lock-on keeps your chassis oriented toward airborne and submerged threats.',
+    hint: 'Lock-on keeps your chassis oriented toward submerged threats in 3D space.',
+    voiceKbm: {
+      en: 'Swim toward the Resonance Dummy and press Tab or Middle Click to lock on.',
+    },
+    voiceGamepad: {
+      en: 'Swim toward the Resonance Dummy and click the Right Stick to lock on.',
+    },
     voice: {
       en: 'Swim toward the Resonance Dummy and press Tab, Middle Click, or R3 to lock on.',
       de: 'Schwimme zur Attrappe und drücke Tab, Mittelklick oder R3 zum Anvisieren.',
@@ -179,6 +235,12 @@ export const TUTORIAL_STEPS = Object.freeze([
     kbm: 'Press [Q] to channel your Piezo-Mend Flask and restore hull integrity.',
     gamepad: 'Press [Y] to channel your Piezo-Mend Flask and restore hull integrity.',
     hint: 'Flasks recharge whenever you attune at a Resonant Monolith.',
+    voiceKbm: {
+      en: 'Press Q to activate a Piezo-Mend healing flask.',
+    },
+    voiceGamepad: {
+      en: 'Press Y to activate a Piezo-Mend healing flask.',
+    },
     voice: {
       en: 'Press Q or Y to activate a Piezo-Mend healing flask.',
       de: 'Drücke Q oder Y, um deine Piezo-Heilflasche zu nutzen.',
@@ -197,6 +259,12 @@ export const TUTORIAL_STEPS = Object.freeze([
     kbm: 'Press [G] (or [1 / 2 / 3 / 4]) to switch your Helper Drone tactical stance.',
     gamepad: 'Press any [D-Pad] direction to switch your Helper Drone tactical stance.',
     hint: 'Vanguard assaults, Aegis shields, Flank orbits, and Recall regroups.',
+    voiceKbm: {
+      en: 'Command your Helper Drone squad: press G or keys 1 through 4 to switch stance.',
+    },
+    voiceGamepad: {
+      en: 'Command your Helper Drone squad: press any D-Pad direction to switch stance.',
+    },
     voice: {
       en: 'Command your Helper Drone squad: press G, 1 through 4, or the D-Pad to switch stance.',
       de: 'Wechsle die Drohnen-Formation mit G, 1 bis 4 oder dem Steuerkreuz.',
@@ -215,6 +283,12 @@ export const TUTORIAL_STEPS = Object.freeze([
     kbm: 'Press [V] to unleash your Helper Drone Squad Combo Burst.',
     gamepad: 'Press [L3] (or [LB + RB]) to unleash your Helper Drone Squad Combo Burst.',
     hint: 'Coordinate squad bursts when an enemy is staggered for massive damage.',
+    voiceKbm: {
+      en: 'Now press V to fire a synchronized Drone Squad Combo Burst.',
+    },
+    voiceGamepad: {
+      en: 'Now press L3 or both bumpers together to fire a synchronized Drone Squad Combo Burst.',
+    },
     voice: {
       en: 'Now press V, L3, or LB plus RB to fire a synchronized Drone Squad Combo Burst.',
       de: 'Drücke nun V, L3 oder LB + RB für den Drohnen-Kombo-Ausbruch.',
@@ -233,6 +307,12 @@ export const TUTORIAL_STEPS = Object.freeze([
     kbm: 'Press [R] near the Calibration Beacon, then swim through the glowing cyan Droste Portal.',
     gamepad: 'Press [X] near the Calibration Beacon, then swim through the glowing cyan Droste Portal.',
     hint: 'Droste Portals fold space upward and grant Plunge Slam momentum!',
+    voiceKbm: {
+      en: 'Press R at the glowing beacon to attune, then glide through the cyan Droste portal ring.',
+    },
+    voiceGamepad: {
+      en: 'Press X at the glowing beacon to attune, then glide through the cyan Droste portal ring.',
+    },
     voice: {
       en: 'Press R or X at the glowing beacon to attune, then glide through the cyan Droste portal ring.',
       de: 'Drücke R oder X am Leuchtfeuer und schwimme dann durch das cyanfarbene Droste-Portal.',
@@ -249,8 +329,14 @@ export const TUTORIAL_STEPS = Object.freeze([
     controlKey: 'codex',
     title: '14 · Field Codex (3D Encyclopedia)',
     kbm: 'Press [J] to open the Field Codex and inspect decrypted 3D dossiers (press [J] or [Esc] to close).',
-    gamepad: 'Press [LB + View] (or click Codex) to open the Field Codex Encyclopedia.',
+    gamepad: 'Press [LB + View] (or [View] then [RB] to Codex) to inspect decrypted 3D dossiers.',
     hint: 'Encountering and defeating species progressively unlocks full 3D Field Codex entries.',
+    voiceKbm: {
+      en: 'Press J to inspect your 3D Field Codex.',
+    },
+    voiceGamepad: {
+      en: 'Press Left Bumper plus View to inspect your 3D Field Codex.',
+    },
     voice: {
       en: 'Press J or LB plus View to inspect your 3D Field Codex.',
       de: 'Drücke J oder LB + View, um den 3D-Feldkodex zu öffnen.',
@@ -266,9 +352,15 @@ export const TUTORIAL_STEPS = Object.freeze([
     id: 'loadoutPause',
     controlKey: 'loadoutPause',
     title: '15 · Loadout & Pause Menu (Final Check)',
-    kbm: 'Open Loadout with [I], then open Pause / Options with [P] or [Esc] to complete Level 0!',
-    gamepad: 'Open Loadout with [View/Back], then open Pause / Options with [Menu/Start] to complete Level 0!',
-    hint: 'Complete this check to deploy straight into the Sanctuary Tunnel (Zone 1).',
+    kbm: 'Open Loadout with [I], then open Menu with [Esc] or [P] (close it when ready to deploy to Level 1!).',
+    gamepad: 'Open the Expedition Hub with [View/Back], then open Menu with [Menu/Start] (close it when ready to deploy!).',
+    hint: 'Once both are checked, closing the menu deploys you into Level 1.',
+    voiceKbm: {
+      en: 'Final check: open Loadout with I, then open Menu with Escape or P to launch into the abyssal world.',
+    },
+    voiceGamepad: {
+      en: 'Final check: open the Expedition Hub with View, then open Menu with Start to launch into the abyssal world.',
+    },
     voice: {
       en: 'Final check: open Loadout with I or View, then Pause with P, Escape, or Menu to launch into the abyssal world.',
       de: 'Letzter Test: Öffne Ausrüstung mit I oder View und Pause mit P, Esc oder Menü.',
@@ -398,6 +490,7 @@ export class TutorialGuide {
     if (!this.isControlUnlocked('codex')) actions.toggleCodex = false;
     if (!this.isControlUnlocked('loadoutPause')) {
       actions.toggleLoadout = false;
+      actions.toggleHub = false;
       // Pause/Esc always stays usable if user wants to pause/skip, except we only score it at step 15
     }
 
@@ -410,8 +503,12 @@ export class TutorialGuide {
     };
   }
 
-  getVoiceLineForStep(step, locale = 'en') {
-    if (!step?.voice) return '';
+  getVoiceLineForStep(step, locale = 'en', activeDevice = 'kbm') {
+    if (!step) return '';
+    const devicePool = activeDevice === 'gamepad' ? step.voiceGamepad : step.voiceKbm;
+    if (devicePool && devicePool[locale]) return devicePool[locale];
+    if (locale === 'en' && devicePool?.en) return devicePool.en;
+    if (!step.voice) return '';
     return step.voice[locale] || step.voice.en || '';
   }
 
@@ -488,6 +585,8 @@ export class TutorialGuide {
         ? {
             ...step,
             instruction: activeDevice === 'gamepad' ? step.gamepad : step.kbm,
+            hint:
+              activeDevice === 'gamepad' && step.hintGamepad ? step.hintGamepad : step.hint,
           }
         : null,
     };

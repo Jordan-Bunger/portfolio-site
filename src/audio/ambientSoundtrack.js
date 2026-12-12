@@ -141,6 +141,7 @@ class AmbientSoundtrackEngine {
       ...hypergraphAudio.getParams(),
     };
     this._speechDucked = false;
+    this._suspended = false;
 
     // Live 3D tactile performance pads (momentary or toggled FX states)
     this._padFx = {
@@ -177,7 +178,7 @@ class AmbientSoundtrackEngine {
 
     // Subscribe to global master Mute kill-switch
     this._unsubMute = audioEngine.subscribe((muted) => {
-      if (!muted && this.enabled) {
+      if (!muted && this.enabled && !this._suspended) {
         this._ensureGraphRunning({ fromGesture: false });
       }
       this._syncAudioParams({ immediate: false, reason: 'mute' });
@@ -235,12 +236,15 @@ class AmbientSoundtrackEngine {
 
   getState() {
     const muted = audioEngine.isMuted();
-    const isAudible = Boolean(this.enabled && !muted && this._graph && this._ctx?.state === 'running');
+    const isAudible = Boolean(
+      this.enabled && !muted && !this._suspended && this._graph && this._ctx?.state === 'running'
+    );
     return {
       enabled: this.enabled,
       muted,
+      suspended: this._suspended,
       isAudible,
-      isArmed: Boolean(this.enabled && !muted && !isAudible),
+      isArmed: Boolean(this.enabled && !muted && !this._suspended && !isAudible),
       volume: this.volume,
       warmth: this.warmth,
       density: this.density,
@@ -287,13 +291,37 @@ class AmbientSoundtrackEngine {
   }
 
   onUserGestureUnlock() {
-    if (!this.enabled || audioEngine.isMuted()) return;
+    if (!this.enabled || this._suspended || audioEngine.isMuted()) return;
     if (!this._graph || this._ctx?.state !== 'running') {
       this._ensureGraphRunning({ fromGesture: true });
       this._syncAudioParams({ immediate: false, reason: 'unlock' });
       this._syncSequencerLifecycle();
       this._emit();
     }
+  }
+
+  /**
+   * Temporarily suspends site ambient music & sequencer without altering the user's
+   * persisted enabled preference (used when entering isolated fullscreen game scenes).
+   */
+  setSuspended(suspended) {
+    const next = Boolean(suspended);
+    if (next === this._suspended) return this._suspended;
+    this._suspended = next;
+    if (next) {
+      this._clearMotifTimer();
+      this._stopSequencer();
+      this._syncAudioParams({ immediate: false, reason: 'suspend' });
+    } else if (this.enabled && !audioEngine.isMuted()) {
+      this._ensureGraphRunning({ fromGesture: false });
+      this._syncAudioParams({ immediate: false, reason: 'enable' });
+      this._syncSequencerLifecycle();
+      if (this.harmony.motifsAllowed && this.patch.mode === 'ambient' && !this._speechDucked) {
+        this._scheduleNextMotif(1600);
+      }
+    }
+    this._emit();
+    return this._suspended;
   }
 
   setEnabled(nextEnabled, { fromGesture = true } = {}) {
@@ -572,7 +600,7 @@ class AmbientSoundtrackEngine {
     this._syncAudioParams({ immediate: false, reason });
     this._syncSequencerLifecycle();
 
-    if (this.enabled && !audioEngine.isMuted() && this._graph) {
+    if (this.enabled && !this._suspended && !audioEngine.isMuted() && this._graph) {
       if (this.harmony.motifsAllowed && this.patch.mode === 'ambient' && !this._speechDucked) {
         if (!this._motifTimerId) {
           this._scheduleNextMotif(2200);
@@ -883,7 +911,8 @@ class AmbientSoundtrackEngine {
 
     const userGainCurve = Math.pow(clamp01(this.volume, 0.58), 1.35) * 0.28;
     const speechMult = this._speechDucked ? 0.2 : 1.0;
-    const targetMaster = this.enabled && !muted ? userGainCurve * h.duckGain * speechMult : 0;
+    const targetMaster =
+      this.enabled && !muted && !this._suspended ? userGainCurve * h.duckGain * speechMult : 0;
 
     // Live 3D Pad FX offsets (Sweep lifts cutoff+Q; Drop opens shimmer & softens sub drone)
     const sweepLift = this._padFx.sweep ? 2.15 : 1.0;
@@ -916,7 +945,7 @@ class AmbientSoundtrackEngine {
     }
 
     let gainTc = 0.22;
-    if (reason === 'mute' || reason === 'disable') gainTc = 0.08;
+    if (reason === 'mute' || reason === 'disable' || reason === 'suspend') gainTc = 0.06;
     else if (reason === 'enable' || reason === 'unlock') gainTc = 0.45;
     else if (reason === 'duck-lock') gainTc = DUCKING_DEFAULTS.duckAttackSec;
     else if (reason === 'duck-release') gainTc = DUCKING_DEFAULTS.duckReleaseSec;
@@ -998,6 +1027,7 @@ class AmbientSoundtrackEngine {
   _shouldRunSequencer() {
     return Boolean(
       this.enabled &&
+        !this._suspended &&
         !audioEngine.isMuted() &&
         this._graph &&
         this._ctx &&

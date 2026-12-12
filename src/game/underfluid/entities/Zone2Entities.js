@@ -13,8 +13,18 @@
  */
 
 import * as THREE from 'three';
+import { LEVEL2_ENCOUNTER_SPAWNS } from '../data/levelTopology.js';
 import { createSilicateMaterial } from '../shaders/underfluidShaders.js';
 import { ZONE2_LANDMARKS, getZoneFloorY } from '../systems/AtollWorldMath.js';
+import {
+  DeathShatterController,
+  buildArticulatedBlade,
+  buildCrystalCluster,
+  buildEnergyVeinNodes,
+  buildSegmentedPlateRing,
+  createGlowAccentMaterial,
+  createMineralTrimMaterial,
+} from './ProceduralRigParts.js';
 
 export class Zone2ChasmHostile {
   constructor({
@@ -75,39 +85,160 @@ export class Zone2ChasmHostile {
     });
 
     this._buildMesh(archetype, rimHex);
+    this.deathAnim = new DeathShatterController({
+      group: this.group,
+      mat: this.mat,
+      accentColor: rimHex,
+      duration: archetype === 'juggernaut' ? 1.1 : 0.9,
+      excludeObjects: [this.seismicRing, this.aimLaser].filter(Boolean),
+    });
   }
 
   _buildMesh(archetype, rimHex) {
+    const obsidianMat = createMineralTrimMaterial({
+      color: 0x120918,
+      emissive: rimHex,
+      emissiveIntensity: 0.34,
+      roughness: 0.28,
+      metalness: 0.76,
+    });
+    const glowMat = createGlowAccentMaterial(rimHex, 0.92);
+
+    this.scythes = [];
+    this.seismicRing = null;
+    this.seismicRingMat = null;
+    this.seismicWaveTimer = 0;
+    this.aimLaser = null;
+    this.aimLaserMat = null;
+
     if (archetype === 'reaper') {
-      this.core = new THREE.Mesh(new THREE.TetrahedronGeometry(1.15, 0), this.mat);
-      this.core.scale.set(0.85, 1.35, 1.45);
+      // Sleek obsidian mantis-silicate ambusher with articulated twin curved plasma-scythes
+      this.core = new THREE.Mesh(new THREE.OctahedronGeometry(1.08, 1), this.mat);
+      this.core.scale.set(0.84, 1.32, 1.35);
       this.group.add(this.core);
+
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.14, 0.22), glowMat);
+      visor.position.set(0, 0.36, -1.05);
+      this.group.add(visor);
+
+      const spineCrest = buildCrystalCluster({
+        count: 5,
+        radius: 0.38,
+        heightMin: 0.5,
+        heightMax: 0.95,
+        tipRadius: 0.04,
+        baseRadius: 0.12,
+        radialTilt: 0.52,
+        material: obsidianMat,
+        yOffset: 0.72,
+      });
+      this.group.add(spineCrest);
+
       for (const s of [-1, 1]) {
-        const scythe = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.8, 4), this.mat);
-        scythe.rotation.z = s * 0.9;
-        scythe.position.set(s * 1.1, 0.1, -0.5);
-        this.group.add(scythe);
+        const armPivot = new THREE.Group();
+        armPivot.position.set(s * 0.95, 0.15, -0.35);
+        const blade = buildArticulatedBlade({
+          length: 2.15,
+          width: 0.26,
+          thickness: 0.08,
+          bladeMat: obsidianMat,
+          edgeColor: 0xfb7185,
+          guardMat: this.mat,
+          curved: true,
+        });
+        blade.rotation.z = s * 0.78;
+        blade.rotation.x = -0.38;
+        armPivot.add(blade);
+        this.group.add(armPivot);
+        this.scythes.push({ pivot: armPivot, side: s });
       }
     } else if (archetype === 'lance') {
-      this.core = new THREE.Mesh(new THREE.OctahedronGeometry(0.92, 0), this.mat);
-      this.core.scale.set(0.7, 1.85, 0.7);
+      // Elongated segmented rail-obelisk sniper with sliding focusing barrels & targeting laser
+      this.core = new THREE.Mesh(new THREE.OctahedronGeometry(0.92, 1), this.mat);
+      this.core.scale.set(0.72, 1.9, 0.72);
       this.group.add(this.core);
-      this.halo = new THREE.Mesh(
-        new THREE.TorusGeometry(1.5, 0.05, 6, 28),
-        new THREE.MeshBasicMaterial({ color: rimHex, toneMapped: false })
-      );
+
+      const collar = buildSegmentedPlateRing({
+        count: 4,
+        radius: 1.05,
+        plateWidth: 0.34,
+        plateHeight: 1.55,
+        plateDepth: 0.14,
+        tilt: 0.08,
+        material: obsidianMat,
+        glowColor: 0xfde047,
+      });
+      this.group.add(collar);
+
+      this.halo = new THREE.Group();
+      const ringA = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.055, 8, 36), glowMat);
+      const nodes = buildEnergyVeinNodes({ count: 6, radius: 1.55, size: 0.13, color: 0xfde047 });
+      this.halo.add(ringA, nodes);
       this.group.add(this.halo);
+
+      this.aimLaserMat = new THREE.MeshBasicMaterial({
+        color: 0xfde047,
+        transparent: true,
+        opacity: 0,
+        toneMapped: false,
+        depthWrite: false,
+      });
+      const laserGeo = new THREE.CylinderGeometry(0.035, 0.035, 22, 6);
+      laserGeo.rotateX(Math.PI * 0.5);
+      laserGeo.translate(0, 0, -11);
+      this.aimLaser = new THREE.Mesh(laserGeo, this.aimLaserMat);
+      this.aimLaser.visible = false;
+      this.group.add(this.aimLaser);
     } else {
-      // Fracture Juggernaut heavy obsidian colossus
+      // Fracture Juggernaut — massive twin-shouldered obsidian dreadnought + visible seismic AoE ring!
       this.core = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65, 0), this.mat);
       this.group.add(this.core);
-      for (let i = 0; i < 4; i += 1) {
-        const a = (i / 4) * Math.PI * 2;
-        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.0, 1.15), this.mat);
-        plate.position.set(Math.cos(a) * 1.85, 0, Math.sin(a) * 1.85);
-        plate.rotation.y = -a;
-        this.group.add(plate);
-      }
+
+      const crown = buildCrystalCluster({
+        count: 6,
+        radius: 0.95,
+        heightMin: 0.85,
+        heightMax: 1.45,
+        tipRadius: 0.08,
+        baseRadius: 0.28,
+        radialTilt: 0.32,
+        material: obsidianMat,
+        yOffset: 1.35,
+      });
+      this.group.add(crown);
+
+      const shoulderPlates = buildSegmentedPlateRing({
+        count: 6,
+        radius: 1.92,
+        plateWidth: 0.82,
+        plateHeight: 2.15,
+        plateDepth: 0.36,
+        tilt: 0.14,
+        material: obsidianMat,
+        glowColor: 0xf97316,
+      });
+      this.group.add(shoulderPlates);
+
+      const hammerCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 0), glowMat);
+      hammerCore.position.y = -1.65;
+      hammerCore.scale.set(1.2, 0.85, 1.2);
+      this.group.add(hammerCore);
+
+      // Visible expanding radial seismic shockwave ring (fixes audit defect!)
+      this.seismicRingMat = new THREE.MeshBasicMaterial({
+        color: 0xf97316,
+        transparent: true,
+        opacity: 0,
+        toneMapped: false,
+        depthWrite: false,
+      });
+      this.seismicRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.0, 0.16, 10, 56),
+        this.seismicRingMat
+      );
+      this.seismicRing.rotation.x = Math.PI * 0.5;
+      this.seismicRing.visible = false;
+      this.group.add(this.seismicRing);
     }
   }
 
@@ -120,6 +251,7 @@ export class Zone2ChasmHostile {
   }
 
   reset() {
+    this.deathAnim?.reset();
     this.position.copy(this.homePos);
     this.velocity.set(0, 0, 0);
     this.integrity = this.maxIntegrity;
@@ -127,6 +259,9 @@ export class Zone2ChasmHostile {
     this.state = 'PATROL';
     this.stateTimer = 0;
     this.hitFlash = 0;
+    this.seismicWaveTimer = 0;
+    if (this.seismicRing) this.seismicRing.visible = false;
+    if (this.aimLaser) this.aimLaser.visible = false;
     this.group.visible = true;
     this.group.position.copy(this.position);
     this._clearProjectiles();
@@ -161,8 +296,10 @@ export class Zone2ChasmHostile {
     if ((heavy || plunge) && !isStag) this.enterStagger(1.55);
     if (this.integrity <= 0) {
       this.alive = false;
-      this.group.visible = false;
       this._clearProjectiles();
+      if (this.seismicRing) this.seismicRing.visible = false;
+      if (this.aimLaser) this.aimLaser.visible = false;
+      this.deathAnim.trigger();
       return { killed: true, critical: isStag };
     }
     return { killed: false, critical: isStag };
@@ -170,7 +307,16 @@ export class Zone2ChasmHostile {
 
   update(dt, elapsedTime, playerPos, audio, onHitPlayer, { telegraphScale = 1.0 } = {}) {
     this._updateProjectiles(dt, playerPos, onHitPlayer, audio);
-    if (!this.alive) return;
+    if (!this.alive) {
+      if (this.deathAnim?.active) this.deathAnim.update(dt);
+      return;
+    }
+
+    // Bulletproof visibility invariant: Khor-Vexis can NEVER be engaged or unlocked while invisible!
+    if (this.engaged || !this.veilLocked) {
+      this.group.visible = true;
+      if (this.group.scale.x < 0.5) this.group.scale.setScalar(1);
+    }
 
     this.hitFlash = Math.max(0, this.hitFlash - dt * 4.5);
     this.stateTimer = Math.max(0, this.stateTimer - dt);
@@ -215,8 +361,13 @@ export class Zone2ChasmHostile {
         } else if (this.archetype === 'reaper') {
           this.velocity.copy(this.lungeDir).multiplyScalar(22.5);
         } else {
-          // Juggernaut radial seismic slam
+          // Juggernaut radial seismic slam with unmistakable visual shockwave ring!
           audio?.playShockwave?.();
+          this.seismicWaveTimer = 0.62;
+          if (this.seismicRing) {
+            this.seismicRing.visible = true;
+            this.seismicRing.scale.setScalar(1.2);
+          }
           if (dist < 7.8) {
             onHitPlayer?.(
               Math.round(this.baseDamage * this.damageScale),
@@ -253,6 +404,38 @@ export class Zone2ChasmHostile {
     this.group.position.copy(this.position);
     this.core.rotation.y += dt * (this.state === 'TELEGRAPH' ? 6.0 : 1.3);
     if (this.halo) this.halo.rotation.z -= dt * 2.1;
+
+    // Animate Abyssal Reaper twin scythes on telegraph windup & lunge slash
+    if (this.scythes?.length) {
+      for (const sc of this.scythes) {
+        const targetSwing =
+          this.state === 'TELEGRAPH'
+            ? -sc.side * 0.72
+            : this.state === 'ATTACK'
+            ? sc.side * 0.95
+            : Math.sin(elapsedTime * 2.4) * 0.14;
+        sc.pivot.rotation.y += (targetSwing - sc.pivot.rotation.y) * Math.min(1, dt * 12);
+      }
+    }
+
+    // Animate Void Spire Lance targeting sightline during telegraph
+    if (this.aimLaser && this.aimLaserMat) {
+      const showLaser = this.state === 'TELEGRAPH';
+      this.aimLaser.visible = showLaser;
+      if (showLaser) {
+        this.aimLaser.lookAt(playerPos);
+        this.aimLaserMat.opacity = 0.35 + telegraphVal * 0.55;
+      }
+    }
+
+    // Animate Fracture Juggernaut expanding seismic shockwave ring
+    if (this.seismicWaveTimer > 0 && this.seismicRing && this.seismicRingMat) {
+      this.seismicWaveTimer = Math.max(0, this.seismicWaveTimer - dt);
+      const frac = 1 - this.seismicWaveTimer / 0.62;
+      this.seismicRing.scale.setScalar(1.2 + frac * 7.2);
+      this.seismicRingMat.opacity = Math.max(0, (1 - frac) * 0.92);
+      if (this.seismicWaveTimer <= 0) this.seismicRing.visible = false;
+    }
 
     this.mat.uniforms.uTime.value = elapsedTime;
     this.mat.uniforms.uTelegraph.value = telegraphVal;
@@ -316,64 +499,21 @@ export class Zone2ChasmHostile {
 }
 
 export function createZone2Enemies(worldScene) {
-  return [
-    new Zone2ChasmHostile({
-      id: 'z2-reaper-1',
-      codexId: 'enemy-abyssal-reaper',
-      name: 'Abyssal Reaper',
-      archetype: 'reaper',
-      homePos: new THREE.Vector3(5.2, -7.2, -88),
-      baseHp: 140,
-      baseDamage: 32,
-      shardReward: 150,
-      worldScene,
-    }),
-    new Zone2ChasmHostile({
-      id: 'z2-lance-1',
-      codexId: 'enemy-void-lance',
-      name: 'Void Spire Lance',
-      archetype: 'lance',
-      homePos: new THREE.Vector3(-4.5, -10.5, -112),
-      baseHp: 115,
-      baseDamage: 28,
-      shardReward: 145,
-      worldScene,
-    }),
-    new Zone2ChasmHostile({
-      id: 'z2-reaper-2',
-      codexId: 'enemy-abyssal-reaper',
-      name: 'Abyssal Reaper',
-      archetype: 'reaper',
-      homePos: new THREE.Vector3(-3.5, -18.0, -138),
-      baseHp: 150,
-      baseDamage: 34,
-      shardReward: 165,
-      worldScene,
-    }),
-    new Zone2ChasmHostile({
-      id: 'z2-juggernaut-1',
-      codexId: 'enemy-fracture-juggernaut',
-      name: 'Fracture Juggernaut',
-      archetype: 'juggernaut',
-      homePos: new THREE.Vector3(0, -20.0, -184),
-      baseHp: 245,
-      baseDamage: 42,
-      shardReward: 240,
-      hitRadius: 2.2,
-      worldScene,
-    }),
-    new Zone2ChasmHostile({
-      id: 'z2-lance-2',
-      codexId: 'enemy-void-lance',
-      name: 'Void Spire Lance',
-      archetype: 'lance',
-      homePos: new THREE.Vector3(4.2, -17.5, -196),
-      baseHp: 125,
-      baseDamage: 30,
-      shardReward: 155,
-      worldScene,
-    }),
-  ];
+  return LEVEL2_ENCOUNTER_SPAWNS.map(
+    (s) =>
+      new Zone2ChasmHostile({
+        id: s.id,
+        codexId: s.codexId,
+        name: s.name,
+        archetype: s.archetype,
+        homePos: new THREE.Vector3(s.pos[0], s.pos[1], s.pos[2]),
+        baseHp: s.baseHp,
+        baseDamage: s.baseDamage,
+        shardReward: s.shardReward,
+        hitRadius: s.hitRadius || 1.65,
+        worldScene,
+      })
+  );
 }
 
 /**
@@ -406,6 +546,7 @@ export class KhorVexisBoss {
     this.hitRadius = 3.3;
     this.alive = true;
     this.engaged = false;
+    this.veilLocked = true; // Hidden & dormant behind opaque Arbitral Sanctum Resonance Veil until traversed!
     this.phase = 1; // 1 | 2 | 3
     this.state = 'DORMANT'; // DORMANT | IDLE | TELEGRAPH | CLEAVE | SPEARS | DETONATE | STAGGERED | RECOVERY
     this.stateTimer = 0;
@@ -426,40 +567,111 @@ export class KhorVexisBoss {
       telegraphColor: 0xfde047,
       fresnelPower: 1.65,
     });
+    const obsidianMat = createMineralTrimMaterial({
+      color: 0x120512,
+      emissive: 0xe11d48,
+      emissiveIntensity: 0.38,
+      roughness: 0.24,
+      metalness: 0.78,
+    });
+    const goldMat = createGlowAccentMaterial(0xfde047, 0.94);
 
-    // Towering Arbiter Blade-Monolith Body
+    // Towering Arbiter Blade-Monolith Body + Royal Mantle Collar + Horned Judicial Crown
     this.core = new THREE.Mesh(new THREE.OctahedronGeometry(2.6, 1), this.mat);
-    this.core.scale.set(0.95, 1.65, 0.95);
+    this.core.scale.set(0.95, 1.68, 0.95);
     this.group.add(this.core);
 
-    // Twin Orbital Cleaver Blades
+    const royalMantle = buildSegmentedPlateRing({
+      count: 8,
+      radius: 2.75,
+      plateWidth: 0.98,
+      plateHeight: 1.65,
+      plateDepth: 0.32,
+      tilt: 0.28,
+      material: obsidianMat,
+      glowColor: 0xfde047,
+    });
+    royalMantle.position.y = 0.65;
+    this.group.add(royalMantle);
+
+    const judgeCrest = buildCrystalCluster({
+      count: 8,
+      radius: 1.45,
+      heightMin: 1.5,
+      heightMax: 2.8,
+      tipRadius: 0.08,
+      baseRadius: 0.36,
+      radialTilt: 0.32,
+      material: obsidianMat,
+      yOffset: 2.9,
+    });
+    this.group.add(judgeCrest);
+
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.26, 0.36), goldMat);
+    visor.position.set(0, 1.65, 2.15);
+    this.group.add(visor);
+
+    // Articulated Twin Cleaved-Crystal Greatswords (multi-part blades with golden edges & crossguards!)
     this.blades = [];
     for (const side of [-1, 1]) {
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.45, 5.2, 1.15), this.mat);
-      blade.position.set(side * 3.4, 0.2, 0);
-      blade.rotation.z = side * 0.28;
-      this.group.add(blade);
-      this.blades.push(blade);
+      const pivot = new THREE.Group();
+      pivot.position.set(side * 3.65, 0.35, 0.35);
+      const sword = buildArticulatedBlade({
+        length: 5.4,
+        width: 0.68,
+        thickness: 0.22,
+        bladeMat: obsidianMat,
+        edgeColor: 0xfde047,
+        guardMat: this.mat,
+        curved: false,
+      });
+      sword.position.y = -2.2;
+      sword.rotation.z = side * 0.22;
+      pivot.add(sword);
+      this.group.add(pivot);
+      this.blades.push(pivot);
     }
 
+    // Unfurling Phase II / III Radiant Energy Wings
+    this.phaseWings = new THREE.Group();
+    for (const side of [-1, 1]) {
+      for (let w = 0; w < 3; w += 1) {
+        const wingPinion = new THREE.Mesh(
+          new THREE.ConeGeometry(0.45 - w * 0.08, 5.2 - w * 0.8, 4),
+          w === 0 ? goldMat : obsidianMat
+        );
+        wingPinion.position.set(side * (3.6 + w * 1.15), 1.8 - w * 0.9, -1.65);
+        wingPinion.rotation.z = -side * (1.05 + w * 0.26);
+        wingPinion.scale.set(0.65, 1.0, 0.22);
+        this.phaseWings.add(wingPinion);
+      }
+    }
+    this.phaseWings.visible = false;
+    this.group.add(this.phaseWings);
+
     // Triple-Tier Gold Arbiter Crown Aura
-    this.bossCrown = new THREE.Mesh(
-      new THREE.TorusGeometry(2.6, 0.12, 6, 8),
+    this.bossCrown = new THREE.Group();
+    this.bossCrown.position.y = 5.2;
+    const crownRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.65, 0.12, 6, 8),
       new THREE.MeshBasicMaterial({ color: 0xfde047, toneMapped: false })
     );
-    this.bossCrown.rotation.x = Math.PI * 0.5;
-    this.bossCrown.position.y = 4.9;
+    crownRing.rotation.x = Math.PI * 0.5;
+    const crownNodes = buildEnergyVeinNodes({ count: 8, radius: 2.65, size: 0.24, color: 0xfbbf24 });
+    crownNodes.rotation.x = Math.PI * 0.5;
+    this.bossCrown.add(crownRing, crownNodes);
     this.group.add(this.bossCrown);
 
-    this.outerHalo = new THREE.Mesh(
-      new THREE.TorusGeometry(4.2, 0.12, 10, 56),
-      new THREE.MeshBasicMaterial({
-        color: 0xe11d48,
-        transparent: true,
-        opacity: 0.82,
-        toneMapped: false,
-      })
-    );
+    this.outerHaloMat = new THREE.MeshBasicMaterial({
+      color: 0xe11d48,
+      transparent: true,
+      opacity: 0.84,
+      toneMapped: false,
+    });
+    this.outerHalo = new THREE.Group();
+    const outerRingMesh = new THREE.Mesh(new THREE.TorusGeometry(4.35, 0.13, 10, 56), this.outerHaloMat);
+    const outerHaloNodes = buildEnergyVeinNodes({ count: 8, radius: 4.35, size: 0.24, color: 0xfde047 });
+    this.outerHalo.add(outerRingMesh, outerHaloNodes);
     this.group.add(this.outerHalo);
 
     this.waveMat = new THREE.MeshBasicMaterial({
@@ -474,6 +686,40 @@ export class KhorVexisBoss {
     this.group.add(this.waveMesh);
     this.waveRadius = 0;
     this.waveHit = false;
+
+    // 2.5s monumental boss death animation
+    this.deathAnim = new DeathShatterController({
+      group: this.group,
+      mat: this.mat,
+      accentColor: 0xfbbf24,
+      duration: 2.5,
+      isBoss: true,
+      excludeObjects: [this.waveMesh],
+    });
+
+    // Concealed behind opaque Arbitral Sanctum Resonance Veil until traversed!
+    this.group.visible = false;
+  }
+
+  revealForCutscene() {
+    this.deathAnim?.reset();
+    this.veilLocked = false;
+    this.group.visible = true;
+    this.group.scale.setScalar(1);
+    this.group.position.copy(this.position);
+    this.hitFlash = 0.85;
+  }
+
+  awaken() {
+    if (this.engaged || !this.alive) return;
+    this.deathAnim?.reset();
+    this.veilLocked = false;
+    this.group.visible = true;
+    this.group.scale.setScalar(1);
+    this.engaged = true;
+    this.state = 'IDLE';
+    this.stateTimer = 0.9;
+    this.onPhaseChange?.(1);
   }
 
   applyDepthModifiers(mods) {
@@ -484,19 +730,25 @@ export class KhorVexisBoss {
     if (this.alive && this.integrity > this.maxIntegrity) this.integrity = this.maxIntegrity;
   }
 
-  reset() {
+  reset({ veilLocked = true } = {}) {
+    this.deathAnim?.reset();
     this.position.copy(this.homePos);
     this.velocity.set(0, 0, 0);
     this.integrity = this.maxIntegrity;
     this.alive = true;
     this.engaged = false;
+    this.veilLocked = Boolean(veilLocked);
     this.phase = 1;
     this.state = 'DORMANT';
     this.stateTimer = 0;
     this.hitFlash = 0;
     this.waveMesh.visible = false;
-    this.group.visible = true;
+    if (this.phaseWings) this.phaseWings.visible = false;
+    this.mat.uniforms.uRimColor.value.setHex(0xe11d48);
+    this.outerHaloMat?.color.setHex(0xe11d48);
+    this.group.visible = !this.veilLocked;
     this.group.position.copy(this.position);
+    this.group.scale.setScalar(1);
     this._clearSpears();
   }
 
@@ -519,6 +771,7 @@ export class KhorVexisBoss {
   takeDamage(amount, knockbackDir, { heavy = false, plunge = false } = {}) {
     if (!this.alive) return { killed: false, critical: false };
     if (!this.engaged) {
+      this.revealForCutscene();
       this.engaged = true;
       this.state = 'IDLE';
       this.stateTimer = 0.8;
@@ -533,20 +786,23 @@ export class KhorVexisBoss {
     if (this.phase === 1 && pct <= 0.65 && this.integrity > 0) {
       this.phase = 2;
       this.mat.uniforms.uRimColor.value.setHex(0xf97316);
-      this.outerHalo.material.color.setHex(0xf97316);
+      this.outerHaloMat?.color.setHex(0xf97316);
+      if (this.phaseWings) this.phaseWings.visible = true;
       this.onPhaseChange?.(2);
     } else if (this.phase === 2 && pct <= 0.3 && this.integrity > 0) {
       this.phase = 3;
       this.mat.uniforms.uRimColor.value.setHex(0xfbbf24);
-      this.outerHalo.material.color.setHex(0xfbbf24);
+      this.outerHaloMat?.color.setHex(0xfbbf24);
+      if (this.phaseWings) this.phaseWings.visible = true;
       this.onPhaseChange?.(3);
     }
 
     if (this.integrity <= 0) {
       this.alive = false;
       this.engaged = false;
-      this.group.visible = false;
+      this.waveMesh.visible = false;
       this._clearSpears();
+      this.deathAnim.trigger();
       this.onDefeated?.();
       return { killed: true, critical: isStag };
     }
@@ -555,7 +811,16 @@ export class KhorVexisBoss {
 
   update(dt, elapsedTime, playerPos, audio, onHitPlayer, { telegraphScale = 1.0 } = {}) {
     this._updateSpears(dt, playerPos, onHitPlayer, audio);
-    if (!this.alive) return;
+    if (!this.alive) {
+      if (this.deathAnim?.active) this.deathAnim.update(dt);
+      return;
+    }
+
+    // Bulletproof visibility invariant: Khor-Vexis can NEVER be engaged or unlocked while invisible!
+    if (this.engaged || !this.veilLocked) {
+      this.group.visible = true;
+      if (this.group.scale.x < 0.5) this.group.scale.setScalar(1);
+    }
 
     this.hitFlash = Math.max(0, this.hitFlash - dt * 4.2);
     this.stateTimer = Math.max(0, this.stateTimer - dt);
@@ -565,11 +830,9 @@ export class KhorVexisBoss {
     let telegraphVal = 0;
 
     if (this.state === 'DORMANT') {
+      if (this.veilLocked) return;
       if (dist < 22.0) {
-        this.engaged = true;
-        this.state = 'IDLE';
-        this.stateTimer = 0.9;
-        this.onPhaseChange?.(1);
+        this.awaken();
       }
     } else if (this.state === 'IDLE') {
       const dir = dist > 0.01 ? toP.clone().normalize() : new THREE.Vector3(0, 0, 1);
@@ -674,10 +937,19 @@ export class KhorVexisBoss {
     this.core.rotation.y = elapsedTime * (0.9 + this.phase * 0.35);
     this.outerHalo.rotation.x = elapsedTime * 1.1;
     this.outerHalo.rotation.y = -elapsedTime * 0.8;
-    this.bossCrown.rotation.z = elapsedTime * 1.6;
+    this.bossCrown.rotation.y = elapsedTime * 1.6;
     this.blades.forEach((b, idx) => {
-      b.position.y = Math.sin(elapsedTime * 2.6 + idx * Math.PI) * 0.65;
+      const side = idx === 0 ? -1 : 1;
+      b.position.y = 0.35 + Math.sin(elapsedTime * 2.6 + idx * Math.PI) * 0.55;
+      const targetPitch =
+        this.state === 'TELEGRAPH' ? -0.85 : this.state === 'CLEAVE' ? 1.15 : Math.sin(elapsedTime * 2.0 + idx) * 0.14;
+      b.rotation.x += (targetPitch - b.rotation.x) * Math.min(1, dt * 11);
+      b.rotation.y = side * (this.state === 'CLEAVE' ? 0.45 : 0.12);
     });
+    if (this.phaseWings?.visible) {
+      const flap = 1 + Math.sin(elapsedTime * 4.2) * 0.08;
+      this.phaseWings.scale.set(flap, 1, 1);
+    }
 
     this.mat.uniforms.uTime.value = elapsedTime;
     this.mat.uniforms.uTelegraph.value = telegraphVal;

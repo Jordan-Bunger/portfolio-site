@@ -7,6 +7,7 @@
  */
 
 import * as THREE from 'three';
+import { LEVEL1_DUNGEON_GRAPH, LEVEL2_DUNGEON_GRAPH } from '../data/dungeonGraph.js';
 
 export class AlienFlora {
   constructor() {
@@ -14,10 +15,13 @@ export class AlienFlora {
     this.fronds = [];
     this.corals = [];
     this.ventParticles = [];
+    this.tubeCaps = [];
 
     this._buildPiezoFronds();
     this._buildSilicaCorals();
     this._buildThermalVents();
+    this._buildInstancedFanCorals();
+    this._buildLevel2HydrothermalFlora();
   }
 
   _buildPiezoFronds() {
@@ -35,21 +39,36 @@ export class AlienFlora {
     });
 
     const clusterCenters = [
-      [-14, -6.4, 8],
-      [-11, -6.4, -7],
-      [13, -6.4, 9],
-      [15, -6.4, -6],
-      [-4, -6.4, -14],
-      [6, -6.4, 15],
+      // Attunement Shallows Grotto
+      [-12, -6.2, 8],
+      [12, -6.2, 9],
+      [-11, -6.2, -10],
+      [11, -6.2, -12],
+      // Kelp Fork Cavern & East Sunlight Alcove
+      [25, -6.2, -66],
+      [42, -6.2, -64],
+      [28, -6.2, -80],
+      [62, -1.5, -92],
+      // Mid-Trench Hub Cavern
+      [-16, -6.2, -132],
+      [-35, -6.2, -146],
+      // Sunken Keystone Vault
+      [-55, -10.5, -90],
+      [-71, -10.5, -98],
+      // Thermal Canyon Vault & Sentinel Vault
+      [10, -5.2, -206],
+      [29, -5.2, -220],
+      [-10, -6.2, -250],
+      [10, -6.2, -258],
     ];
 
     for (const [cx, cy, cz] of clusterCenters) {
-      for (let i = 0; i < 6; i += 1) {
+      for (let i = 0; i < 5; i += 1) {
         const mesh = new THREE.Mesh(frondGeo, frondMat);
-        const a = (i / 6) * Math.PI * 2 + Math.random() * 0.4;
+        const a = (i / 5) * Math.PI * 2 + Math.random() * 0.4;
         const r = 0.6 + Math.random() * 2.2;
         mesh.position.set(cx + Math.cos(a) * r, cy, cz + Math.sin(a) * r);
-        const hScale = 0.65 + Math.random() * 0.9;
+        const hScale = 0.75 + Math.random() * 1.15;
         mesh.scale.set(0.8 + Math.random() * 0.4, hScale, 0.8 + Math.random() * 0.4);
         this.group.add(mesh);
         this.fronds.push({
@@ -66,10 +85,16 @@ export class AlienFlora {
     const coralPositions = [
       [-6.5, -5.8, 9.5],
       [7.8, -5.8, 7.2],
-      [-12.5, -5.8, -1.5],
-      [11.4, -5.8, -10.2],
-      [1.8, -5.8, -4.5],
-      [-3.5, 4.9, -9.8],
+      [-9.5, -5.8, -28.0],
+      [8.5, -5.8, -58.0],
+      [-2.5, -5.8, -88.0],
+      [11.0, -5.8, -104.0],
+      [-7.5, -5.8, -142.0],
+      [8.0, -5.8, -154.0],
+      [9.5, -5.8, -196.0],
+      [-9.5, -5.8, -228.0],
+      [-4.2, 4.1, -254.0],
+      [4.2, 4.1, -258.0],
     ];
 
     const spireGeo = new THREE.OctahedronGeometry(0.65, 0);
@@ -98,9 +123,12 @@ export class AlienFlora {
 
   _buildThermalVents() {
     const ventPositions = [
-      [-16, -6.5, -12],
-      [16, -6.5, 2],
-      [-2, -6.5, 19],
+      [-14, -6.5, -16],
+      [12, -6.5, -62],
+      [-11, -6.5, -112],
+      [12, -6.5, -182],
+      [-13, -6.5, -236],
+      [14, -6.5, -264],
     ];
     const chimneyGeo = new THREE.CylinderGeometry(0.7, 1.5, 2.2, 7);
     const chimneyMat = new THREE.MeshStandardMaterial({
@@ -140,6 +168,118 @@ export class AlienFlora {
         });
       }
     }
+  }
+
+  _buildInstancedFanCorals() {
+    // 52 Instanced Glowing Crystalline Fan-Corals decorating Level 1 shelves & corridor edges (1 draw call!)
+    const fanGeo = new THREE.CircleGeometry(1.15, 7, 0, Math.PI);
+    const fanMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.62,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+      depthWrite: false,
+    });
+    const palette = [0x22d3ee, 0x34d399, 0x5eead4, 0xfde047, 0x38bdf8];
+    const dummy = new THREE.Object3D();
+    const entries = [];
+
+    for (let i = 0; i < LEVEL1_DUNGEON_GRAPH.chambers.length; i += 1) {
+      const ch = LEVEL1_DUNGEON_GRAPH.chambers[i];
+      const floorY = ch.floorY ?? -6.2;
+      for (let k = 0; k < 6; k += 1) {
+        const a = (k / 6) * Math.PI * 2 + i * 0.4;
+        const rX = ch.rx * 0.62;
+        const rZ = ch.rz * 0.62;
+        dummy.position.set(
+          ch.center[0] + Math.cos(a) * rX,
+          floorY + 0.05,
+          ch.center[2] + Math.sin(a) * rZ
+        );
+        const sc = 0.72 + ((i * 3 + k) % 4) * 0.28;
+        dummy.scale.set(sc * 1.15, sc * 1.35, sc);
+        dummy.rotation.set(0.15, a + Math.PI * 0.5, ((k % 2) - 0.5) * 0.24);
+        dummy.updateMatrix();
+        entries.push({
+          matrix: dummy.matrix.clone(),
+          color: palette[(i + k) % palette.length],
+        });
+      }
+    }
+
+    const fanInst = new THREE.InstancedMesh(fanGeo, fanMat, entries.length);
+    const tmpCol = new THREE.Color();
+    entries.forEach((e, idx) => {
+      fanInst.setMatrixAt(idx, e.matrix);
+      tmpCol.setHex(e.color);
+      fanInst.setColorAt(idx, tmpCol);
+    });
+    fanInst.instanceMatrix.needsUpdate = true;
+    if (fanInst.instanceColor) fanInst.instanceColor.needsUpdate = true;
+    this.group.add(fanInst);
+  }
+
+  _buildLevel2HydrothermalFlora() {
+    // 48 Instanced Level 2 Hydrothermal Tube-Worms & Spore-Lantern Polyps guiding the dark Fracture Chasm (2 draw calls!)
+    const stalkGeo = new THREE.CylinderGeometry(0.12, 0.24, 1.9, 6);
+    stalkGeo.translate(0, 0.95, 0);
+    const stalkMat = new THREE.MeshStandardMaterial({
+      color: 0x1a102c,
+      emissive: 0x3b0764,
+      emissiveIntensity: 0.4,
+      roughness: 0.55,
+      metalness: 0.35,
+      flatShading: true,
+    });
+    const capGeo = new THREE.OctahedronGeometry(0.28, 0);
+    const capMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.88,
+      toneMapped: false,
+    });
+
+    const palette = [0xfbbf24, 0xc084fc, 0xe879f9, 0xf59e0b];
+    const dummy = new THREE.Object3D();
+    const stalks = [];
+
+    for (let i = 0; i < LEVEL2_DUNGEON_GRAPH.chambers.length; i += 1) {
+      const ch = LEVEL2_DUNGEON_GRAPH.chambers[i];
+      const floorY = ch.floorY ?? -25.0;
+      for (let k = 0; k < 4; k += 1) {
+        const a = (k / 4) * Math.PI * 2 + i * 0.65;
+        const x = ch.center[0] + Math.cos(a) * ch.rx * 0.66;
+        const z = ch.center[2] + Math.sin(a) * ch.rz * 0.66;
+        const hScale = 0.72 + ((i * 5 + k) % 4) * 0.32;
+        dummy.position.set(x, floorY, z);
+        dummy.scale.set(0.9, hScale, 0.9);
+        dummy.rotation.set((k - 0.5) * 0.16, a, Math.cos(a) * 0.14);
+        dummy.updateMatrix();
+        stalks.push({
+          matrix: dummy.matrix.clone(),
+          capPos: new THREE.Vector3(x + Math.cos(a) * 0.14, floorY + 1.9 * hScale + 0.14, z),
+          scale: 0.75 + ((i + k) % 3) * 0.25,
+          phase: i * 0.7 + k * 1.9,
+          color: palette[(i + k) % palette.length],
+        });
+      }
+    }
+
+    const stalkInst = new THREE.InstancedMesh(stalkGeo, stalkMat, stalks.length);
+    this.tubeCapInst = new THREE.InstancedMesh(capGeo, capMat, stalks.length);
+    this.tubeCapInst.frustumCulled = false;
+    const tmpCol = new THREE.Color();
+    stalks.forEach((st, idx) => {
+      stalkInst.setMatrixAt(idx, st.matrix);
+      tmpCol.setHex(st.color);
+      this.tubeCapInst.setColorAt(idx, tmpCol);
+      this.tubeCaps.push({ idx, pos: st.capPos, scale: st.scale, phase: st.phase });
+    });
+    stalkInst.instanceMatrix.needsUpdate = true;
+    if (this.tubeCapInst.instanceColor) this.tubeCapInst.instanceColor.needsUpdate = true;
+    this.group.add(stalkInst, this.tubeCapInst);
+    this._capDummy = new THREE.Object3D();
   }
 
   update(dt, elapsedTime, playerPos, playerSpeed, audio) {
@@ -187,6 +327,20 @@ export class AlienFlora {
       if (vp.mesh.position.y > vp.baseY + 11.5) {
         vp.mesh.position.y = vp.baseY;
       }
+    }
+
+    // 4. Pulsing Level 2 hydrothermal spore-lantern caps
+    if (this.tubeCapInst && this._capDummy) {
+      const d = this._capDummy;
+      for (const tc of this.tubeCaps) {
+        const pulse = 1.0 + Math.sin(elapsedTime * 2.4 + tc.phase) * 0.2;
+        d.position.set(tc.pos.x, tc.pos.y + Math.sin(elapsedTime * 1.6 + tc.phase) * 0.08, tc.pos.z);
+        d.rotation.set(0, elapsedTime * 0.9 + tc.phase, 0);
+        d.scale.setScalar(tc.scale * pulse);
+        d.updateMatrix();
+        this.tubeCapInst.setMatrixAt(tc.idx, d.matrix);
+      }
+      this.tubeCapInst.instanceMatrix.needsUpdate = true;
     }
   }
 }

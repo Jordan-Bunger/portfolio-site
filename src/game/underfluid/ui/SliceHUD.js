@@ -42,9 +42,12 @@ export class SliceHUD {
     onOpenLoadout,
     onOpenCodex,
     onOpenMap,
+    onOpenObjectives,
     onOpenOptions,
     onCycleDroneStance,
     onTriggerDroneCombo,
+    onExitTrailer,
+    onRecordTrailer,
     initialTuning = {},
   } = {}) {
     this.callbacks = {
@@ -77,9 +80,12 @@ export class SliceHUD {
       onOpenLoadout,
       onOpenCodex,
       onOpenMap,
+      onOpenObjectives,
       onOpenOptions,
       onCycleDroneStance,
       onTriggerDroneCombo,
+      onExitTrailer,
+      onRecordTrailer,
     };
     this.showControlsHint = true;
     this._lastDisplayedShards = 0;
@@ -107,8 +113,9 @@ export class SliceHUD {
 
     this.root.innerHTML = `
       <style>[data-underfluid-hud] [hidden] { display: none !important; }</style>
-      <!-- Top-Left Vitals & Telemetry -->
-      <div style="position:absolute;top:16px;left:18px;display:flex;flex-direction:column;gap:7px;max-width:270px;">
+      <!-- Top-Left Vitals & Telemetry (Dark Glass Backdrop for 100% Contrast Against Caustic Shafts) -->
+      <div style="position:absolute;top:14px;left:16px;display:flex;flex-direction:column;gap:7px;max-width:276px;">
+        <div style="display:flex;flex-direction:column;gap:6px;padding:9px 12px;border-radius:12px;border:1px solid rgba(94,234,212,0.28);background:rgba(4,16,28,0.74);backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,0.38);">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10px;letter-spacing:0.12em;color:#5eead4;">
           <span style="font-weight:700;">SILICATE // UNDERFLUID</span>
           <span data-stat="device" style="padding:2px 6px;border-radius:999px;border:1px solid rgba(94,234,212,0.4);background:rgba(4,18,29,0.78);font-size:9px;color:#7dd3fc;">KB + MOUSE</span>
@@ -116,32 +123,33 @@ export class SliceHUD {
         </div>
 
         <div>
-          <div style="display:flex;justify-content:space-between;font-size:10px;letter-spacing:0.1em;margin-bottom:3px;color:#cbd5e1;">
+          <div style="display:flex;justify-content:space-between;font-size:10px;letter-spacing:0.1em;margin-bottom:3px;color:#e2e8f0;">
             <span>SILICATE INTEGRITY</span>
             <span style="display:flex;gap:8px;align-items:center;">
               <span data-stat="cores" style="color:#f472b6;">&#10070; 0</span>
               <span data-stat="shards" style="color:#fde047;">&#10022; 0</span>
             </span>
           </div>
-          <div style="width:236px;height:7px;border-radius:999px;background:rgba(15,23,42,0.78);border:1px solid rgba(94,234,212,0.38);overflow:hidden;">
+          <div style="width:236px;height:7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid rgba(94,234,212,0.45);overflow:hidden;">
             <div data-bar="integrity" style="height:100%;width:100%;background:linear-gradient(90deg,#06b6d4,#5eead4);transition:width 0.12s ease;"></div>
           </div>
         </div>
 
         <div>
-          <div style="font-size:10px;letter-spacing:0.1em;margin-bottom:3px;color:#cbd5e1;">PIEZO-CHARGE</div>
-          <div style="width:206px;height:6px;border-radius:999px;background:rgba(15,23,42,0.78);border:1px solid rgba(250,204,21,0.38);overflow:hidden;">
+          <div style="font-size:10px;letter-spacing:0.1em;margin-bottom:3px;color:#e2e8f0;">PIEZO-CHARGE</div>
+          <div style="width:206px;height:6px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid rgba(250,204,21,0.45);overflow:hidden;">
             <div data-bar="charge" style="height:100%;width:100%;background:linear-gradient(90deg,#38bdf8,#fde047);transition:width 0.08s ease;"></div>
           </div>
         </div>
 
-        <div style="display:flex;gap:10px;align-items:center;font-size:10px;color:#94a3b8;flex-wrap:wrap;">
+        <div style="display:flex;gap:8px;align-items:center;font-size:10px;color:#cbd5e1;flex-wrap:wrap;">
           <span data-stat="flasks" style="color:#6ee7b7;font-weight:600;">&#9670;&#9670;&#9670; MEND [Q]</span>
           <span data-stat="biome-pill" style="padding:1px 6px;border-radius:999px;border:1px solid rgba(34,211,238,0.55);background:rgba(8,51,68,0.65);color:#67e8f9;font-size:9px;font-weight:700;">FLUID</span>
           <span data-stat="zone">SHALLOWS</span>
           <span data-stat="depth">-1.6m</span>
           <span data-stat="loop">D0</span>
           <span data-stat="xeno" style="color:#c084fc;">XG 0</span>
+        </div>
         </div>
 
         <!-- Helper Drone Squad Tactical Panel (3 Typed Drones w/ HP & Stance) -->
@@ -159,6 +167,13 @@ export class SliceHUD {
         <div data-el="counter-buff" hidden style="padding:4px 9px;border-radius:8px;border:1px solid rgba(232,121,249,0.75);background:rgba(112,26,117,0.52);font-size:10px;letter-spacing:0.08em;color:#fae8ff;">
           &#10022; HARMONIC COUNTER-RESONANCE ACTIVE
         </div>
+
+        <!-- Opt-In Active Objective Pin (hidden by default; toggle in Pause/Options) -->
+        <div data-el="objective-pin" hidden style="padding:7px 10px;border-radius:10px;border:1px solid rgba(250,204,21,0.38);background:rgba(4,14,26,0.78);backdrop-filter:blur(8px);display:flex;flex-direction:column;gap:2px;">
+          <span style="font-size:8px;letter-spacing:0.16em;color:#fde047;font-weight:700;">ACTIVE EXPEDITION DIRECTIVE</span>
+          <span data-obj-pin="title" style="font-size:10px;color:#f0fdfa;font-weight:700;"></span>
+          <span data-obj-pin="hint" style="font-size:9px;color:#94a3b8;line-height:1.3;"></span>
+        </div>
       </div>
 
       <!-- Top-Right Dock (Clean Commercial-Indie Action Strip + Tutorial Card) -->
@@ -168,10 +183,13 @@ export class SliceHUD {
             &#9632; STOP AI DEMO [B]
           </button>
           <button data-action="enter-nexus" hidden type="button" style="cursor:pointer;padding:6px 10px;border-radius:999px;border:1px solid rgba(52,211,153,0.65);background:rgba(6,78,59,0.78);color:#a7f3d0;font-family:inherit;font-size:10px;font-weight:600;letter-spacing:0.08em;">
-            &#10022; NEXUS HUB
+            &#10022; NEXUS [N]
           </button>
           <button data-action="open-map" type="button" style="cursor:pointer;padding:6px 11px;border-radius:999px;border:1px solid rgba(192,132,252,0.62);background:rgba(4,18,29,0.84);color:#e9d5ff;font-family:inherit;font-size:10px;font-weight:700;letter-spacing:0.08em;">
             &#9678; MAP [M]
+          </button>
+          <button data-action="open-objectives" type="button" style="cursor:pointer;padding:6px 11px;border-radius:999px;border:1px solid rgba(250,204,21,0.58);background:rgba(4,18,29,0.84);color:#fef08a;font-family:inherit;font-size:10px;font-weight:700;letter-spacing:0.08em;">
+            &#10022; LOG [L]
           </button>
           <button data-action="open-codex" type="button" style="cursor:pointer;padding:6px 11px;border-radius:999px;border:1px solid rgba(56,189,248,0.6);background:rgba(4,18,29,0.84);color:#bae6fd;font-family:inherit;font-size:10px;font-weight:700;letter-spacing:0.08em;">
             &#9672; CODEX [J]
@@ -179,11 +197,11 @@ export class SliceHUD {
           <button data-action="open-loadout" type="button" style="cursor:pointer;padding:6px 11px;border-radius:999px;border:1px solid rgba(52,211,153,0.65);background:rgba(6,78,59,0.74);color:#a7f3d0;font-family:inherit;font-size:10px;font-weight:700;letter-spacing:0.08em;">
             LOADOUT [I]
           </button>
-          <button data-action="open-options" type="button" style="cursor:pointer;padding:6px 10px;border-radius:999px;border:1px solid rgba(148,163,184,0.45);background:rgba(4,18,29,0.84);color:#e2e8f0;font-family:inherit;font-size:10px;font-weight:600;letter-spacing:0.08em;">
-            &#9881; OPTIONS [O]
+          <button data-action="open-hub-pad" hidden type="button" style="cursor:pointer;padding:6px 11px;border-radius:999px;border:1px solid rgba(56,189,248,0.68);background:rgba(4,18,29,0.88);color:#bae6fd;font-family:inherit;font-size:10px;font-weight:700;letter-spacing:0.08em;">
+            &#9678; HUB [VIEW] &middot; MAP / CODEX / LOADOUT / NEXUS
           </button>
           <button data-action="toggle-pause" type="button" style="cursor:pointer;padding:6px 10px;border-radius:999px;border:1px solid rgba(94,234,212,0.52);background:rgba(4,18,29,0.84);color:#f0fdfa;font-family:inherit;font-size:10px;font-weight:700;letter-spacing:0.08em;">
-            MENU [ESC]
+            &#9776; MENU [ESC]
           </button>
         </div>
 
@@ -193,7 +211,7 @@ export class SliceHUD {
         <!-- Interactive Tutorial Card -->
         <div data-el="tutorial-card" data-hud-interactive style="width:min(305px,calc(100vw - 36px));padding:10px 12px;border-radius:12px;border:1px solid rgba(56,189,248,0.42);background:rgba(4,18,29,0.88);backdrop-filter:blur(10px);pointer-events:auto;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;">
-            <span data-tut="eyebrow" style="font-size:10px;letter-spacing:0.12em;color:#38bdf8;font-weight:600;">TUTORIAL &middot; 1/6</span>
+            <span data-tut="eyebrow" style="font-size:10px;letter-spacing:0.12em;color:#38bdf8;font-weight:600;">TUTORIAL &middot; 1/15</span>
             <div style="display:flex;gap:5px;">
               <button data-action="restart-tutorial" type="button" style="cursor:pointer;padding:2px 6px;border-radius:999px;border:1px solid rgba(148,163,184,0.3);background:transparent;color:#94a3b8;font-family:inherit;font-size:9px;">REPLAY</button>
               <button data-action="skip-tutorial" type="button" style="cursor:pointer;padding:2px 6px;border-radius:999px;border:1px solid rgba(148,163,184,0.3);background:transparent;color:#94a3b8;font-family:inherit;font-size:9px;">SKIP</button>
@@ -205,13 +223,16 @@ export class SliceHUD {
         </div>
       </div>
 
-      <!-- Bot / TAS Speedrun Spectator Panel (visible when Bot or TAS active) -->
-      <div data-el="tas-panel" data-hud-interactive hidden style="position:absolute;top:174px;left:18px;width:274px;padding:11px 13px;border-radius:12px;border:1px solid rgba(192,132,252,0.52);background:rgba(9,10,26,0.9);backdrop-filter:blur(12px);pointer-events:auto;display:flex;flex-direction:column;gap:8px;">
+      <!-- Bot / TAS Speedrun Spectator Panel (positioned cleanly below the top-left vitals card!) -->
+      <div data-el="tas-panel" data-hud-interactive hidden style="position:absolute;top:178px;left:16px;width:276px;padding:11px 13px;border-radius:12px;border:1px solid rgba(192,132,252,0.52);background:rgba(9,10,26,0.92);backdrop-filter:blur(12px);pointer-events:auto;display:flex;flex-direction:column;gap:8px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <span data-tas="badge" style="font-size:10px;letter-spacing:0.14em;color:#e9d5ff;font-weight:600;">TAS // ANY% SPEEDRUN</span>
           <span data-tas="clock" style="font-size:13px;font-weight:700;color:#5eead4;">00:00.000</span>
         </div>
         <div data-tas="action" style="font-size:10px;color:#fde047;letter-spacing:0.08em;">INITIALIZING...</div>
+
+        <!-- Structured AI Decision Reasoning Box (Recruiter Data & AI Showcase) -->
+        <div data-tas="decision" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(56,189,248,0.3);background:rgba(4,16,30,0.72);font-size:9px;line-height:1.45;color:#cbd5e1;"></div>
 
         <div data-tas="splits" style="display:flex;flex-direction:column;gap:3px;font-size:10px;"></div>
 
@@ -268,22 +289,26 @@ export class SliceHUD {
         </div>
       </div>
 
-      <!-- Crisp Parry-Timing Flash Reticle (snaps onto incoming parryable hostile!) -->
-      <div data-el="parry-flash" hidden style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:54;display:flex;flex-direction:column;align-items:center;gap:4px;">
-        <div style="width:62px;height:62px;border-radius:999px;border:3px solid #fde047;box-shadow:0 0 22px #fde047, inset 0 0 14px rgba(253,224,71,0.55);background:radial-gradient(circle, rgba(253,224,71,0.24), transparent 70%);"></div>
-        <span data-parry-cue="label" style="padding:2px 8px;border-radius:999px;background:rgba(15,23,42,0.92);border:1px solid #fde047;color:#fef08a;font-size:10px;font-weight:700;letter-spacing:0.12em;white-space:nowrap;">⚡ PARRY [E]</span>
+      <!-- Crisp Parry-Timing Flash Reticle (strictly highest combat z-index so text popups/banners NEVER obscure it!) -->
+      <div data-el="parry-flash" hidden style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:72;display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <div style="width:64px;height:64px;border-radius:999px;border:3px solid #fde047;box-shadow:0 0 26px #fde047, inset 0 0 16px rgba(253,224,71,0.58);background:radial-gradient(circle, rgba(253,224,71,0.26), transparent 70%);"></div>
+        <span data-parry-cue="label" style="padding:3px 10px;border-radius:999px;background:rgba(4,10,22,0.96);border:1.5px solid #fde047;color:#fef08a;font-size:11px;font-weight:800;letter-spacing:0.13em;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,0.85), 0 0 14px rgba(253,224,71,0.45);">⚡ PARRY [E]</span>
       </div>
 
-      <!-- Locked Non-Boss Target Bar (sits cleanly below top action bar so it never overlaps!) -->
-      <div data-el="target-wrap" hidden style="position:absolute;top:94px;left:50%;transform:translateX(-50%);width:min(310px,38vw);text-align:center;">
-        <div data-el="target-name" style="font-size:11px;letter-spacing:0.13em;color:#fde68a;margin-bottom:4px;text-transform:uppercase;"></div>
-        <div style="height:6px;border-radius:999px;background:rgba(15,23,42,0.78);border:1px solid rgba(244,63,94,0.55);overflow:hidden;">
+      <!-- Locked Non-Boss Target Bar + Poise/Stagger Meter (sits cleanly below top action bar so it never overlaps!) -->
+      <div data-el="target-wrap" hidden style="position:absolute;top:94px;left:50%;transform:translateX(-50%);width:min(320px,40vw);text-align:center;z-index:49;">
+        <div data-el="target-name" style="font-size:11px;letter-spacing:0.13em;color:#fde68a;margin-bottom:4px;text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,0.9);"></div>
+        <div style="height:6px;border-radius:999px;background:rgba(15,23,42,0.82);border:1px solid rgba(244,63,94,0.55);overflow:hidden;">
           <div data-bar="target" style="height:100%;width:100%;background:linear-gradient(90deg,#f43f5e,#fb923c);transition:width 0.1s ease;"></div>
         </div>
+        <div style="margin-top:4px;height:4px;border-radius:999px;background:rgba(15,23,42,0.82);border:1px solid rgba(250,204,21,0.4);overflow:hidden;">
+          <div data-bar="target-poise" style="height:100%;width:100%;background:linear-gradient(90deg,#f59e0b,#fde047);transition:width 0.1s ease;"></div>
+        </div>
+        <div data-el="target-poise-label" style="margin-top:2px;font-size:8px;letter-spacing:0.14em;color:#fcd34d;text-shadow:0 1px 6px rgba(0,0,0,0.9);">POISE</div>
       </div>
 
       <!-- Xenolinguistic Alien Subtitle Box -->
-      <div data-el="subtitle" hidden style="position:absolute;bottom:112px;left:50%;transform:translateX(-50%);max-width:min(580px,88vw);padding:8px 16px;border-radius:10px;border:1px solid rgba(94,234,212,0.4);background:rgba(4,12,22,0.9);text-align:center;">
+      <div data-el="subtitle" hidden style="position:absolute;bottom:112px;left:50%;transform:translateX(-50%);max-width:min(580px,88vw);padding:8px 16px;border-radius:10px;border:1px solid rgba(94,234,212,0.4);background:rgba(4,12,22,0.9);text-align:center;z-index:46;">
         <div data-sub="speaker" style="font-size:9px;letter-spacing:0.16em;margin-bottom:2px;font-weight:600;"></div>
         <div data-sub="glyphs" style="font-size:15px;letter-spacing:0.24em;color:#ffffff;"></div>
         <div data-sub="phonetic" style="font-size:11px;color:#cbd5e1;margin-top:2px;"></div>
@@ -339,18 +364,24 @@ export class SliceHUD {
         <div style="height:10px;border-radius:999px;background:rgba(15,10,20,0.86);border:1px solid rgba(244,63,94,0.72);overflow:hidden;box-shadow:0 0 18px rgba(244,63,94,0.32);">
           <div data-bar="boss" style="height:100%;width:100%;background:linear-gradient(90deg,#9f1239,#f43f5e,#fb7185);transition:width 0.14s ease;"></div>
         </div>
+        <div data-boss="stagger-strip" hidden style="margin-top:4px;text-align:center;font-size:9px;font-weight:700;letter-spacing:0.16em;color:#5eead4;text-shadow:0 0 10px rgba(94,234,212,0.75);">
+          &#9889; SOVEREIGN STAGGERED &middot; CRITICAL VULNERABILITY WINDOW
+        </div>
       </div>
 
-      <!-- 2D Spatial Radar Minimap (Bottom-Right) -->
-      <div style="position:absolute;bottom:46px;right:18px;width:132px;height:132px;border-radius:999px;border:1px solid rgba(94,234,212,0.38);background:rgba(4,16,26,0.78);backdrop-filter:blur(8px);overflow:hidden;box-shadow:0 10px 26px rgba(0,0,0,0.45);">
+      <!-- 2D Spatial Radar Minimap (Bottom-Right — hidden in Tutorial & Nexus) -->
+      <div data-el="radar-wrap" style="position:absolute;bottom:46px;right:18px;width:132px;height:132px;border-radius:999px;border:1px solid rgba(94,234,212,0.38);background:rgba(4,16,26,0.78);backdrop-filter:blur(8px);overflow:hidden;box-shadow:0 10px 26px rgba(0,0,0,0.45);">
         <canvas data-el="radar" width="132" height="132" style="display:block;width:132px;height:132px;"></canvas>
       </div>
 
-      <!-- Floating Damage Numbers Layer -->
-      <div data-el="popups" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;"></div>
+      <!-- Bottom-Left Loot Acquisition Toast Feed (clear of vitals, telemetry & parry alerts) -->
+      <div data-el="loot-feed" style="position:absolute;bottom:164px;left:18px;display:flex;flex-direction:column-reverse;gap:6px;max-width:300px;pointer-events:none;z-index:49;"></div>
 
-      <!-- Center Event Banner -->
-      <div data-el="banner" hidden style="position:absolute;top:36%;left:50%;transform:translate(-50%,-50%);padding:10px 24px;border-radius:10px;border:1px solid rgba(94,234,212,0.55);background:rgba(4,18,29,0.92);font-size:14px;letter-spacing:0.2em;color:#5eead4;text-transform:uppercase;text-align:center;"></div>
+      <!-- Floating Damage Numbers Layer (strictly BELOW Parry Now alert!) -->
+      <div data-el="popups" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:44;"></div>
+
+      <!-- Center Event Banner (positioned high at 22% & below Parry Now z-index so it never covers parry prompts!) -->
+      <div data-el="banner" hidden style="position:absolute;top:22%;left:50%;transform:translate(-50%,-50%);padding:9px 22px;border-radius:10px;border:1px solid rgba(94,234,212,0.55);background:rgba(4,18,29,0.92);font-size:13px;letter-spacing:0.18em;color:#5eead4;text-transform:uppercase;text-align:center;z-index:48;transition:opacity 0.12s ease;"></div>
 
       <!-- Context Prompt -->
       <div data-el="prompt" hidden style="position:absolute;bottom:178px;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:999px;border:1px solid rgba(56,189,248,0.58);background:rgba(4,18,29,0.88);font-size:11px;letter-spacing:0.1em;color:#7dd3fc;"></div>
@@ -376,6 +407,29 @@ export class SliceHUD {
         <div style="width:min(540px,82vw);height:1px;background:linear-gradient(90deg,transparent,rgba(244,63,94,0.85),transparent);"></div>
       </div>
 
+      <!-- Cinematic Letterboxed Boss Intro Cutscene Overlay -->
+      <div data-el="cutscene-overlay" hidden style="position:fixed;inset:0;z-index:84;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;opacity:0;transition:opacity 0.35s ease;">
+        <div style="height:11vh;min-height:54px;background:linear-gradient(180deg,#020612 72%,rgba(2,6,18,0));border-bottom:1px solid rgba(255,255,255,0.08);"></div>
+        <div data-cut="card" style="display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transform:scale(0.96);transition:opacity 0.55s ease, transform 0.55s ease;">
+          <div data-cut="rule-top" style="width:min(460px,76vw);height:1px;background:linear-gradient(90deg,transparent,#f43f5e,transparent);"></div>
+          <div data-cut="title" style="font-family:'Space Grotesk',serif;font-size:clamp(24px,4.4vw,46px);font-weight:700;letter-spacing:0.26em;color:#fff1f2;text-shadow:0 0 28px rgba(244,63,94,0.85);text-align:center;padding-left:0.26em;"></div>
+          <div data-cut="subtitle" style="font-size:11px;letter-spacing:0.22em;color:#fde68a;text-transform:uppercase;text-align:center;"></div>
+          <div data-cut="rule-bot" style="width:min(460px,76vw);height:1px;background:linear-gradient(90deg,transparent,#f43f5e,transparent);"></div>
+        </div>
+        <div style="height:11vh;min-height:54px;background:linear-gradient(0deg,#020612 72%,rgba(2,6,18,0));border-top:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:flex-end;padding:0 24px;">
+          <span data-cut="skip" style="font-size:10px;letter-spacing:0.14em;color:#94a3b8;padding:4px 10px;border-radius:999px;border:1px solid rgba(148,163,184,0.35);background:rgba(4,12,24,0.72);">PRESS [SPACE] TO SKIP</span>
+        </div>
+      </div>
+
+      <!-- Opt-In Gameplay Telemetry & AI Inspector Card (hidden by default for pure immersion!) -->
+      <div data-el="telemetry-card" hidden style="position:absolute;bottom:48px;left:18px;width:274px;padding:10px 12px;border-radius:12px;border:1px solid rgba(56,189,248,0.45);background:rgba(4,14,26,0.88);backdrop-filter:blur(10px);pointer-events:none;display:flex;flex-direction:column;gap:5px;z-index:52;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:9px;letter-spacing:0.14em;color:#38bdf8;font-weight:700;">TELEMETRY // KAFKA STREAM</span>
+          <span data-tel="events" style="font-size:9px;color:#34d399;font-weight:700;">0 EVTS</span>
+        </div>
+        <div data-tel="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:9px;color:#cbd5e1;"></div>
+      </div>
+
       <!-- Bottom Controls Strip -->
       <div data-el="controls-strip" style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);padding:5px 14px;border-radius:999px;border:1px solid rgba(148,163,184,0.22);background:rgba(4,18,29,0.78);font-size:10px;letter-spacing:0.05em;color:#94a3b8;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;"></div>
     `;
@@ -396,37 +450,62 @@ export class SliceHUD {
     this.targetWrap = this.root.querySelector('[data-el="target-wrap"]');
     this.targetName = this.root.querySelector('[data-el="target-name"]');
     this.targetBar = this.root.querySelector('[data-bar="target"]');
+    this.targetPoiseBar = this.root.querySelector('[data-bar="target-poise"]');
+    this.targetPoiseLabel = this.root.querySelector('[data-el="target-poise-label"]');
     this.bossWrap = this.root.querySelector('[data-el="boss-wrap"]');
     this.bossNameEl = this.root.querySelector('[data-boss="name"]');
     this.bossPhaseEl = this.root.querySelector('[data-boss="phase"]');
     this.bossBar = this.root.querySelector('[data-bar="boss"]');
+    this.bossStaggerStrip = this.root.querySelector('[data-boss="stagger-strip"]');
+    this.lootFeedEl = this.root.querySelector('[data-el="loot-feed"]');
+    this.objectivePinEl = this.root.querySelector('[data-el="objective-pin"]');
+    this.objectivePinTitle = this.root.querySelector('[data-obj-pin="title"]');
+    this.objectivePinHint = this.root.querySelector('[data-obj-pin="hint"]');
     this.biomePill = this.root.querySelector('[data-stat="biome-pill"]');
     this.dronePanel = this.root.querySelector('[data-el="drone-panel"]');
     this.droneStanceBtn = this.root.querySelector('[data-action="cycle-drone-stance"]');
     this.droneComboBtn = this.root.querySelector('[data-action="trigger-drone-combo"]');
     this.droneListEl = this.root.querySelector('[data-el="drone-list"]');
 
-    this.root.querySelector('[data-action="open-loadout"]')?.addEventListener('click', (e) => {
+    this.loadoutBtn = this.root.querySelector('[data-action="open-loadout"]');
+    this.mapBtn = this.root.querySelector('[data-action="open-map"]');
+    this.objectivesBtn = this.root.querySelector('[data-action="open-objectives"]');
+    this.codexBtn = this.root.querySelector('[data-action="open-codex"]');
+    this.hubPadBtn = this.root.querySelector('[data-action="open-hub-pad"]');
+    this.radarWrap = this.root.querySelector('[data-el="radar-wrap"]');
+
+    this.loadoutBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
       this.callbacks.onOpenLoadout?.();
     });
-    this.root.querySelector('[data-action="open-map"]')?.addEventListener('click', (e) => {
+    this.mapBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
       this.callbacks.onOpenMap?.();
     });
-    this.root.querySelector('[data-action="open-codex"]')?.addEventListener('click', (e) => {
+    this.objectivesBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.callbacks.onOpenObjectives?.();
+    });
+    this.codexBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
       this.callbacks.onOpenCodex?.();
     });
-    this.root.querySelector('[data-action="open-options"]')?.addEventListener('click', (e) => {
+    this.hubPadBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
-      this.callbacks.onOpenOptions?.();
+      this.callbacks.onOpenHub?.();
     });
     this.toastStack = this.root.querySelector('[data-el="toast-stack"]');
     this.soulsValueEl = this.root.querySelector('[data-el="souls-value"]');
     this.soulsDeltaEl = this.root.querySelector('[data-el="souls-delta"]');
     this.deathOverlay = this.root.querySelector('[data-el="death-overlay"]');
     this.deathSubEl = this.root.querySelector('[data-el="death-sub"]');
+    this.cutsceneOverlay = this.root.querySelector('[data-el="cutscene-overlay"]');
+    this.cutCardEl = this.root.querySelector('[data-cut="card"]');
+    this.cutTitleEl = this.root.querySelector('[data-cut="title"]');
+    this.cutSubEl = this.root.querySelector('[data-cut="subtitle"]');
+    this.cutRuleTop = this.root.querySelector('[data-cut="rule-top"]');
+    this.cutRuleBot = this.root.querySelector('[data-cut="rule-bot"]');
+    this.cutSkipEl = this.root.querySelector('[data-cut="skip"]');
     this.droneStanceBtn?.addEventListener('click', () => {
       this.callbacks.onCycleDroneStance?.();
     });
@@ -473,7 +552,64 @@ export class SliceHUD {
     this.tasBadge = this.root.querySelector('[data-tas="badge"]');
     this.tasClock = this.root.querySelector('[data-tas="clock"]');
     this.tasAction = this.root.querySelector('[data-tas="action"]');
+    this.tasDecision = this.root.querySelector('[data-tas="decision"]');
     this.tasSplits = this.root.querySelector('[data-tas="splits"]');
+    this.telemetryCard = this.root.querySelector('[data-el="telemetry-card"]');
+    this.telEventsEl = this.root.querySelector('[data-tel="events"]');
+    this.telGridEl = this.root.querySelector('[data-tel="grid"]');
+
+    // Standalone Trailer Overlay mounted on document.body so gameplay HUD stays 100% hidden during Trailer playback!
+    this.trailerOverlay = document.createElement('div');
+    this.trailerOverlay.dataset.el = 'trailer-overlay';
+    this.trailerOverlay.style.cssText = `
+      position: fixed;
+      inset: 0;
+      z-index: 86;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      color: #f0fdfa;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    `;
+    this.trailerOverlay.innerHTML = `
+      <div style="height:10vh;min-height:48px;background:linear-gradient(180deg,#020612 78%,rgba(2,6,18,0));border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;padding:0 24px;">
+        <span data-tr="chapter" style="font-size:10px;letter-spacing:0.18em;color:#5eead4;font-weight:700;">SILICATE // UNDERFLUID · LIVE ENGINE TRAILER</span>
+        <span data-tr="rec-badge" hidden style="font-size:10px;letter-spacing:0.14em;color:#fb7185;font-weight:700;">&#9679; RECORDING .WEBM</span>
+      </div>
+      <div data-tr="card" style="display:flex;flex-direction:column;align-items:center;gap:8px;opacity:1;transform:translateY(0);transition:opacity 0.45s ease, transform 0.45s ease;padding:16px 28px;margin:0 auto;border-radius:14px;background:radial-gradient(ellipse at center, rgba(2,10,20,0.68) 0%, rgba(2,10,20,0) 75%);">
+        <div style="width:min(460px,78vw);height:1px;background:linear-gradient(90deg,transparent,#5eead4,transparent);"></div>
+        <div data-tr="headline" style="font-family:'Space Grotesk',sans-serif;font-size:clamp(24px,4.4vw,48px);font-weight:700;letter-spacing:0.2em;color:#f0fdfa;text-shadow:0 2px 24px rgba(34,211,238,0.75);text-align:center;"></div>
+        <div data-tr="sub" style="font-size:11px;letter-spacing:0.18em;color:#fde68a;text-transform:uppercase;text-align:center;text-shadow:0 1px 10px rgba(0,0,0,0.9);"></div>
+        <div style="width:min(460px,78vw);height:1px;background:linear-gradient(90deg,transparent,#5eead4,transparent);"></div>
+      </div>
+      <div data-hud-interactive style="height:10vh;min-height:48px;background:linear-gradient(0deg,#020612 78%,rgba(2,6,18,0));border-top:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;padding:0 24px;pointer-events:auto;">
+        <div style="width:min(260px,40vw);height:3px;border-radius:999px;background:rgba(148,163,184,0.24);overflow:hidden;">
+          <div data-tr="progress" style="height:100%;width:0%;background:linear-gradient(90deg,#22d3ee,#fde047);transition:width 0.12s linear;"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button data-action="record-trailer" type="button" style="cursor:pointer;padding:4px 10px;border-radius:999px;border:1px solid rgba(244,63,94,0.58);background:rgba(136,19,55,0.45);color:#fecdd3;font-family:inherit;font-size:9px;font-weight:700;letter-spacing:0.1em;">&#9679; EXPORT .WEBM</button>
+          <button data-action="exit-trailer" type="button" style="cursor:pointer;padding:4px 12px;border-radius:999px;border:1px solid rgba(148,163,184,0.42);background:rgba(4,12,24,0.82);color:#e2e8f0;font-family:inherit;font-size:10px;letter-spacing:0.12em;">EXIT [ESC / SPACE / A]</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(this.trailerOverlay);
+    this.trChapterEl = this.trailerOverlay.querySelector('[data-tr="chapter"]');
+    this.trRecBadgeEl = this.trailerOverlay.querySelector('[data-tr="rec-badge"]');
+    this.trCardEl = this.trailerOverlay.querySelector('[data-tr="card"]');
+    this.trHeadlineEl = this.trailerOverlay.querySelector('[data-tr="headline"]');
+    this.trSubEl = this.trailerOverlay.querySelector('[data-tr="sub"]');
+    this.trProgressEl = this.trailerOverlay.querySelector('[data-tr="progress"]');
+    this.trailerOverlay.querySelector('[data-action="exit-trailer"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.callbacks.onExitTrailer?.();
+    });
+    this.trailerOverlay.querySelector('[data-action="record-trailer"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.callbacks.onRecordTrailer?.();
+    });
     this.tasStickDot = this.root.querySelector('[data-tas="stick-dot"]');
     this.tasBtnPills = this.root.querySelector('[data-tas="btn-pills"]');
 
@@ -652,10 +788,13 @@ export class SliceHUD {
     if (!cue) {
       this.parryFlashEl.hidden = true;
       this.parryFlashEl.style.display = 'none';
+      if (this.bannerEl) this.bannerEl.style.opacity = '1';
       return;
     }
     this.parryFlashEl.hidden = false;
     this.parryFlashEl.style.display = 'flex';
+    // Dim any center event banner while a critical Parry/Dodge prompt is live so it never competes visually!
+    if (this.bannerEl && !this.bannerEl.hidden) this.bannerEl.style.opacity = '0.28';
     this.parryFlashEl.style.left = `${Math.max(54, Math.min(window.innerWidth - 54, cue.x)).toFixed(1)}px`;
     this.parryFlashEl.style.top = `${Math.max(70, Math.min(window.innerHeight - 90, cue.y)).toFixed(1)}px`;
     if (this.parryFlashLabel) {
@@ -844,25 +983,72 @@ export class SliceHUD {
   spawnDamagePopup(screenX, screenY, text, color = '#67e8f9') {
     if (!this.popupsLayer) return;
     const el = document.createElement('div');
+    // Offset slightly upward and laterally so combat popups never cover the centered PARRY NOW reticle!
+    const jitterX = (Math.random() - 0.5) * 34;
+    const x = Math.max(48, Math.min(window.innerWidth - 48, screenX + jitterX));
+    const y = Math.max(58, Math.min(window.innerHeight - 80, screenY - 28));
     el.textContent = text;
     el.style.cssText = `
       position:absolute;
-      left:${screenX.toFixed(1)}px;
-      top:${screenY.toFixed(1)}px;
+      left:${x.toFixed(1)}px;
+      top:${y.toFixed(1)}px;
       transform:translate(-50%,-50%);
       font-size:13px;
       font-weight:700;
       color:${color};
-      text-shadow:0 0 10px rgba(0,0,0,0.9);
+      text-shadow:0 0 10px rgba(0,0,0,0.92);
       transition:transform 0.65s ease-out, opacity 0.65s ease-out;
       opacity:1;
     `;
     this.popupsLayer.appendChild(el);
     requestAnimationFrame(() => {
-      el.style.transform = 'translate(-50%, -44px)';
+      el.style.transform = 'translate(-50%, -48px)';
       el.style.opacity = '0';
     });
     setTimeout(() => el.remove(), 700);
+  }
+
+  /**
+   * Displays a crisp rarity-badged Loot Acquisition toast in the bottom-left feed.
+   */
+  pushLootToast({ rarity = 'rare', title = 'RELIC ACQUIRED', detail = '', accent = '#38bdf8' } = {}) {
+    if (!this.lootFeedEl) return;
+    while (this.lootFeedEl.children.length >= 4) {
+      this.lootFeedEl.firstElementChild?.remove();
+    }
+    const card = document.createElement('div');
+    card.style.cssText = `
+      padding:8px 11px;
+      border-radius:10px;
+      border:1px solid ${accent}aa;
+      border-left:3px solid ${accent};
+      background:rgba(4,14,26,0.9);
+      backdrop-filter:blur(10px);
+      box-shadow:0 8px 22px rgba(0,0,0,0.48), 0 0 14px ${accent}22;
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+      transform:translateX(-14px);
+      opacity:0;
+      transition:transform 0.25s ease, opacity 0.3s ease;
+    `;
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="font-size:8px;font-weight:800;letter-spacing:0.14em;padding:1px 6px;border-radius:999px;background:${accent}26;color:${accent};text-transform:uppercase;">${rarity}</span>
+        <span style="font-size:10px;font-weight:700;color:#f0fdfa;">${title}</span>
+      </div>
+      ${detail ? `<div style="font-size:9px;color:#cbd5e1;line-height:1.3;">${detail}</div>` : ''}
+    `;
+    this.lootFeedEl.appendChild(card);
+    requestAnimationFrame(() => {
+      card.style.transform = 'translateX(0)';
+      card.style.opacity = '1';
+    });
+    setTimeout(() => {
+      card.style.opacity = '0';
+      card.style.transform = 'translateX(-10px)';
+      setTimeout(() => card.remove(), 320);
+    }, 5500);
   }
 
   flashBanner(text, durationMs = 1900) {
@@ -875,14 +1061,25 @@ export class SliceHUD {
     }, durationMs);
   }
 
-  _drawRadar({ playerPos, cameraYaw, enemies, boss, monolithPos, portal, updrafts, corpsePos }) {
+  _drawRadar({
+    playerPos,
+    cameraYaw,
+    enemies,
+    boss,
+    monolithPos,
+    checkpoints = [],
+    portal,
+    updrafts,
+    corpsePos,
+  }) {
     const ctx = this.radarCtx;
     if (!ctx) return;
     const w = 132;
     const h = 132;
     const cx = w * 0.5;
     const cy = h * 0.5;
-    const scale = 2.05; // ~32m radar radius
+    const scale = 1.85; // ~34m radar radius
+    const maxCullDist = 42; // Cull far-away Zone 1/2 entities so radar stays clean and accurate
 
     ctx.clearRect(0, 0, w, h);
 
@@ -898,9 +1095,11 @@ export class SliceHUD {
     // Helper: rotate world delta into player-facing radar coordinates
     const cosY = Math.cos(cameraYaw);
     const sinY = Math.sin(cameraYaw);
-    const toRadar = (wx, wz) => {
+    const toRadar = (wx, wz, { clampRim = false } = {}) => {
       const dx = wx - playerPos.x;
       const dz = wz - playerPos.z;
+      const worldDist = Math.hypot(dx, dz);
+      if (!clampRim && worldDist > maxCullDist) return null;
       const rx = dx * cosY - dz * sinY;
       const rz = dx * sinY + dz * cosY;
       let px = cx + rx * scale;
@@ -913,64 +1112,99 @@ export class SliceHUD {
       return [px, py];
     };
 
-    // Thermal updraft vents (soft emerald)
+    // Thermal updraft vents (soft emerald, culled beyond radar range)
     ctx.fillStyle = 'rgba(45, 212, 191, 0.45)';
     for (const u of updrafts || []) {
-      const [px, py] = toRadar(u.x, u.z);
+      const pt = toRadar(u.x, u.z);
+      if (!pt) continue;
       ctx.beginPath();
-      ctx.arc(px, py, 3, 0, Math.PI * 2);
+      ctx.arc(pt[0], pt[1], 2.8, 0, Math.PI * 2);
       ctx.fill();
     }
 
     // Droste portals (cyan & violet rings)
     if (portal) {
-      const [ex, ey] = toRadar(portal.entryPos.x, portal.entryPos.z);
-      ctx.strokeStyle = '#22f3e8';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
-      ctx.stroke();
-
-      const [ox, oy] = toRadar(portal.exitPos.x, portal.exitPos.z);
-      ctx.strokeStyle = '#a78bfa';
-      ctx.beginPath();
-      ctx.arc(ox, oy, 4.5, 0, Math.PI * 2);
-      ctx.stroke();
+      const ep = toRadar(portal.entryPos.x, portal.entryPos.z);
+      if (ep) {
+        ctx.strokeStyle = '#22f3e8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ep[0], ep[1], 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      const op = toRadar(portal.exitPos.x, portal.exitPos.z);
+      if (op) {
+        ctx.strokeStyle = '#a78bfa';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(op[0], op[1], 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
 
-    // Resonant Monolith (sky blue diamond)
-    if (monolithPos) {
-      const [mx, my] = toRadar(monolithPos.x, monolithPos.z);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(mx - 3, my - 3, 6, 6);
+    // Checkpoints / Resonant Monoliths (sky blue / gold diamonds)
+    const cpList = checkpoints.length ? checkpoints : monolithPos ? [monolithPos] : [];
+    for (const cp of cpList) {
+      if (!cp) continue;
+      const pt = toRadar(cp.x, cp.z);
+      if (!pt) continue;
+      ctx.fillStyle = cp.lit ? '#fde047' : '#38bdf8';
+      ctx.fillRect(pt[0] - 3, pt[1] - 3, 6, 6);
     }
 
-    // Fracture-Drop Corpse (gold diamond)
+    // Fracture-Drop Corpse (always clamped to rim so players can track lost shards!)
     if (corpsePos) {
-      const [fx, fy] = toRadar(corpsePos.x, corpsePos.z);
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.arc(fx, fy, 4, 0, Math.PI * 2);
-      ctx.fill();
+      const pt = toRadar(corpsePos.x, corpsePos.z, { clampRim: true });
+      if (pt) {
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(pt[0], pt[1], 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
     }
 
-    // Living hostiles
+    // Living hostiles (distance-culled, with vertical elevation triangles when >4.5m above/below)
     for (const e of enemies || []) {
-      if (!e.alive) continue;
-      const [ex, ey] = toRadar(e.position.x, e.position.z);
-      ctx.fillStyle = e.name === 'Basalt Sentinel' ? '#c084fc' : '#fb7185';
-      ctx.beginPath();
-      ctx.arc(ex, ey, e.name === 'Basalt Sentinel' ? 4.2 : 3.2, 0, Math.PI * 2);
-      ctx.fill();
+      if (!e.alive || !e.position) continue;
+      const pt = toRadar(e.position.x, e.position.z);
+      if (!pt) continue;
+      const dy = e.position.y - playerPos.y;
+      ctx.fillStyle = e.name === 'Basalt Sentinel' || e.isElite ? '#c084fc' : '#fb7185';
+      if (Math.abs(dy) > 4.5) {
+        ctx.beginPath();
+        if (dy > 0) {
+          ctx.moveTo(pt[0], pt[1] - 4.2);
+          ctx.lineTo(pt[0] - 3.6, pt[1] + 2.8);
+          ctx.lineTo(pt[0] + 3.6, pt[1] + 2.8);
+        } else {
+          ctx.moveTo(pt[0], pt[1] + 4.2);
+          ctx.lineTo(pt[0] - 3.6, pt[1] - 2.8);
+          ctx.lineTo(pt[0] + 3.6, pt[1] - 2.8);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(pt[0], pt[1], e.isElite ? 4.2 : 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
-    // Boss Vex-Khar (bright crimson beacon)
-    if (boss?.alive) {
-      const [bx, by] = toRadar(boss.position.x, boss.position.z);
-      ctx.fillStyle = '#ff2a5f';
-      ctx.beginPath();
-      ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
-      ctx.fill();
+    // Active zone boss (crimson beacon within 65m or while engaged — concealed while behind opaque Resonance Veil!)
+    if (boss?.alive && boss.position && !boss.veilLocked) {
+      const bDist = Math.hypot(boss.position.x - playerPos.x, boss.position.z - playerPos.z);
+      if (boss.engaged || bDist <= 65) {
+        const pt = toRadar(boss.position.x, boss.position.z, { clampRim: true });
+        if (pt) {
+          ctx.fillStyle = '#ff2a5f';
+          ctx.beginPath();
+          ctx.arc(pt[0], pt[1], 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     }
 
     // Center Player Chevron (pointing up)
@@ -1035,9 +1269,23 @@ export class SliceHUD {
         this.counterBuffEl.textContent = `✦ HARMONIC COUNTER ${state.counterResonanceSec.toFixed(1)}s (+28% DMG / +25% PARRY)`;
       }
     }
+    const isPad = activeDevice === 'gamepad';
+    const isHumanPad = (state.humanDevice || activeDevice) === 'gamepad';
     if (this.nexusBtn) {
-      this.nexusBtn.hidden = !state.nexusUnlocked && state.activeRealm !== 'nexus';
-      this.nexusBtn.textContent = state.activeRealm === 'nexus' ? '↩ RETURN TO BASIN' : '✦ CRYSTALLINE NEXUS';
+      const showNexusKbm = Boolean((state.nexusUnlocked || state.activeRealm === 'nexus') && !isHumanPad);
+      this.nexusBtn.hidden = !showNexusKbm;
+      this.nexusBtn.textContent =
+        state.activeRealm === 'nexus' ? '↩ RETURN TO BASIN [N]' : '✦ NEXUS [N]';
+    }
+    if (this.mapBtn) this.mapBtn.hidden = isHumanPad;
+    if (this.objectivesBtn) this.objectivesBtn.hidden = isHumanPad;
+    if (this.codexBtn) this.codexBtn.hidden = isHumanPad;
+    if (this.loadoutBtn) this.loadoutBtn.hidden = isHumanPad;
+    if (this.hubPadBtn) {
+      this.hubPadBtn.hidden = !isHumanPad;
+      this.hubPadBtn.textContent = state.nexusUnlocked
+        ? '◎ HUB [VIEW] · MAP / LOG / CODEX / LOADOUT / NEXUS'
+        : '◎ HUB [VIEW] · MAP / LOG / CODEX / LOADOUT';
     }
     if (this.voiceBtn && state.voiceMode) {
       const lbl = { relay: 'VOICE: RELAY', alien: 'VOICE: ALIEN', off: 'VOICE: OFF' };
@@ -1051,13 +1299,15 @@ export class SliceHUD {
       const isAuto = botSnap.mode !== 'human';
       this.stopBotBtn.hidden = !isAuto;
       if (isAuto) {
+        const stopPrompt = isHumanPad ? '[MENU]' : '[B]';
         this.stopBotBtn.textContent =
-          botSnap.mode === 'tas' ? '■ STOP TAS [B]' : '■ STOP AI DEMO [B]';
+          botSnap.mode === 'tas' ? `■ STOP TAS ${stopPrompt}` : `■ STOP AI DEMO ${stopPrompt}`;
       }
     }
 
     if (this.pauseBtn) {
-      this.pauseBtn.textContent = paused ? 'RESUME [ESC]' : 'MENU [ESC]';
+      const menuKey = isHumanPad ? '[MENU]' : '[ESC]';
+      this.pauseBtn.textContent = paused ? `RESUME ${menuKey}` : `☰ MENU ${menuKey}`;
     }
 
     if (this.botBtn && botSnap) {
@@ -1114,15 +1364,18 @@ export class SliceHUD {
     if (this.dronePanel && state.droneSnap) {
       const ds = state.droneSnap;
       const hasAnyDrones = (ds.unlockedCount ?? ds.drones?.length ?? 0) > 0;
+      const stanceKey = isPad ? '[D-PAD]' : '[G]';
+      const comboKey = isPad ? '[L3]' : '[V]';
+      const repairKey = isPad ? '[X]' : '[R]';
       this.dronePanel.hidden = state.activeRealm === 'nexus' || !hasAnyDrones;
       if (this.droneStanceBtn) {
-        this.droneStanceBtn.textContent = `STANCE [G]: ${ds.stanceLabel}`;
+        this.droneStanceBtn.textContent = `STANCE ${stanceKey}: ${ds.stanceLabel}`;
         this.droneStanceBtn.style.borderColor = ds.stanceColor;
         this.droneStanceBtn.style.color = ds.stanceColor;
       }
       if (this.droneComboBtn) {
         this.droneComboBtn.textContent = ds.comboReady
-          ? 'COMBO [V] READY'
+          ? `COMBO ${comboKey} READY`
           : `COMBO ${Math.ceil(ds.comboCooldown)}s`;
         this.droneComboBtn.style.opacity = ds.comboReady ? '1' : '0.5';
       }
@@ -1134,7 +1387,7 @@ export class SliceHUD {
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span style="color:${d.downed ? '#f59e0b' : d.accent};font-weight:700;">${d.name} · T${d.tier}</span>
               <span style="color:${d.downed ? '#fbbf24' : '#cbd5e1'};">${
-                d.downed ? 'DOWNED · REPAIR [R]' : `${d.hp}/${d.maxHp} HP`
+                d.downed ? `DOWNED · REPAIR ${repairKey}` : `${d.hp}/${d.maxHp} HP`
               }</span>
             </div>
             <div style="height:4px;border-radius:999px;background:rgba(15,23,42,0.85);overflow:hidden;">
@@ -1146,19 +1399,27 @@ export class SliceHUD {
       }
     }
 
-    // Boss Health Bar (supports both Vex-Khar and Tri-Biome Apex Aether-Khar)
-    if (this.bossWrap && boss) {
-      const showBoss = boss.alive && boss.engaged;
+    // Boss Health Bar — always hides cleanly when boss is null, defeated, or disengaged (BUG-04)
+    if (this.bossWrap) {
+      const showBoss = Boolean(boss && boss.alive && boss.engaged);
       this.bossWrap.hidden = !showBoss;
       if (showBoss) {
         if (this.bossNameEl) this.bossNameEl.textContent = boss.name || 'VEX-KHAR, THE PIEZO-CONDUIT';
         const pct = (boss.integrity / Math.max(1, boss.maxIntegrity)) * 100;
         this.bossBar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+        const phaseRoman = boss.phase === 3 ? 'III' : boss.phase === 2 ? 'II' : 'I';
         this.bossPhaseEl.textContent = boss.isTriBiomeApex
-          ? `PHASE ${boss.phase} · ${(boss.biome || 'fluid').toUpperCase()} (${boss.state})`
+          ? `PHASE ${phaseRoman} · ${(boss.biome || 'fluid').toUpperCase()} (${boss.state})`
+          : boss.id === 'boss-khor-vexis'
+          ? `PHASE ${phaseRoman}${
+              boss.phase === 3 ? ' · SOVEREIGN JUDGEMENT' : boss.phase === 2 ? ' · ARBITRAL FURY' : ''
+            } (${boss.state})`
           : boss.phase === 2
           ? `PHASE II · OVERDRIVE (${boss.state})`
           : `PHASE I (${boss.state})`;
+        if (this.bossStaggerStrip) {
+          this.bossStaggerStrip.hidden = boss.state !== 'STAGGERED';
+        }
       }
     }
 
@@ -1184,6 +1445,19 @@ export class SliceHUD {
           botSnap.mode === 'tas' ? formatTasTime(botSnap.tasElapsed) : `${botSnap.timeScale}× LIVE`;
         this.tasAction.textContent = botSnap.actionText;
 
+        if (this.tasDecision && botSnap.decision) {
+          const d = botSnap.decision;
+          this.tasDecision.innerHTML = `
+            <div style="display:flex;justify-content:space-between;color:#38bdf8;font-weight:700;">
+              <span>${d.stage}</span>
+              <span>${d.progressPct}% SLICE</span>
+            </div>
+            <div>TARGET: <span style="color:#f0fdfa;">${d.targetName}</span> (${d.targetDist}m)</div>
+            <div>THREAT: <span style="color:${d.threatKind === 'Clear' ? '#34d399' : '#fb7185'};">${d.threatKind}</span></div>
+            <div>UTILITY: <span style="color:#fde047;">${d.utilityAction}</span></div>
+          `;
+        }
+
         if (botSnap.mode === 'tas') {
           this.tasSplits.innerHTML = botSnap.splits
             .map(
@@ -1195,7 +1469,7 @@ export class SliceHUD {
             )
             .join('');
         } else {
-          this.tasSplits.innerHTML = `<div style="color:#94a3b8;">Autonomous Souls AI clearing Basin &rarr; Sanctuary &rarr; Boss</div>`;
+          this.tasSplits.innerHTML = `<div style="color:#94a3b8;">Human-Input Contract AI: L1 Vex-Khar &rarr; L2 Khor-Vexis</div>`;
         }
 
         const vi = botSnap.virtualInput;
@@ -1264,7 +1538,7 @@ export class SliceHUD {
       this.controlsStrip.hidden = !this.showControlsHint;
       this.controlsStrip.textContent =
         activeDevice === 'gamepad'
-          ? 'LS Move · RS Look · A Jump/Ascend · LT Dive · B Dodge · RB Slash · RT Pulse · LB Parry · Y Mend · View Loadout · Start Menu'
+          ? 'LS Move · RS Look · A Ascend · LT Dive · B Dodge · RB Slash · RT Pulse · LB Parry · Y Mend · View Hub · Menu Pause'
           : 'WASD Move · Space/C Vertical · LMB Slash · RMB/X Pulse · Shift Dash · E Parry · Q Mend · M Map · J Codex · I Loadout · Esc Menu';
     }
 
@@ -1275,9 +1549,12 @@ export class SliceHUD {
         if (tutorialSnap.completed) {
           this.tutEyebrow.textContent = 'TUTORIAL COMPLETE ✓';
           this.tutTitle.textContent = 'Enter Abyssal Cathedral North!';
-          this.tutInstruction.textContent =
-            'Ride Thermal Updrafts or Droste Portals north through the crimson arch to challenge VEX-KHAR — or press [B] to watch the TAS Speedrun!';
-          this.tutHint.textContent = 'Press [H] to hide, or click BOSS ARENA to warp straight there.';
+          this.tutInstruction.textContent = isPad
+            ? 'Swim north through Thermal Canyon to challenge VEX-KHAR, or open the Expedition Hub with [View] to inspect your 3D Map.'
+            : 'Swim north through Thermal Canyon to challenge VEX-KHAR, or press [M] to inspect your 3D World Map.';
+          this.tutHint.textContent = isPad
+            ? 'Open Menu [Menu] anytime to adjust options or difficulty.'
+            : 'Press [H] to hide this card, or [Esc] for Menu.';
         } else if (tutorialSnap.step) {
           this.tutEyebrow.textContent = `TUTORIAL · STEP ${tutorialSnap.stepIndex + 1}/${tutorialSnap.total}`;
           this.tutTitle.textContent = tutorialSnap.step.title;
@@ -1297,7 +1574,7 @@ export class SliceHUD {
     if (lockedTarget && lockedTarget.alive && !lockedTarget.isBoss) {
       this.targetWrap.hidden = false;
       const armorTag =
-        lockedTarget.name === 'Basalt Sentinel'
+        lockedTarget.name === 'Basalt Sentinel' || lockedTarget.name === 'Fracture Juggernaut'
           ? lockedTarget.armorBroken
             ? ' · ARMOR SHATTERED'
             : ' · ARMORED (PLUNGE/PARRY)'
@@ -1305,12 +1582,63 @@ export class SliceHUD {
       this.targetName.textContent = `${lockedTarget.name} · ${lockedTarget.state}${armorTag}`;
       const pct = (lockedTarget.integrity / Math.max(1, lockedTarget.maxIntegrity)) * 100;
       this.targetBar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      if (this.targetPoiseBar && this.targetPoiseLabel) {
+        const isStag = lockedTarget.state === 'STAGGERED';
+        const poisePct = isStag
+          ? Math.max(0, Math.min(100, ((lockedTarget.stateTimer || 0) / 2.6) * 100))
+          : Math.max(0, Math.min(100, lockedTarget._poisePct ?? 100));
+        this.targetPoiseBar.style.width = `${poisePct}%`;
+        this.targetPoiseBar.style.background = isStag
+          ? 'linear-gradient(90deg,#2dd4bf,#5eead4,#fde047)'
+          : 'linear-gradient(90deg,#d97706,#fbbf24)';
+        this.targetPoiseLabel.textContent = isStag
+          ? '⚡ STAGGERED · CRITICAL WINDOW (1.75× DMG)'
+          : 'POISE · PARRY OR HEAVY TO SHATTER';
+        this.targetPoiseLabel.style.color = isStag ? '#5eead4' : '#fcd34d';
+      }
     } else if (this.targetWrap) {
       this.targetWrap.hidden = true;
     }
 
+    if (this.objectivePinEl) {
+      const pin = state.activeObjectivePin;
+      const showPin = Boolean(pin && state.activeRealm !== 'tutorial');
+      this.objectivePinEl.hidden = !showPin;
+      this.objectivePinEl.style.display = showPin ? 'flex' : 'none';
+      if (showPin) {
+        if (this.objectivePinTitle) this.objectivePinTitle.textContent = pin.title || '';
+        if (this.objectivePinHint) this.objectivePinHint.textContent = pin.hint || '';
+      }
+    }
+
+    if (this.telemetryCard) {
+      const tel = state.telemetrySnap;
+      const showTel = Boolean(tel && tel.enabled && state.activeRealm === 'world');
+      this.telemetryCard.hidden = !showTel;
+      this.telemetryCard.style.display = showTel ? 'flex' : 'none';
+      if (showTel) {
+        if (this.telEventsEl) this.telEventsEl.textContent = `${tel.kafkaEvents} EVTS · LIVE`;
+        if (this.telGridEl) {
+          this.telGridEl.innerHTML = `
+            <div>DPS (10s): <strong style="color:#5eead4;">${tel.rollingDps}</strong></div>
+            <div>PARRY RATE: <strong style="color:#fde047;">${tel.parryRate}%</strong></div>
+            <div>PARRIES: <strong style="color:#f0fdfa;">${tel.parries}</strong></div>
+            <div>I-FRAME DODGES: <strong style="color:#f0fdfa;">${tel.dodges}</strong></div>
+            <div>FRACTURED: <strong style="color:#fb7185;">${tel.kills}</strong></div>
+            <div>BOSSES: <strong style="color:#c084fc;">${tel.bossKills}/2</strong></div>
+            <div>RARE+ RATE: <strong style="color:#38bdf8;">${tel.actualRarePct ?? 0}% (EV ${tel.expectedRarePct ?? 53}%)</strong></div>
+            <div>LOOT PITY: <strong style="color:#fde047;">${tel.pityCount ?? 0}/4 (${tel.pityTriggers ?? 0}x)</strong></div>
+          `;
+        }
+      }
+    }
+
     if (radarData) {
+      if (this.radarWrap) this.radarWrap.hidden = false;
       this._drawRadar(radarData);
+    } else {
+      if (this.radarWrap) this.radarWrap.hidden = true;
+      this.radarCtx?.clearRect(0, 0, 132, 132);
     }
   }
 
@@ -1374,11 +1702,89 @@ export class SliceHUD {
     }, 500);
   }
 
+  showBossCutscene({ title = 'BOSS', subtitle = '', accent = '#f43f5e', activeDevice = 'kbm' } = {}) {
+    if (!this.cutsceneOverlay) return;
+    if (this.cutTitleEl) {
+      this.cutTitleEl.textContent = title;
+      this.cutTitleEl.style.textShadow = `0 0 28px ${accent}`;
+    }
+    if (this.cutSubEl) this.cutSubEl.textContent = subtitle;
+    const ruleBg = `linear-gradient(90deg,transparent,${accent},transparent)`;
+    if (this.cutRuleTop) this.cutRuleTop.style.background = ruleBg;
+    if (this.cutRuleBot) this.cutRuleBot.style.background = ruleBg;
+    if (this.cutSkipEl) {
+      this.cutSkipEl.textContent =
+        activeDevice === 'gamepad' ? 'PRESS [A] TO SKIP' : 'PRESS [SPACE] TO SKIP';
+    }
+    if (this.cutCardEl) {
+      this.cutCardEl.style.opacity = '0';
+      this.cutCardEl.style.transform = 'scale(0.95)';
+    }
+    this.cutsceneOverlay.hidden = false;
+    requestAnimationFrame(() => {
+      if (this.cutsceneOverlay) this.cutsceneOverlay.style.opacity = '1';
+    });
+  }
+
+  setBossCutsceneTitleVisible(show) {
+    if (!this.cutCardEl) return;
+    this.cutCardEl.style.opacity = show ? '1' : '0';
+    this.cutCardEl.style.transform = show ? 'scale(1)' : 'scale(0.95)';
+  }
+
+  hideBossCutscene() {
+    if (!this.cutsceneOverlay) return;
+    this.cutsceneOverlay.style.opacity = '0';
+    if (this.cutCardEl) this.cutCardEl.style.opacity = '0';
+    setTimeout(() => {
+      if (this.cutsceneOverlay) this.cutsceneOverlay.hidden = true;
+    }, 360);
+  }
+
+  showTrailerOverlay({ chapter = '', headline = '', sub = '', recording = false } = {}) {
+    if (!this.trailerOverlay) return;
+    // Ensure main gameplay HUD stays strictly hidden during Trailer playback!
+    this.hide();
+    this.trailerOverlay.style.display = 'flex';
+    this.updateTrailerOverlay({ chapter, headline, sub, progress: 0, cardVisible: true, recording });
+    requestAnimationFrame(() => {
+      if (this.trailerOverlay) this.trailerOverlay.style.opacity = '1';
+    });
+  }
+
+  updateTrailerOverlay({ chapter, headline, sub, progress = 0, cardVisible = true, recording = false } = {}) {
+    if (!this.trailerOverlay) return;
+    if (chapter !== undefined && this.trChapterEl) this.trChapterEl.textContent = chapter;
+    if (headline !== undefined && this.trHeadlineEl) this.trHeadlineEl.textContent = headline;
+    if (sub !== undefined && this.trSubEl) this.trSubEl.textContent = sub;
+    if (this.trRecBadgeEl) this.trRecBadgeEl.hidden = !recording;
+    if (this.trProgressEl) {
+      this.trProgressEl.style.width = `${Math.max(0, Math.min(100, progress * 100)).toFixed(1)}%`;
+    }
+    if (this.trCardEl) {
+      this.trCardEl.style.opacity = cardVisible ? '1' : '0';
+      this.trCardEl.style.transform = cardVisible ? 'translateY(0)' : 'translateY(8px)';
+    }
+  }
+
+  hideTrailerOverlay() {
+    if (!this.trailerOverlay) return;
+    this.trailerOverlay.style.opacity = '0';
+    setTimeout(() => {
+      if (this.trailerOverlay) {
+        this.trailerOverlay.style.display = 'none';
+      }
+    }, 380);
+  }
+
   dispose() {
     if (this._bannerTimer) clearTimeout(this._bannerTimer);
     if (this._subTimer) clearTimeout(this._subTimer);
     if (this.root && this.root.parentNode) {
       this.root.parentNode.removeChild(this.root);
+    }
+    if (this.trailerOverlay && this.trailerOverlay.parentNode) {
+      this.trailerOverlay.parentNode.removeChild(this.trailerOverlay);
     }
   }
 }

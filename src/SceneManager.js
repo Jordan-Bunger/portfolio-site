@@ -606,11 +606,16 @@ export class SceneManager {
       limit: 3,
     });
     this.spatialPrompts.setDestinations(ranked);
-    ambientSoundtrack.setSceneContext({
-      sceneName,
-      snapshot: currentSnap,
-      hypergraph: currentHypergraph,
-    });
+    const isolateAudio = Boolean(
+      this.activeScene?.isolatePortfolioAesthetic || this.activeScene?.hidePortfolioChrome
+    );
+    if (!isolateAudio) {
+      ambientSoundtrack.setSceneContext({
+        sceneName,
+        snapshot: currentSnap,
+        hypergraph: currentHypergraph,
+      });
+    }
   }
 
   setHomeScene(homeScene) {
@@ -640,7 +645,9 @@ export class SceneManager {
     this.atlasBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       audioEngine.unlock();
-    ambientSoundtrack.onUserGestureUnlock();
+    if (!this.activeScene?.hidePortfolioChrome && !this.activeScene?.isolatePortfolioAesthetic) {
+      ambientSoundtrack.onUserGestureUnlock();
+    }
       this._setMoreMenuOpen(false);
       this.spacetimeHUD?.setOpen(false);
       this.aestheticPicker?.setOpen(false);
@@ -657,7 +664,9 @@ export class SceneManager {
     this.homeBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       audioEngine.unlock();
-    ambientSoundtrack.onUserGestureUnlock();
+    if (!this.activeScene?.hidePortfolioChrome && !this.activeScene?.isolatePortfolioAesthetic) {
+      ambientSoundtrack.onUserGestureUnlock();
+    }
       this._setMoreMenuOpen(false);
       this.goHome();
     });
@@ -669,7 +678,9 @@ export class SceneManager {
     this.commandNavBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       audioEngine.unlock();
-    ambientSoundtrack.onUserGestureUnlock();
+    if (!this.activeScene?.hidePortfolioChrome && !this.activeScene?.isolatePortfolioAesthetic) {
+      ambientSoundtrack.onUserGestureUnlock();
+    }
       this._setMoreMenuOpen(false);
       this.spacetimeHUD?.setOpen(false);
       this.aestheticPicker?.setOpen(false);
@@ -689,7 +700,9 @@ export class SceneManager {
     this.moreMenuBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       audioEngine.unlock();
-    ambientSoundtrack.onUserGestureUnlock();
+    if (!this.activeScene?.hidePortfolioChrome && !this.activeScene?.isolatePortfolioAesthetic) {
+      ambientSoundtrack.onUserGestureUnlock();
+    }
       const next = !this._moreMenuOpen;
       if (next) {
         this.spacetimeHUD?.setOpen(false);
@@ -1104,9 +1117,10 @@ export class SceneManager {
       sceneInstance?.ownsInput || sceneInstance?.hidePortfolioChrome
     );
 
-    // Suspend portfolio render aesthetic & global shortcuts BEFORE onEnter() so isolated
-    // fullscreen game scenes apply their own art direction, bloom, and controls cleanly.
+    // Suspend portfolio render aesthetic, site ambient music & global shortcuts BEFORE onEnter()
+    // so isolated fullscreen game scenes apply their own art direction, bloom, audio, and controls cleanly.
     this.aestheticEngine.setSuspended(isolateAesthetic);
+    ambientSoundtrack.setSuspended(isolateAesthetic);
     a11yService.setGlobalShortcutsSuspended(sceneOwnsInput);
     if (isolateAesthetic && this.bloomPass) {
       this.bloomPass.threshold = 0.85;
@@ -1218,7 +1232,7 @@ export class SceneManager {
           ? t('a11y.sceneEnteredWithSub', { title: announcedTitle, subtitle: announcedSub }, `Entered ${announcedTitle}. ${announcedSub}`)
           : t('a11y.sceneEntered', { title: announcedTitle }, `Entered ${announcedTitle}`)
       );
-      if (fromSceneName && fromSceneName !== toSceneName && !tourAgent.activeTour) {
+      if (fromSceneName && fromSceneName !== toSceneName && !tourAgent.activeTour && !hideChrome) {
         speechNarrator.announceScene(toSceneName, announcedTitle, announcedSub);
       }
     }
@@ -1306,7 +1320,9 @@ export class SceneManager {
     }
 
     audioEngine.unlock();
-    ambientSoundtrack.onUserGestureUnlock();
+    if (!this.activeScene?.hidePortfolioChrome && !this.activeScene?.isolatePortfolioAesthetic) {
+      ambientSoundtrack.onUserGestureUnlock();
+    }
 
     // Persistent 3D Back / History / Forward dock has top click priority (when visible)
     if (this.navDock.visible && this.navDock.handleClick(this.mouse)) {

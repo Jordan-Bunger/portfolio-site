@@ -33,6 +33,7 @@ export class TitleScreenOverlay {
     onOpenCodex,
     onOpenOptions,
     onWatchAiDemo,
+    onWatchTrailer,
     onToggleMusic,
     onCycleDifficulty,
     onExitToPortfolio,
@@ -47,6 +48,7 @@ export class TitleScreenOverlay {
       onOpenCodex,
       onOpenOptions,
       onWatchAiDemo,
+      onWatchTrailer,
       onToggleMusic,
       onCycleDifficulty,
       onExitToPortfolio,
@@ -55,10 +57,13 @@ export class TitleScreenOverlay {
     this.visible = false;
     this.loadDrawerOpen = false;
     this.musicActive = false;
+    this.globalMuted = false;
+    this.gamepadConnected = false;
     this.difficulty = 'classic';
+    this._vistaLabel = 'LEVEL 1 · ATTUNEMENT SHALLOWS';
     this._slots = [];
     this._activeSlot = 1;
-    this._codexStats = { discovered: 4, total: 15 };
+    this._codexStats = { discovered: 4, total: 13 };
     this._buildDOM();
   }
 
@@ -93,12 +98,22 @@ export class TitleScreenOverlay {
     document.body.appendChild(this.root);
   }
 
-  show({ slots = [], activeSlot = 1, codexStats = null, musicActive = false, difficulty = 'classic' } = {}) {
+  show({
+    slots = [],
+    activeSlot = 1,
+    codexStats = null,
+    musicActive = false,
+    globalMuted = false,
+    gamepadConnected = false,
+    difficulty = 'classic',
+  } = {}) {
     this.visible = true;
     this._slots = slots;
     this._activeSlot = activeSlot;
     if (codexStats) this._codexStats = codexStats;
     this.musicActive = Boolean(musicActive);
+    this.globalMuted = Boolean(globalMuted);
+    this.gamepadConnected = Boolean(gamepadConnected);
     this.difficulty = difficulty || 'classic';
     this.root.style.display = 'flex';
     this._render();
@@ -110,16 +125,41 @@ export class TitleScreenOverlay {
     this.root.style.display = 'none';
   }
 
-  setMusicActive(active) {
+  setMusicActive(active, globalMuted = false) {
     this.musicActive = Boolean(active);
+    this.globalMuted = Boolean(globalMuted);
     if (this.visible) this._render();
   }
 
-  refresh({ slots = null, activeSlot = null, codexStats = null, musicActive = null, difficulty = null } = {}) {
+  setGamepadConnected(connected) {
+    const next = Boolean(connected);
+    if (next === this.gamepadConnected) return;
+    this.gamepadConnected = next;
+    if (this.visible) this._render();
+  }
+
+  setVistaLabel(label) {
+    if (!label || label === this._vistaLabel) return;
+    this._vistaLabel = label;
+    const pill = this.root?.querySelector('[data-el="vista-pill"]');
+    if (pill) pill.textContent = label;
+  }
+
+  refresh({
+    slots = null,
+    activeSlot = null,
+    codexStats = null,
+    musicActive = null,
+    globalMuted = null,
+    gamepadConnected = null,
+    difficulty = null,
+  } = {}) {
     if (slots) this._slots = slots;
     if (activeSlot != null) this._activeSlot = activeSlot;
     if (codexStats) this._codexStats = codexStats;
     if (musicActive != null) this.musicActive = Boolean(musicActive);
+    if (globalMuted != null) this.globalMuted = Boolean(globalMuted);
+    if (gamepadConnected != null) this.gamepadConnected = Boolean(gamepadConnected);
     if (difficulty) this.difficulty = difficulty;
     if (this.visible) this._render();
   }
@@ -183,11 +223,21 @@ export class TitleScreenOverlay {
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <button type="button" data-action="toggle-music" style="cursor:pointer;padding:6px 12px;border-radius:999px;border:1px solid ${
-            this.musicActive ? 'rgba(94,234,212,0.65)' : 'rgba(148,163,184,0.45)'
+            this.musicActive
+              ? 'rgba(94,234,212,0.65)'
+              : this.globalMuted
+              ? 'rgba(250,204,21,0.65)'
+              : 'rgba(148,163,184,0.45)'
           };background:rgba(4,18,29,0.76);backdrop-filter:blur(8px);color:${
-            this.musicActive ? '#5eead4' : '#cbd5e1'
+            this.musicActive ? '#5eead4' : this.globalMuted ? '#fde047' : '#cbd5e1'
           };font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.08em;">
-            ${this.musicActive ? '&#9834; THEME MUSIC: ON' : '&#9834; ENABLE THEME MUSIC'}
+            ${
+              this.musicActive
+                ? '&#9834; THEME MUSIC: ON'
+                : this.globalMuted
+                ? '&#128263; AUDIO MUTED &middot; CLICK TO UNMUTE'
+                : '&#9834; ENABLE THEME MUSIC'
+            }
           </button>
           <button type="button" data-action="exit-portfolio" style="cursor:pointer;padding:6px 12px;border-radius:999px;border:1px solid rgba(148,163,184,0.38);background:rgba(4,18,29,0.72);backdrop-filter:blur(8px);color:#cbd5e1;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.08em;">
             &larr; GAMES HUB
@@ -200,14 +250,30 @@ export class TitleScreenOverlay {
         <div style="max-width:460px;display:flex;flex-direction:column;gap:18px;">
           <div>
             <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.28em;color:#38bdf8;margin-bottom:8px;">
-              TRI-BIOME BIO-TECH ACTION RPG
+              6-DOF ABYSSAL ACTION RPG
             </div>
             <h1 style="margin:0;font-size:clamp(34px,5.2vw,60px);line-height:0.96;font-weight:700;letter-spacing:-0.02em;background:linear-gradient(120deg,#f0fdfa 0%,#67e8f9 52%,#34d399 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 0 42px rgba(34,211,238,0.22);">
               SILICATE<br/><span style="font-size:0.62em;letter-spacing:0.18em;font-weight:600;">// UNDERFLUID</span>
             </h1>
-            <p style="margin:12px 0 0;font-size:13px;line-height:1.55;color:#cbd5e1;max-width:42ch;">
-              Command a non-humanoid silicate organism and a 3-drone squad across a seamless Underfluid basin, Volcanic Atoll, and floating Sky Spires.
+            <p style="margin:12px 0 0;font-size:13px;line-height:1.55;color:#cbd5e1;max-width:44ch;">
+              Pilot a non-humanoid silicate organism and a tactical 3-drone squad through pressurized alien trenches, resonant parries, and ancient crystalline sovereigns.
             </p>
+            <div style="margin-top:12px;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid ${
+              this.gamepadConnected ? 'rgba(52,211,153,0.72)' : 'rgba(56,189,248,0.52)'
+            };background:${
+              this.gamepadConnected ? 'rgba(6,78,59,0.52)' : 'rgba(8,36,56,0.68)'
+            };font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.08em;color:${
+              this.gamepadConnected ? '#a7f3d0' : '#bae6fd'
+            };">
+              <span style="display:inline-block;width:7px;height:7px;border-radius:999px;background:${
+                this.gamepadConnected ? '#34d399' : '#38bdf8'
+              };box-shadow:0 0 8px ${this.gamepadConnected ? '#34d399' : '#38bdf8'};"></span>
+              <span>${
+                this.gamepadConnected
+                  ? 'CONTROLLER CONNECTED &middot; XBOX / STANDARD GAMEPAD ACTIVE'
+                  : 'CONTROLLER RECOMMENDED &middot; GAMEPAD FOR OPTIMAL 6-DOF PLAY (KB+M SUPPORTED)'
+              }</span>
+            </div>
           </div>
 
           <div style="display:flex;flex-direction:column;gap:8px;max-width:320px;">
@@ -237,7 +303,7 @@ export class TitleScreenOverlay {
 
             <button type="button" data-action="cycle-difficulty" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-radius:9px;border:1px solid rgba(251,146,60,0.45);background:rgba(30,18,12,0.58);color:#fed7aa;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:0.08em;">
               <span>DIFFICULTY: ${this.difficulty === 'explorer' ? 'EXPLORER ASSIST' : this.difficulty === 'hard' ? 'ABYSSAL HARD' : 'SOULS CLASSIC'}</span>
-              <span style="font-size:9px;color:#fdba74;">CLICK / A TO CYCLE</span>
+              <span style="font-size:9px;color:#fdba74;">${this.gamepadConnected ? 'PRESS A TO CYCLE' : 'CLICK TO CYCLE'}</span>
             </button>
 
             <button type="button" data-action="toggle-load" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:10px 18px;border-radius:10px;border:1px solid rgba(148,163,184,0.36);background:rgba(4,18,29,0.74);color:#e2e8f0;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;letter-spacing:0.1em;">
@@ -245,19 +311,21 @@ export class TitleScreenOverlay {
               <span style="font-size:10px;color:#94a3b8;">3 SLOTS</span>
             </button>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-              <button type="button" data-action="open-codex" style="cursor:pointer;padding:10px 12px;border-radius:10px;border:1px solid rgba(56,189,248,0.42);background:rgba(4,18,29,0.74);color:#bae6fd;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;letter-spacing:0.08em;">
-                &#9672; CODEX (${this._codexStats.discovered}/${this._codexStats.total})
+            <button type="button" data-action="open-options" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:10px 18px;border-radius:10px;border:1px solid rgba(148,163,184,0.38);background:rgba(4,18,29,0.74);color:#e2e8f0;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;letter-spacing:0.08em;">
+              <span>&#9881; OPTIONS &amp; AUDIO</span>
+              <span style="font-size:10px;color:#94a3b8;">SETTINGS</span>
+            </button>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
+              <button type="button" data-action="watch-trailer" style="cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px;border-radius:10px;border:1px solid rgba(56,189,248,0.62);background:rgba(12,74,110,0.34);color:#e0f2fe;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:0.08em;">
+                <span>&#9654; WATCH TRAILER</span>
+                <span style="font-size:8px;color:#7dd3fc;font-weight:500;">45s LIVE REEL</span>
               </button>
-              <button type="button" data-action="open-options" style="cursor:pointer;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.38);background:rgba(4,18,29,0.74);color:#e2e8f0;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;letter-spacing:0.08em;">
-                &#9881; OPTIONS
+              <button type="button" data-action="watch-ai" style="cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px;border-radius:10px;border:1px solid rgba(250,204,21,0.55);background:rgba(113,63,18,0.28);color:#fef08a;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:0.08em;">
+                <span>&#9673; WATCH AI DEMO</span>
+                <span style="font-size:8px;color:#fde68a;font-weight:500;">L1 + L2 AUTONOMOUS</span>
               </button>
             </div>
-
-            <button type="button" data-action="watch-ai" style="cursor:pointer;margin-top:4px;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-radius:10px;border:1px solid rgba(250,204,21,0.55);background:rgba(113,63,18,0.28);color:#fef08a;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:0.08em;">
-              <span>&#9673; WATCH AI DEMO</span>
-              <span style="font-size:9px;color:#fde68a;font-weight:500;">HANDS-FREE SHOWCASE</span>
-            </button>
           </div>
         </div>
 
@@ -277,8 +345,15 @@ export class TitleScreenOverlay {
 
       <!-- Bottom Quick Controls Hint -->
       <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:'JetBrains Mono',monospace;font-size:10px;color:#94a3b8;letter-spacing:0.06em;">
-        <div>GAMEPAD &amp; KB+M: <span style="color:#5eead4;">D-Pad/Stick</span> Navigate &middot; <span style="color:#5eead4;">A</span> Confirm &middot; <span style="color:#5eead4;">B</span> Back &middot; <span style="color:#5eead4;">LB/RB</span> Switch Tabs &middot; <span style="color:#e0f7fa;">WASD / LMB / Shift / E</span></div>
-        <div style="color:#5eead4;">Three.js &middot; Web Audio &middot; Kafka Telemetry</div>
+        <div>${
+          this.gamepadConnected
+            ? 'GAMEPAD: <span style="color:#5eead4;">D-Pad / Stick</span> Navigate &middot; <span style="color:#5eead4;">A</span> Confirm &middot; <span style="color:#5eead4;">B</span> Back &middot; <span style="color:#5eead4;">LB / RB</span> Switch Tabs'
+            : 'KB + MOUSE: <span style="color:#e0f7fa;">WASD</span> Move &middot; <span style="color:#e0f7fa;">Space / C</span> Vertical &middot; <span style="color:#e0f7fa;">LMB / RMB</span> Attack &middot; <span style="color:#e0f7fa;">Shift</span> Dodge &middot; <span style="color:#e0f7fa;">E</span> Parry'
+        }</div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span data-el="vista-pill" style="padding:3px 9px;border-radius:999px;border:1px solid rgba(94,234,212,0.38);background:rgba(4,18,29,0.72);color:#7dd3fc;font-size:9px;letter-spacing:0.1em;">${this._vistaLabel}</span>
+          <span style="color:#5eead4;">Three.js &middot; Web Audio &middot; Kafka Telemetry</span>
+        </div>
       </div>
     `;
 
@@ -317,6 +392,9 @@ export class TitleScreenOverlay {
     });
     this.root.querySelector('[data-action="watch-ai"]')?.addEventListener('click', () => {
       this.callbacks.onWatchAiDemo?.();
+    });
+    this.root.querySelector('[data-action="watch-trailer"]')?.addEventListener('click', () => {
+      this.callbacks.onWatchTrailer?.();
     });
     this.root.querySelector('[data-action="toggle-music"]')?.addEventListener('click', () => {
       this.callbacks.onToggleMusic?.();

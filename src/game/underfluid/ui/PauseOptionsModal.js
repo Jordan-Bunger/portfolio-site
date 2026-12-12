@@ -42,6 +42,7 @@ export class PauseOptionsModal {
     onDeleteSlot,
     onExportSlot,
     onImportSlot,
+    onExportTelemetry,
     onToggleTutorial,
     onCycleBotMode,
     onWarpToBoss,
@@ -67,6 +68,7 @@ export class PauseOptionsModal {
       onDeleteSlot,
       onExportSlot,
       onImportSlot,
+      onExportTelemetry,
       onToggleTutorial,
       onCycleBotMode,
       onWarpToBoss,
@@ -244,7 +246,7 @@ export class PauseOptionsModal {
           <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 11px;border-radius:9px;border:1px solid rgba(148,163,184,0.2);background:rgba(15,23,42,0.55);">
             <span style="font-size:11px;color:#cbd5e1;">Tutorial &amp; Subtitles Language</span>
             <select data-action="locale-select" style="cursor:pointer;padding:5px 10px;border-radius:8px;border:1px solid rgba(94,234,212,0.5);background:#081626;color:#f0fdfa;font-family:inherit;font-size:11px;">
-              ${['en', 'de', 'es', 'ja', 'zh', 'ko']
+              ${['en', 'de', 'es', 'fr', 'pt-BR', 'ja', 'zh', 'ko']
                 .map((l) => `<option value="${l}" ${snap.locale === l ? 'selected' : ''}>${l.toUpperCase()}</option>`)
                 .join('')}
             </select>
@@ -252,6 +254,24 @@ export class PauseOptionsModal {
           ${this._toggleRow('invertY', 'Invert Camera Y-Axis', 'Flips vertical mouse & right-stick look direction', Boolean(opts.invertY))}
           ${this._toggleRow('showControlsHint', 'Bottom 1-Line Controls Strip', 'Displays compact live KB+Mouse / Gamepad bindings', opts.showControlsHint !== false)}
           ${this._toggleRow('showWorldMarkers', 'Faction World Markers', 'Shows cyan ally chevrons, red hostile HP pips & gold boss crowns', opts.showWorldMarkers !== false)}
+          ${this._toggleRow('showObjectivePin', 'Active Objective HUD Pin', 'Opt-in subtle 1-line active expedition directive tucked below top-left vitals', Boolean(opts.showObjectivePin))}
+          ${this._toggleRow('showAiTelemetry', 'AI & Gameplay Telemetry Overlay', 'Opt-in Data & AI inspector: live DPS, parry rate, evasions & Kafka stream', Boolean(opts.showAiTelemetry))}
+          <div style="margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid rgba(56,189,248,0.34);background:rgba(8,24,42,0.62);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:10px;letter-spacing:0.12em;color:#38bdf8;font-weight:700;">DATA &amp; AI TELEMETRY EXPORT (ZERO-PII)</div>
+              <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">
+                ${
+                  snap.telemetrySummary
+                    ? `Rare+ Rate: <strong>${snap.telemetrySummary.actualRarePct}%</strong> (EV ${snap.telemetrySummary.expectedZ1Pct}%–${snap.telemetrySummary.expectedZ2Pct}%) · Pity: ${snap.telemetrySummary.pityTriggers} · Relics: ${snap.telemetrySummary.worldPickups}/4 · Kafka: ${snap.telemetrySummary.kafkaEvents}`
+                    : 'Download combat metrics, TAS splits, Markov pity-cap loot EV vs actuals & Kafka counts.'
+                }
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" data-export-telemetry="json" style="cursor:pointer;padding:6px 10px;border-radius:7px;border:1px solid rgba(56,189,248,0.75);background:rgba(14,116,144,0.32);color:#e0f2fe;font-family:inherit;font-size:10px;font-weight:700;">&#11015; JSON</button>
+              <button type="button" data-export-telemetry="csv" style="cursor:pointer;padding:6px 10px;border-radius:7px;border:1px solid rgba(52,211,153,0.72);background:rgba(6,78,59,0.34);color:#a7f3d0;font-family:inherit;font-size:10px;font-weight:700;">&#11015; CSV</button>
+            </div>
+          </div>
         </div>
       `;
     } else if (this.activeTab === 'display') {
@@ -312,7 +332,7 @@ export class PauseOptionsModal {
                   ${
                     s.empty
                       ? 'Empty Slot'
-                      : `${(s.lastZone || 'sanctuary').toUpperCase()} &middot; &#10022; ${s.shards || 0} &middot; &#10070; ${s.bossCores || 0} Cores &middot; Codex ${s.codexDiscovered || 4}/15 &middot; ${formatSavedTime(s.savedAt)}`
+                      : `${(s.lastZone || 'sanctuary').toUpperCase()} &middot; &#10022; ${s.shards || 0} &middot; &#10070; ${s.bossCores || 0} Cores &middot; Codex ${s.codexDiscovered || 4}/${snap.codexTotal || 13} &middot; ${formatSavedTime(s.savedAt)}`
                   }
                 </div>
               </div>
@@ -355,12 +375,12 @@ export class PauseOptionsModal {
               <button type="button" data-action="sandbox-heal" style="cursor:pointer;padding:7px 8px;border-radius:7px;border:1px solid rgba(52,211,153,0.55);background:rgba(8,51,68,0.55);color:#a7f3d0;font-family:inherit;font-size:10px;font-weight:700;">FULL HEAL</button>
             </div>
             <button type="button" data-action="toggle-tutorial" style="cursor:pointer;padding:6px 10px;border-radius:7px;border:1px solid rgba(56,189,248,0.4);background:rgba(15,23,42,0.7);color:#bae6fd;font-family:inherit;font-size:10px;">
-              TOGGLE TUTORIAL CARD [H]
+              TOGGLE TUTORIAL CARD${snap.activeDevice === 'gamepad' ? '' : ' [H]'}
             </button>
             ${this._toggleRow(
               'codexRevealAll',
               'Codex: Preview All Entries',
-              'Temporarily unlocks all 19 Field Codex entries for review without altering saves',
+              'Temporarily unlocks all active Field Codex entries for review without altering saves',
               Boolean(snap.codexRevealAll)
             )}
           </div>
@@ -425,7 +445,15 @@ export class PauseOptionsModal {
               : ''
           }
           <button type="button" data-action="resume" style="cursor:pointer;padding:7px 14px;border-radius:8px;border:1px solid rgba(94,234,212,0.8);background:rgba(13,148,136,0.34);color:#ffffff;font-family:inherit;font-size:11px;font-weight:700;">
-            ${this.fromTitle ? '&larr; BACK TO TITLE' : '&#9654; RESUME [ESC]'}
+            ${
+              this.fromTitle
+                ? snap.activeDevice === 'gamepad'
+                  ? '&larr; BACK [B]'
+                  : '&larr; BACK TO TITLE'
+                : snap.activeDevice === 'gamepad'
+                ? '&#9654; RESUME [B / MENU]'
+                : '&#9654; RESUME [ESC]'
+            }
           </button>
           ${
             !this.fromTitle
@@ -443,7 +471,7 @@ export class PauseOptionsModal {
         ${tabs
           .map(
             (t) => `
-          <button type="button" data-tab="${t.id}" style="cursor:pointer;padding:6px 12px;border-radius:999px;border:1px solid ${
+          <button type="button" data-tab="${t.id}" data-active="${this.activeTab === t.id ? 'true' : 'false'}" style="cursor:pointer;padding:6px 12px;border-radius:999px;border:1px solid ${
               this.activeTab === t.id ? 'rgba(94,234,212,0.85)' : 'rgba(148,163,184,0.28)'
             };background:${
               this.activeTab === t.id ? 'rgba(13,148,136,0.3)' : 'rgba(15,23,42,0.55)'
@@ -497,6 +525,13 @@ export class PauseOptionsModal {
     this.card.querySelector('[data-action="reset-options"]')?.addEventListener('click', () => {
       this.callbacks.onResetOptions?.();
       this.setStatus('Restored default audio, gameplay & display options.');
+    });
+    this.card.querySelectorAll('[data-export-telemetry]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const fmt = btn.dataset.exportTelemetry;
+        this.callbacks.onExportTelemetry?.(fmt);
+        this.setStatus(`Exported zero-PII gameplay & loot-balance telemetry (${fmt.toUpperCase()}).`);
+      });
     });
 
     this.card.querySelectorAll('[data-tab]').forEach((btn) => {

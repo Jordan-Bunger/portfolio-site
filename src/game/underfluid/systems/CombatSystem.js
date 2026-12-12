@@ -15,8 +15,9 @@ const ATTACK_PROFILES = {
 };
 
 export class CombatSystem {
-  constructor(scene) {
+  constructor(scene, { dropContainer = null } = {}) {
     this.scene = scene;
+    this.dropContainer = dropContainer || scene;
     this.lockedTarget = null;
     this.hitstopTimer = 0;
     this.cameraShake = 0;
@@ -31,6 +32,12 @@ export class CombatSystem {
     this.rangedCooldown = 0;
     this.shardMotes = [];
     this._moteGeo = new THREE.OctahedronGeometry(0.16, 0);
+
+    // Physical 3D Rarity-Beamed Loot Orbs dropped by defeated foes & bosses
+    this.lootOrbs = [];
+    this._lootCoreGeo = new THREE.OctahedronGeometry(0.38, 0);
+    this._lootHaloGeo = new THREE.TorusGeometry(0.68, 0.04, 8, 28);
+    this._lootBeamGeo = new THREE.CylinderGeometry(0.06, 0.24, 9.5, 10, 1, true);
 
     // Souls-like Fracture-Drop ("Corpse Run") lattice holding lost shards
     this.fractureDrop = null; // { group, position, shards }
@@ -106,7 +113,7 @@ export class CombatSystem {
    */
   spawnCorpseDrop(position, shardAmount) {
     if (this.fractureDrop) {
-      this.scene.remove(this.fractureDrop.group);
+      this.dropContainer.remove(this.fractureDrop.group);
       this.fractureDrop = null;
     }
     if (shardAmount <= 0) return;
@@ -115,7 +122,7 @@ export class CombatSystem {
     group.position.copy(position);
 
     const core = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.62, 0),
+      new THREE.OctahedronGeometry(0.68, 0),
       new THREE.MeshBasicMaterial({
         color: 0xfde047,
         wireframe: true,
@@ -124,34 +131,73 @@ export class CombatSystem {
     );
     group.add(core);
 
-    const halo = new THREE.Mesh(
-      new THREE.TorusGeometry(1.15, 0.04, 8, 36),
+    const innerCore = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.38, 0),
       new THREE.MeshBasicMaterial({
-        color: 0xfb7185,
+        color: 0x5eead4,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.9,
+        toneMapped: false,
+      })
+    );
+    group.add(innerCore);
+
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(1.25, 0.05, 8, 36),
+      new THREE.MeshBasicMaterial({
+        color: 0xfde047,
+        transparent: true,
+        opacity: 0.9,
         toneMapped: false,
       })
     );
     halo.rotation.x = Math.PI * 0.5;
     group.add(halo);
 
-    this.scene.add(group);
+    // Tall pulsing vertical golden-cyan recovery beacon pillar so players never miss lost shards
+    const pillar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.52, 16, 12, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0xfde047,
+        transparent: true,
+        opacity: 0.28,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      })
+    );
+    pillar.position.y = 7.2;
+    group.add(pillar);
+
+    const dropLight = new THREE.PointLight(0xfde047, 2.4, 18);
+    dropLight.position.y = 1.2;
+    group.add(dropLight);
+
+    this.dropContainer.add(group);
     this.fractureDrop = {
       group,
       core,
+      innerCore,
       halo,
+      pillar,
       position: position.clone(),
       shards: shardAmount,
     };
   }
 
+  clearCorpseDrop() {
+    if (!this.fractureDrop) return;
+    this.dropContainer.remove(this.fractureDrop.group);
+    this.fractureDrop = null;
+  }
+
   checkCorpseRecovery(playerPos) {
     if (!this.fractureDrop) return 0;
-    if (playerPos.distanceTo(this.fractureDrop.position) < 2.8) {
+    if (playerPos.distanceTo(this.fractureDrop.position) < 3.0) {
       const recovered = this.fractureDrop.shards;
       this.spawnFractureBurst(this.fractureDrop.position, 0xfde047, 16);
-      this.scene.remove(this.fractureDrop.group);
+      this.dropContainer.remove(this.fractureDrop.group);
       this.fractureDrop = null;
       return recovered;
     }
@@ -175,6 +221,7 @@ export class CombatSystem {
 
     if (attacker && attacker.alive) {
       const extraStagger = derivedStats?.staggerDurationBonus || 0;
+      attacker._poisePct = 0;
       attacker.enterStagger?.(2.5 + extraStagger, attacker.name === 'Basalt Sentinel');
 
       // Prismatic Deflection / Singularity Parry Lens reflect damage
@@ -245,6 +292,18 @@ export class CombatSystem {
         heavy: prof.heavy,
         plunge: prof.plunge,
       });
+
+      // Live Poise / Stagger meter tracking for locked-on enemy HUD feedback
+      if (enemy.state === 'STAGGERED') {
+        enemy._poisePct = 0;
+      } else {
+        const curPoise = typeof enemy._poisePct === 'number' ? enemy._poisePct : 100;
+        const poiseDmg = prof.plunge ? 100 : prof.heavy ? 52 : 22;
+        enemy._poisePct = Math.max(0, curPoise - poiseDmg);
+        if (enemy._poisePct <= 0 && !enemy.isBoss && typeof enemy.enterStagger === 'function') {
+          enemy.enterStagger(2.1 + (stats?.staggerDurationBonus || 0));
+        }
+      }
 
       this.hitstopTimer = res.critical || prof.plunge ? Math.max(prof.hitstop, 0.085) : prof.hitstop;
       this.cameraShake = Math.max(this.cameraShake, res.critical ? prof.shake * 1.3 : prof.shake);
@@ -434,6 +493,122 @@ export class CombatSystem {
     }
   }
 
+  /**
+   * Spawns a physical rarity-colored 3D Crystal Loot Orb with a tall vertical rarity beam
+   * that arcs out of a fallen enemy/boss and magnetizes smoothly into the player.
+   */
+  spawnLootOrb(originPos, dropPayload) {
+    if (!originPos || !dropPayload) return null;
+    const hex = dropPayload.rarityHex || 0x5eead4;
+    const group = new THREE.Group();
+    group.position.copy(originPos);
+    group.position.y += 0.6;
+
+    const coreMat = new THREE.MeshStandardMaterial({
+      color: 0x0f172a,
+      emissive: hex,
+      emissiveIntensity: 1.35,
+      roughness: 0.16,
+      metalness: 0.5,
+      flatShading: true,
+    });
+    const core = new THREE.Mesh(this._lootCoreGeo, coreMat);
+    group.add(core);
+
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: hex,
+      transparent: true,
+      opacity: 0.88,
+      toneMapped: false,
+    });
+    const halo = new THREE.Mesh(this._lootHaloGeo, haloMat);
+    halo.rotation.x = Math.PI * 0.5;
+    group.add(halo);
+
+    const beamScaleY =
+      dropPayload.rarity === 'apex'
+        ? 1.75
+        : dropPayload.rarity === 'relic'
+        ? 1.4
+        : dropPayload.rarity === 'rare'
+        ? 1.05
+        : 0.55;
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: hex,
+      transparent: true,
+      opacity: dropPayload.rarity === 'common' ? 0.18 : 0.34,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    const beam = new THREE.Mesh(this._lootBeamGeo, beamMat);
+    beam.scale.set(1, beamScaleY, 1);
+    beam.position.y = (9.5 * beamScaleY) * 0.5;
+    group.add(beam);
+
+    this.dropContainer.add(group);
+    const angle = Math.random() * Math.PI * 2;
+    const orb = {
+      group,
+      core,
+      halo,
+      beam,
+      mats: [coreMat, haloMat, beamMat],
+      pos: group.position.clone(),
+      vel: new THREE.Vector3(Math.cos(angle) * 3.8, 3.2, Math.sin(angle) * 3.8),
+      age: 0,
+      payload: dropPayload,
+    };
+    this.lootOrbs.push(orb);
+    return orb;
+  }
+
+  clearLootOrbs() {
+    for (const orb of this.lootOrbs) {
+      this.dropContainer.remove(orb.group);
+      orb.mats.forEach((m) => m.dispose());
+    }
+    this.lootOrbs = [];
+  }
+
+  updateLootOrbs(dt, elapsedTime, playerPos, onCollect = null) {
+    if (!playerPos || this.lootOrbs.length === 0) return;
+    for (let i = this.lootOrbs.length - 1; i >= 0; i -= 1) {
+      const orb = this.lootOrbs[i];
+      orb.age += dt;
+      const toPlayer = playerPos.clone().sub(orb.pos);
+      const dist = toPlayer.length();
+
+      if (orb.age > 0.38 && dist < 2.65) {
+        this.spawnFractureBurst(orb.pos, orb.payload.rarityHex || 0x5eead4, 14);
+        this.dropContainer.remove(orb.group);
+        orb.mats.forEach((m) => m.dispose());
+        this.lootOrbs.splice(i, 1);
+        onCollect?.(orb.payload);
+        continue;
+      }
+
+      if (orb.age > 0.45 && dist < 11.5) {
+        // Magnetic pull toward player when approaching!
+        const pullSpeed = 12.0 + (11.5 - dist) * 1.8;
+        orb.vel.lerp(toPlayer.divideScalar(Math.max(dist, 0.01)).multiplyScalar(pullSpeed), Math.min(1, dt * 7.5));
+      } else {
+        orb.vel.multiplyScalar(Math.exp(-3.4 * dt));
+      }
+
+      orb.pos.addScaledVector(orb.vel, dt);
+      orb.group.position.set(
+        orb.pos.x,
+        orb.pos.y + Math.sin(elapsedTime * 2.8 + i) * 0.22,
+        orb.pos.z
+      );
+      orb.core.rotation.y = elapsedTime * 2.2;
+      orb.core.rotation.x = elapsedTime * 1.4;
+      orb.halo.rotation.z = -elapsedTime * 2.0;
+    }
+  }
+
   update(dt, elapsedTime, camera) {
     this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
     this.cameraShake = Math.max(0, this.cameraShake - dt * 2.4);
@@ -443,6 +618,9 @@ export class CombatSystem {
     }
 
     if (this.lockedTarget && this.reticle.visible) {
+      if (this.lockedTarget.state !== 'STAGGERED' && typeof this.lockedTarget._poisePct === 'number') {
+        this.lockedTarget._poisePct = Math.min(100, this.lockedTarget._poisePct + dt * 4.5);
+      }
       this.reticle.position.copy(this.lockedTarget.position);
       this.reticle.lookAt(camera.position);
       this.reticle.rotation.z = elapsedTime * 1.6;

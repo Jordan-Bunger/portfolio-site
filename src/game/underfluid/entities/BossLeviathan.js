@@ -10,12 +10,25 @@
  */
 
 import * as THREE from 'three';
+import { LEVEL1_LANDMARKS, LEVEL2_TOPOLOGY } from '../data/levelTopology.js';
 import { createSilicateMaterial } from '../shaders/underfluidShaders.js';
+import {
+  DeathShatterController,
+  buildCrystalCluster,
+  buildEnergyVeinNodes,
+  buildSegmentedPlateRing,
+  createGlowAccentMaterial,
+  createMineralTrimMaterial,
+} from './ProceduralRigParts.js';
 
 export class BossLeviathan {
   constructor({
     worldScene,
-    homePos = new THREE.Vector3(0, 1.5, -46),
+    homePos = new THREE.Vector3(
+      LEVEL1_LANDMARKS.vexKharHome.x,
+      LEVEL1_LANDMARKS.vexKharHome.y,
+      LEVEL1_LANDMARKS.vexKharHome.z
+    ),
     onPhaseChange = null,
     onDefeated = null,
   } = {}) {
@@ -38,6 +51,7 @@ export class BossLeviathan {
     this.hitRadius = 3.2;
     this.alive = true;
     this.engaged = false;
+    this.veilLocked = true; // Hidden & dormant behind opaque Abyssal Cathedral Resonance Veil until traversed!
     this.phase = 1; // 1 | 2
 
     this.state = 'DORMANT'; // DORMANT | IDLE | TELEGRAPH | LANCE | ORBS | SHOCKWAVE | VORTEX | STAGGERED | RECOVERY
@@ -61,67 +75,139 @@ export class BossLeviathan {
       telegraphColor: 0xfde047,
       fresnelPower: 1.7,
     });
+    const obsidianMat = createMineralTrimMaterial({
+      color: 0x140814,
+      emissive: 0xf43f5e,
+      emissiveIntensity: 0.36,
+      roughness: 0.25,
+      metalness: 0.76,
+    });
+    const goldMat = createGlowAccentMaterial(0xfde047, 0.92);
 
-    // 1. Towering central faceted quartz crown core
+    // 1. Towering central faceted quartz-obsidian cathedral core + armor collar + horned crest
     this.core = new THREE.Mesh(new THREE.OctahedronGeometry(2.35, 1), this.mat);
-    this.core.scale.set(1.0, 1.45, 1.0);
+    this.core.scale.set(1.0, 1.48, 1.0);
     this.group.add(this.core);
 
-    // 2. Dual counter-rotating resonant rings
-    this.outerHalo = new THREE.Mesh(
-      new THREE.TorusGeometry(3.6, 0.11, 10, 56),
+    const cathedralCollar = buildSegmentedPlateRing({
+      count: 8,
+      radius: 2.48,
+      plateWidth: 0.92,
+      plateHeight: 1.38,
+      plateDepth: 0.3,
+      tilt: 0.26,
+      material: obsidianMat,
+      glowColor: 0xfde047,
+    });
+    cathedralCollar.position.y = 0.25;
+    this.group.add(cathedralCollar);
+
+    const crownCrest = buildCrystalCluster({
+      count: 8,
+      radius: 1.35,
+      heightMin: 1.45,
+      heightMax: 2.55,
+      tipRadius: 0.08,
+      baseRadius: 0.34,
+      radialTilt: 0.36,
+      material: obsidianMat,
+      yOffset: 2.35,
+    });
+    this.group.add(crownCrest);
+
+    for (const sx of [-1, 1]) {
+      const mandible = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.6, 4), obsidianMat);
+      mandible.position.set(sx * 1.95, -0.85, 1.1);
+      mandible.rotation.x = 0.55;
+      mandible.rotation.z = sx * 0.42;
+      this.group.add(mandible);
+
+      const cheekVein = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.85, 0.16), goldMat);
+      cheekVein.position.set(sx * 1.65, 0.45, 1.45);
+      cheekVein.rotation.z = -sx * 0.25;
+      this.group.add(cheekVein);
+    }
+
+    // 2. Dual counter-rotating resonant rings studded with glowing conduit crystal nodes
+    this.outerHalo = new THREE.Group();
+    const outerRingMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(3.85, 0.12, 10, 56),
       new THREE.MeshBasicMaterial({
         color: 0xf43f5e,
         transparent: true,
-        opacity: 0.78,
+        opacity: 0.82,
         toneMapped: false,
       })
     );
+    const outerNodes = buildEnergyVeinNodes({ count: 8, radius: 3.85, size: 0.24, color: 0xfde047 });
+    this.outerHalo.add(outerRingMesh, outerNodes);
     this.group.add(this.outerHalo);
 
-    this.innerHalo = new THREE.Mesh(
-      new THREE.TorusGeometry(2.9, 0.06, 8, 48),
+    this.innerHalo = new THREE.Group();
+    const innerRingMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(3.0, 0.065, 8, 48),
       new THREE.MeshBasicMaterial({
         color: 0xfbbf24,
         transparent: true,
-        opacity: 0.8,
+        opacity: 0.84,
         toneMapped: false,
       })
     );
+    const innerNodes = buildEnergyVeinNodes({ count: 6, radius: 3.0, size: 0.18, color: 0xf43f5e });
+    this.innerHalo.add(innerRingMesh, innerNodes);
     this.group.add(this.innerHalo);
 
     // Distinct Rotating Sovereign Boss Crown Aura above core
     this.bossCrown = new THREE.Mesh(
-      new THREE.TorusGeometry(2.2, 0.09, 6, 6),
+      new THREE.TorusGeometry(2.35, 0.1, 6, 6),
       new THREE.MeshBasicMaterial({
         color: 0xfde047,
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.9,
         toneMapped: false,
       })
     );
     this.bossCrown.rotation.x = Math.PI * 0.5;
-    this.bossCrown.position.y = 4.05;
+    this.bossCrown.position.y = 4.55;
     this.group.add(this.bossCrown);
 
-    // 3. Three orbiting resonant crystal pylons
+    // 3. Four articulated multi-part orbiting resonant crystal pylons
     this.pylons = [];
-    const pylonGeo = new THREE.OctahedronGeometry(0.68, 0);
-    for (let i = 0; i < 3; i += 1) {
-      const p = new THREE.Mesh(pylonGeo, this.mat);
-      p.scale.set(0.65, 2.2, 0.65);
-      this.group.add(p);
-      this.pylons.push(p);
+    const pylonCoreGeo = new THREE.OctahedronGeometry(0.68, 0);
+    const pylonRingGeo = new THREE.TorusGeometry(0.75, 0.045, 6, 20);
+    for (let i = 0; i < 4; i += 1) {
+      const pGroup = new THREE.Group();
+      const body = new THREE.Mesh(pylonCoreGeo, i % 2 === 0 ? this.mat : obsidianMat);
+      body.scale.set(0.68, 2.35, 0.68);
+      const collar = new THREE.Mesh(pylonRingGeo, goldMat);
+      collar.rotation.x = Math.PI * 0.5;
+      pGroup.add(body, collar);
+      this.group.add(pGroup);
+      this.pylons.push(pGroup);
     }
 
-    // 4. 6-segment articulated undulating crystalline tail spine (world-space follow chain)
+    // 4. 10-segment articulated rib-plated crystalline serpent spine (world-space follow chain)
     this.spineSegments = [];
-    for (let i = 0; i < 6; i += 1) {
-      const segSize = 1.15 - i * 0.14;
-      const seg = new THREE.Mesh(new THREE.OctahedronGeometry(segSize, 0), this.mat);
-      seg.position.copy(this.homePos).add(new THREE.Vector3(0, -1.8 - i * 1.4, -i * 1.1));
-      this.worldScene?.add(seg);
-      this.spineSegments.push(seg);
+    for (let i = 0; i < 10; i += 1) {
+      const segGroup = new THREE.Group();
+      const segSize = Math.max(0.36, 1.25 - i * 0.095);
+      const segCore = new THREE.Mesh(new THREE.OctahedronGeometry(segSize, 0), this.mat);
+      segCore.scale.set(1.0, 0.85, 1.35);
+      segGroup.add(segCore);
+      for (const sx of [-1, 1]) {
+        const rib = new THREE.Mesh(new THREE.ConeGeometry(segSize * 0.24, segSize * 1.65, 4), obsidianMat);
+        rib.position.set(sx * segSize * 0.92, segSize * 0.18, 0);
+        rib.rotation.z = -sx * 1.05;
+        segGroup.add(rib);
+      }
+      const dorsalFin = new THREE.Mesh(new THREE.ConeGeometry(segSize * 0.18, segSize * 1.4, 4), goldMat);
+      dorsalFin.position.set(0, segSize * 0.95, 0);
+      dorsalFin.rotation.x = -0.35;
+      segGroup.add(dorsalFin);
+
+      segGroup.position.copy(this.homePos).add(new THREE.Vector3(0, -1.8 - i * 1.2, -i * 1.05));
+      this.worldScene?.add(segGroup);
+      this.spineSegments.push(segGroup);
     }
 
     // 5. Sweeping Piezo-Lance Beam mesh
@@ -152,6 +238,32 @@ export class BossLeviathan {
     this.group.add(this.waveMesh);
 
     this._orbGeo = new THREE.OctahedronGeometry(0.55, 0);
+
+    // 2.4s monumental boss fracture/implosion death animation
+    this.deathAnim = new DeathShatterController({
+      group: this.group,
+      mat: this.mat,
+      accentColor: 0xf43f5e,
+      duration: 2.4,
+      isBoss: true,
+      extraObjects: this.spineSegments,
+      excludeObjects: [this.lanceBeam, this.waveMesh],
+    });
+
+    // Hidden until player traverses the Cathedral Resonance Veil!
+    this.setVisible(false);
+  }
+
+  setVisible(vis) {
+    const show = Boolean(vis);
+    this.group.visible = show;
+    for (const seg of this.spineSegments) seg.visible = show;
+  }
+
+  revealForCutscene() {
+    this.veilLocked = false;
+    this.setVisible(true);
+    this.hitFlash = 0.85;
   }
 
   applyDepthModifiers(depthMods) {
@@ -164,26 +276,28 @@ export class BossLeviathan {
     }
   }
 
-  reset() {
+  reset({ veilLocked = true } = {}) {
+    this.deathAnim?.reset();
     this.position.copy(this.homePos);
     this.integrity = this.maxIntegrity;
     this.alive = true;
     this.engaged = false;
+    this.veilLocked = Boolean(veilLocked);
     this.phase = 1;
     this.state = 'DORMANT';
     this.stateTimer = 0;
     this.nextAttackIdx = 0;
     this.hitFlash = 0;
-    this.group.visible = true;
     this.group.position.copy(this.position);
+    this.group.scale.setScalar(1);
     this.lanceBeam.visible = false;
     this.waveMesh.visible = false;
     this._clearOrbs();
 
     this.spineSegments.forEach((seg, i) => {
-      seg.visible = true;
-      seg.position.copy(this.homePos).add(new THREE.Vector3(0, -1.8 - i * 1.4, -i * 1.1));
+      seg.position.copy(this.homePos).add(new THREE.Vector3(0, -1.8 - i * 1.2, -i * 1.05));
     });
+    this.setVisible(!this.veilLocked);
   }
 
   _clearOrbs() {
@@ -196,6 +310,8 @@ export class BossLeviathan {
 
   awaken(xenolang) {
     if (this.engaged || !this.alive) return;
+    this.veilLocked = false;
+    this.setVisible(true);
     this.engaged = true;
     this.state = 'IDLE';
     this.stateTimer = 1.2;
@@ -237,11 +353,10 @@ export class BossLeviathan {
     if (this.integrity <= 0) {
       this.alive = false;
       this.engaged = false;
-      this.group.visible = false;
-      this.spineSegments.forEach((s) => {
-        s.visible = false;
-      });
+      this.lanceBeam.visible = false;
+      this.waveMesh.visible = false;
       this._clearOrbs();
+      this.deathAnim.trigger();
       this.onDefeated?.();
       return { killed: true, critical: isStaggered };
     }
@@ -272,19 +387,29 @@ export class BossLeviathan {
   }
 
   update(dt, elapsedTime, playerPos, playerPhysics, audio, xenolang, onPlayerHit, { telegraphScale = 1.0 } = {}) {
-    if (!this.alive) return;
+    if (!this.alive) {
+      if (this.deathAnim?.active) this.deathAnim.update(dt);
+      return;
+    }
     this.hitFlash = Math.max(0, this.hitFlash - dt * 4.5);
     this.stateTimer = Math.max(0, this.stateTimer - dt);
 
-    // Awaken only when player enters the Abyssal Cathedral (-62.5 < z < -25.5, submerged)
+    // Stay completely hidden & dormant behind the opaque Cathedral Resonance Veil until traversed!
     if (!this.engaged) {
-      if (playerPos.z < -25.5 && playerPos.z > -62.5 && playerPos.y < 14.5) {
+      if (this.veilLocked) {
+        return;
+      }
+      if (
+        playerPos.z < LEVEL1_LANDMARKS.vexKharVeilZ - 1.0 &&
+        playerPos.z > LEVEL2_TOPOLOGY.gateZ + 0.5 &&
+        playerPos.y < 14.5
+      ) {
         this.awaken(xenolang);
       } else {
         this._updateVisuals(dt, elapsedTime, 0);
         return;
       }
-    } else if (playerPos.z < -64.0) {
+    } else if (playerPos.z < LEVEL2_TOPOLOGY.gateZ - 1.0) {
       // Player warped or bypassed into Zone 2 Chasm — cleanly disengage Vex-Khar
       this.reset();
       return;
@@ -294,9 +419,9 @@ export class BossLeviathan {
     let telegraphAmount = 0;
 
     // Gentle predatory drift hovering around the cathedral center
-    const orbitX = Math.sin(elapsedTime * (this.phase === 2 ? 0.55 : 0.35)) * 7.5;
-    const orbitZ = -45 + Math.cos(elapsedTime * 0.28) * 5.2;
-    const orbitY = 2.0 + Math.sin(elapsedTime * 0.8) * 1.4;
+    const orbitX = this.homePos.x + Math.sin(elapsedTime * (this.phase === 2 ? 0.55 : 0.35)) * 7.5;
+    const orbitZ = this.homePos.z + 1.0 + Math.cos(elapsedTime * 0.28) * 5.2;
+    const orbitY = this.homePos.y + 0.5 + Math.sin(elapsedTime * 0.8) * 1.4;
     if (this.state === 'IDLE' || this.state === 'RECOVERY') {
       this.position.x += (orbitX - this.position.x) * Math.min(1, dt * 1.6);
       this.position.y += (orbitY - this.position.y) * Math.min(1, dt * 1.6);
@@ -494,22 +619,23 @@ export class BossLeviathan {
     this.innerHalo.rotation.x = Math.cos(elapsedTime * 0.7) * 0.5;
 
     const pRad = this.state === 'STAGGERED' ? 5.2 : 3.8;
+    const pylonCount = Math.max(1, this.pylons.length);
     this.pylons.forEach((p, i) => {
-      const a = elapsedTime * (this.phase === 2 ? 1.45 : 0.75) + (i / 3) * Math.PI * 2;
+      const a = elapsedTime * (this.phase === 2 ? 1.45 : 0.75) + (i / pylonCount) * Math.PI * 2;
       p.position.set(Math.cos(a) * pRad, Math.sin(elapsedTime * 1.6 + i) * 0.9, Math.sin(a) * pRad);
       p.rotation.y = -a;
     });
 
-    // Articulated 6-segment floating crystalline spine follow-chain
+    // Articulated 10-segment floating crystalline spine follow-chain
     let leader = this.position;
     this.spineSegments.forEach((seg, i) => {
-      const sway = Math.sin(elapsedTime * (this.phase === 2 ? 3.2 : 2.0) - i * 0.7) * (0.4 + i * 0.14);
+      const sway = Math.sin(elapsedTime * (this.phase === 2 ? 3.2 : 2.0) - i * 0.65) * (0.4 + i * 0.12);
       const target = new THREE.Vector3(
         leader.x + sway,
-        leader.y - 1.05,
-        leader.z - 1.15
+        leader.y - 0.95,
+        leader.z - 1.05
       );
-      seg.position.lerp(target, Math.min(1, dt * (6.5 - i * 0.5)));
+      seg.position.lerp(target, Math.min(1, dt * Math.max(2.2, 6.8 - i * 0.45)));
       seg.rotation.y = elapsedTime * 0.8 + i * 0.5;
       leader = seg.position;
     });

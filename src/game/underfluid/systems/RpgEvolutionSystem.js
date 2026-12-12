@@ -342,6 +342,184 @@ export function createItemInstance(catalogId, { bonusAffix = null } = {}) {
   };
 }
 
+export const LOOT_PITY_THRESHOLD = 4;
+
+/**
+ * Declarative Data-Driven Enemy & Boss Loot Tables (Deterministic Milestones + Weighted Random + Pity Cap).
+ * Designed for transparent economy balancing & gameplay telemetry analysis.
+ */
+export const ENEMY_LOOT_TABLES = Object.freeze({
+  deterministicMilestones: {
+    'milestone-sentinel-l1': {
+      rarity: 'rare',
+      itemId: 'hull_abyssal_aegis',
+      socketCoreId: 'core_hydro_lens',
+      catalystKey: 'abyssal_pearl',
+      catalystAmt: 1,
+      essenceKey: 'hydro',
+      essenceAmt: 32,
+      label: 'ABYSSAL QUARTZ SHELL + HYDRO-LENS CORE',
+    },
+    'milestone-vex-khar': {
+      rarity: 'relic',
+      itemId: 'weapon_seismic_cleaver',
+      socketCoreId: 'core_kinetic_surge',
+      catalystKey: 'caldera_shard',
+      catalystAmt: 2,
+      essenceKey: 'lithic',
+      essenceAmt: 55,
+      label: 'VEX-KHAR RELIC · SEISMIC CLEAVER + CALDERA SHARDS',
+    },
+    'milestone-juggernaut-l2': {
+      rarity: 'relic',
+      itemId: 'hull_caldera_carapace',
+      socketCoreId: 'core_aegis_link',
+      catalystKey: 'caldera_shard',
+      catalystAmt: 1,
+      essenceKey: 'lithic',
+      essenceAmt: 40,
+      label: 'CALDERA BASALT CARAPACE + SQUAD LINK CORE',
+    },
+    'milestone-khor-vexis': {
+      rarity: 'apex',
+      itemId: 'core_sovereign_nexus',
+      socketCoreId: 'core_aero_dynamo',
+      catalystKey: 'tempest_crystal',
+      catalystAmt: 2,
+      essenceKey: 'aero',
+      essenceAmt: 65,
+      label: 'ARBITER APEX CORE · SOVEREIGN TRI-BIOME REACTOR',
+    },
+  },
+  weightedStandard: {
+    zone1: [
+      { id: 'essence_hydro', rarity: 'common', weight: 52, essenceKey: 'hydro', essenceAmt: 18 },
+      { id: 'pearl_catalyst', rarity: 'rare', weight: 26, catalystKey: 'abyssal_pearl', catalystAmt: 1, essenceKey: 'hydro', essenceAmt: 14 },
+      { id: 'core_hydro', rarity: 'rare', weight: 14, socketCoreId: 'core_hydro_lens', essenceKey: 'hydro', essenceAmt: 12 },
+      { id: 'gear_abyssal', rarity: 'relic', weight: 8, itemId: 'hull_abyssal_aegis', catalystKey: 'abyssal_pearl', catalystAmt: 1 },
+    ],
+    zone2: [
+      { id: 'essence_deep', rarity: 'common', weight: 40, essenceKey: 'lithic', essenceAmt: 24 },
+      { id: 'caldera_catalyst', rarity: 'rare', weight: 28, catalystKey: 'caldera_shard', catalystAmt: 1, essenceKey: 'lithic', essenceAmt: 18 },
+      { id: 'core_kinetic', rarity: 'rare', weight: 20, socketCoreId: 'core_kinetic_surge', essenceKey: 'aero', essenceAmt: 16 },
+      { id: 'gear_relic_z2', rarity: 'relic', weight: 12, itemId: 'weapon_tempest_lance', catalystKey: 'tempest_crystal', catalystAmt: 1 },
+    ],
+  },
+});
+
+function formatLootSummary(drop) {
+  const parts = [];
+  if (drop.item) parts.push(`${drop.item.name}`);
+  if (drop.socketCoreId && SOCKET_CORE_MAP[drop.socketCoreId]) {
+    parts.push(`${SOCKET_CORE_MAP[drop.socketCoreId].name}`);
+  }
+  if (drop.catalystKey && drop.catalystAmt > 0) {
+    parts.push(`+${drop.catalystAmt} ${drop.catalystKey.replace('_', ' ').toUpperCase()}`);
+  }
+  if (drop.essenceKey && drop.essenceAmt > 0) {
+    parts.push(`+${drop.essenceAmt} ${drop.essenceKey.toUpperCase()} ESSENCE`);
+  }
+  return parts.join(' · ') || 'RESONANCE RESIDUE';
+}
+
+/**
+ * Hybrid Deterministic + Weighted Probabilistic Loot Roller with Bad-Luck Protection (Pity Cap).
+ */
+export function rollEnemyLootDrop({
+  enemyId = '',
+  speciesId = '',
+  zone = 1,
+  isBoss = false,
+  isElite = false,
+  claimedMilestones = [],
+  pityCount = 0,
+  rng = Math.random,
+} = {}) {
+  const claimedSet = new Set(Array.isArray(claimedMilestones) ? claimedMilestones : []);
+
+  // 1. Check Deterministic First-Kill Milestones
+  let milestoneKey = null;
+  if (enemyId === 'boss-vex-khar') milestoneKey = 'milestone-vex-khar';
+  else if (enemyId === 'boss-khor-vexis') milestoneKey = 'milestone-khor-vexis';
+  else if (speciesId === 'sentinel') milestoneKey = 'milestone-sentinel-l1';
+  else if (speciesId === 'juggernaut') milestoneKey = 'milestone-juggernaut-l2';
+
+  if (milestoneKey && !claimedSet.has(milestoneKey)) {
+    const ms = ENEMY_LOOT_TABLES.deterministicMilestones[milestoneKey];
+    if (ms) {
+      const rar = RARITY_META[ms.rarity] || RARITY_META.rare;
+      const item = ms.itemId ? createItemInstance(ms.itemId) : null;
+      const payload = {
+        rarity: rar.id,
+        rarityLabel: rar.label,
+        rarityHex: rar.colorHex,
+        rarityColor: rar.color,
+        essenceKey: ms.essenceKey || null,
+        essenceAmt: ms.essenceAmt || 0,
+        catalystKey: ms.catalystKey || null,
+        catalystAmt: ms.catalystAmt || 0,
+        socketCoreId: ms.socketCoreId || null,
+        item,
+        milestoneKey,
+        nextPityCount: 0,
+        wasPityTriggered: false,
+        isRareOrBetter: true,
+        deterministic: true,
+        title: ms.label,
+      };
+      payload.detail = formatLootSummary(payload);
+      return payload;
+    }
+  }
+
+  // 2. Weighted Random Table with Bad-Luck Protection (Pity Cap after LOOT_PITY_THRESHOLD non-rare kills)
+  const table = zone >= 2 ? ENEMY_LOOT_TABLES.weightedStandard.zone2 : ENEMY_LOOT_TABLES.weightedStandard.zone1;
+  const forceRare = isBoss || isElite || pityCount + 1 >= LOOT_PITY_THRESHOLD;
+  const wasPityTriggered = !isBoss && !isElite && pityCount + 1 >= LOOT_PITY_THRESHOLD;
+  const pool = forceRare ? table.filter((e) => e.rarity !== 'common') : table;
+
+  const totalWeight = pool.reduce((s, e) => s + e.weight, 0);
+  let r = rng() * totalWeight;
+  let picked = pool[pool.length - 1];
+  for (const entry of pool) {
+    r -= entry.weight;
+    if (r <= 0) {
+      picked = entry;
+      break;
+    }
+  }
+
+  const rar = RARITY_META[picked.rarity] || RARITY_META.common;
+  const item = picked.itemId ? createItemInstance(picked.itemId) : null;
+  const isRareOrBetter = picked.rarity !== 'common';
+  const payload = {
+    rarity: rar.id,
+    rarityLabel: rar.label,
+    rarityHex: rar.colorHex,
+    rarityColor: rar.color,
+    essenceKey: picked.essenceKey || null,
+    essenceAmt: picked.essenceAmt || 0,
+    catalystKey: picked.catalystKey || null,
+    catalystAmt: picked.catalystAmt || 0,
+    socketCoreId: picked.socketCoreId || null,
+    item,
+    milestoneKey: null,
+    nextPityCount: isRareOrBetter ? 0 : pityCount + 1,
+    wasPityTriggered,
+    isRareOrBetter,
+    deterministic: false,
+    title: item
+      ? item.name
+      : picked.socketCoreId && SOCKET_CORE_MAP[picked.socketCoreId]
+      ? SOCKET_CORE_MAP[picked.socketCoreId].name
+      : picked.catalystKey
+      ? `${picked.catalystKey.replace('_', ' ').toUpperCase()} DROP`
+      : `${(picked.essenceKey || 'hydro').toUpperCase()} ESSENCE CRYSTAL`,
+  };
+  payload.detail = formatLootSummary(payload);
+  return payload;
+}
+
 /**
  * Pure-JS Loot Drop Roller for biome enemies and strongholds.
  */

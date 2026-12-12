@@ -13,6 +13,14 @@
  */
 
 import * as THREE from 'three';
+import { LEVEL1_LANDMARKS, LEVEL2_TOPOLOGY } from '../data/levelTopology.js';
+import {
+  LEVEL1_DUNGEON_GRAPH,
+  LEVEL2_DUNGEON_GRAPH,
+  clampPointToDungeon,
+  findNearestChamber,
+  resolveDungeonBarriers,
+} from '../data/dungeonGraph.js';
 import {
   SANCTUARY_TUNNEL,
   WATER_SURFACE_Y,
@@ -67,6 +75,7 @@ export class FluidPhysics {
     this.breachTimer = 0;
     this.diveCharge = 0; // accumulates during fast aerial descent for Meteor Dive-Slam
     this.triBiomeEnabled = true; // set false in Nexus pocket realm
+    this.allowSurfaceBreach = true; // set false when Act III (Land/Air) is gated out of Levels 1–2
     this.isNexusMode = false;
 
     // Dynamic modifiers populated by RPG Gear + Hybrid Evolution
@@ -89,12 +98,22 @@ export class FluidPhysics {
     this.minZ = WORLD_BOUNDS.minZ;
     this.maxZ = WORLD_BOUNDS.maxZ;
     this.bossArenaLocked = false;
-    this.bossArenaCenter = new THREE.Vector3(0, -1.5, -44);
-    this.bossArenaRadius = 18.2;
+    this.vexKharVeilSolid = true; // Blocks swimming through opaque Cathedral Resonance Veil until traversed
+    this.bossArenaCenter = new THREE.Vector3(
+      LEVEL1_LANDMARKS.vexKharArenaCenter.x,
+      LEVEL1_LANDMARKS.vexKharArenaCenter.y,
+      LEVEL1_LANDMARKS.vexKharArenaCenter.z
+    );
+    this.bossArenaRadius = LEVEL1_LANDMARKS.vexKharArenaCenter.radius - 0.8;
     this.zone2Unlocked = false;
     this.zone2BossLocked = false;
-    this.zone2BossCenter = new THREE.Vector3(0, -16.5, -228);
-    this.zone2BossRadius = 21.5;
+    this.khorVexisVeilSolid = true; // Blocks swimming through opaque Arbitral Sanctum Resonance Veil until traversed
+    this.zone2BossCenter = new THREE.Vector3(
+      LEVEL2_TOPOLOGY.arbitralSanctum.x,
+      LEVEL2_TOPOLOGY.arbitralSanctum.y,
+      LEVEL2_TOPOLOGY.arbitralSanctum.z
+    );
+    this.zone2BossRadius = LEVEL2_TOPOLOGY.arbitralSanctum.radius - 0.5;
 
     this._tmpFwd = new THREE.Vector3();
     this._tmpRight = new THREE.Vector3();
@@ -138,6 +157,7 @@ export class FluidPhysics {
       colliders = [],
       updrafts = [],
       elapsedTime = 0,
+      dungeonState = null,
       onBiomeTransition = null,
       onDiveSlamImpact = null,
     } = {}
@@ -161,17 +181,22 @@ export class FluidPhysics {
     const prevVelY = this.velocity.y;
     const mods = this.biomeMods;
 
-    // Sample shared terrain + sky-platform support when outside Nexus
-    const terrainY = this.triBiomeEnabled && !this.isNexusMode
+    // Sample shared terrain + sky-platform support ONLY when Act III (Land/Air) is enabled outside Nexus!
+    const useAtollTerrain = this.triBiomeEnabled && this.allowSurfaceBreach && !this.isNexusMode;
+    const terrainY = useAtollTerrain
       ? sampleAtollGroundY(this.position.x, this.position.z)
       : this.floorY;
-    const skySupport = this.triBiomeEnabled && !this.isNexusMode
+    const skySupport = useAtollTerrain
       ? sampleSkyPlatformSupport(this.position.x, this.position.y, this.position.z)
       : null;
 
     const supportY = skySupport ? Math.max(terrainY, skySupport.topY) : terrainY;
     const standingHeight = supportY + 0.92;
-    const inFluid = !this.triBiomeEnabled || this.isNexusMode || this.position.y < WATER_SURFACE_Y;
+    const inFluid =
+      !this.triBiomeEnabled ||
+      !this.allowSurfaceBreach ||
+      this.isNexusMode ||
+      this.position.y < WATER_SURFACE_Y;
 
     if (inFluid) {
       this.grounded = false;
@@ -194,14 +219,20 @@ export class FluidPhysics {
       if (inZone2) {
         this.grounded = false;
         this.gliding = false;
-        const z2Floor = getZoneFloorY(this.position.z);
+        let z2Floor = getZoneFloorY(this.position.z);
+        if (dungeonState?.level2Graph) {
+          const ch2 = findNearestChamber(this.position.x, this.position.y, this.position.z, dungeonState.level2Graph);
+          if (ch2 && typeof ch2.floorY === 'number') {
+            z2Floor = Math.min(z2Floor, ch2.floorY);
+          }
+        }
         if (this.position.y < z2Floor + 0.9) {
           this.position.y = z2Floor + 0.9;
           if (this.velocity.y < 0) this.velocity.y *= -0.15;
         }
         // Keep Zone 2 deeply submerged beneath the abyssal chasm ceiling
-        if (this.position.y > 4.0) {
-          this.position.y = 4.0;
+        if (this.position.y > 4.5) {
+          this.position.y = 4.5;
           if (this.velocity.y > 0) this.velocity.y = 0;
         }
       } else if (inSafeTunnel) {
@@ -226,7 +257,7 @@ export class FluidPhysics {
           this.position.z = SANCTUARY_TUNNEL.maxZ - 0.8;
           if (this.velocity.z > 0) this.velocity.z = 0;
         }
-      } else {
+      } else if (useAtollTerrain) {
         const nextTerrainY = sampleAtollGroundY(this.position.x, this.position.z);
         const nextSky = sampleSkyPlatformSupport(this.position.x, this.position.y, this.position.z);
         const nextSupportY = nextSky ? Math.max(nextTerrainY, nextSky.topY) : nextTerrainY;
@@ -260,10 +291,22 @@ export class FluidPhysics {
         } else if (this.position.y > nextStandY + 0.35) {
           this.grounded = false;
         }
+      } else {
+        // Underfluid Cave Dungeon mode (Act III gated): seabed & tunnel walls resolved cleanly by dungeonGraph!
+        this.grounded = false;
+        this.gliding = false;
       }
 
-      // Phase-Boundary: Fluid Surface Breach (Fluid -> Air/Land)
-      if (prevY < WATER_SURFACE_Y && this.position.y >= WATER_SURFACE_Y) {
+      // Phase-Boundary: Fluid Surface Breach (Fluid -> Air/Land) — gated off when Act III is disabled
+      if (!this.allowSurfaceBreach) {
+        const thermoclineCeiling = WATER_SURFACE_Y - 1.4;
+        if (this.position.y > thermoclineCeiling) {
+          this.position.y = thermoclineCeiling;
+          if (this.velocity.y > 0) this.velocity.y = 0;
+        }
+        this.grounded = false;
+        this.gliding = false;
+      } else if (prevY < WATER_SURFACE_Y && this.position.y >= WATER_SURFACE_Y) {
         if (this.velocity.y > 4.2 || input.vertical > 0.35 || this.dashTimer > 0) {
           // Dramatic breach launch!
           this.velocity.y = Math.max(this.velocity.y * 1.28, 12.2 * (mods.jumpMult || 1.0));
@@ -299,14 +342,67 @@ export class FluidPhysics {
       this.facingYaw += diff * Math.min(1, dt * 8.5);
     }
 
-    // Clamp to global world floor/ceiling (using dynamic deep floor inside Zone 2!)
-    const dynamicFloor = this.isNexusMode ? this.floorY : getZoneFloorY(this.position.z);
+    // Clamp to global world floor/ceiling (respecting deep sunken Level 1 & Level 2 vaults!)
+    let dynamicFloor = this.isNexusMode ? this.floorY : getZoneFloorY(this.position.z);
+    if (!this.isNexusMode && dungeonState?.level1Graph && this.position.z > ZONE2_GATE_Z && this.position.z < 14.5) {
+      const ch = findNearestChamber(this.position.x, this.position.y, this.position.z, dungeonState.level1Graph);
+      if (ch && typeof ch.floorY === 'number') {
+        dynamicFloor = Math.min(dynamicFloor, ch.floorY + 0.6);
+      }
+    } else if (!this.isNexusMode && dungeonState?.level2Graph && this.position.z <= ZONE2_GATE_Z) {
+      const ch2 = findNearestChamber(this.position.x, this.position.y, this.position.z, dungeonState.level2Graph);
+      if (ch2 && typeof ch2.floorY === 'number') {
+        dynamicFloor = Math.min(dynamicFloor, ch2.floorY + 0.6);
+      }
+    }
     if (this.position.y < dynamicFloor) {
       this.position.y = dynamicFloor;
       if (this.velocity.y < 0) this.velocity.y *= -0.15;
     } else if (this.position.y > this.ceilingY) {
       this.position.y = this.ceilingY;
       if (this.velocity.y > 0) this.velocity.y *= -0.15;
+    }
+
+    // Level 1 & Level 2 3D Cave Dungeon Graph Containment + Locked Gate / Secret Wall Barriers!
+    const activeCaveGraph =
+      !this.isNexusMode && !this.bossArenaLocked && !this.zone2BossLocked
+        ? this.position.z > ZONE2_GATE_Z + 1.5 && this.position.z < 14.5
+          ? dungeonState?.level1Graph || null
+          : this.position.z < ZONE2_GATE_Z - 1.5
+          ? dungeonState?.level2Graph || null
+          : null
+        : null;
+
+    if (activeCaveGraph) {
+      resolveDungeonBarriers(this.position, this.velocity, activeCaveGraph, {
+        unlockedGates: dungeonState.unlockedGates || [],
+        brokenSecrets: dungeonState.brokenSecrets || [],
+        playerRadius: 1.2,
+      });
+      const clamped = clampPointToDungeon(this.position, activeCaveGraph, {
+        margin: 1.25,
+        maxSkylightY: activeCaveGraph.zone === 2 ? 4.5 : WATER_SURFACE_Y - 1.5,
+        unlockedGates: dungeonState.unlockedGates || [],
+        brokenSecrets: dungeonState.brokenSecrets || [],
+      });
+      if (!clamped.inside) {
+        const pushX = clamped.x - this.position.x;
+        const pushY = clamped.y - this.position.y;
+        const pushZ = clamped.z - this.position.z;
+        const pushLen = Math.hypot(pushX, pushY, pushZ);
+        this.position.set(clamped.x, clamped.y, clamped.z);
+        if (pushLen > 0.001) {
+          const nx = pushX / pushLen;
+          const ny = pushY / pushLen;
+          const nz = pushZ / pushLen;
+          const vn = this.velocity.x * nx + this.velocity.y * ny + this.velocity.z * nz;
+          if (vn < 0) {
+            this.velocity.x -= vn * nx;
+            this.velocity.y -= vn * ny;
+            this.velocity.z -= vn * nz;
+          }
+        }
+      }
     }
 
     // Clamp to level bounds (or Abyssal Boss Cathedral / Zone 2 Sanctum when sealed)
@@ -337,6 +433,19 @@ export class FluidPhysics {
       const effectiveMinZ = this.zone2Unlocked ? this.minZ : ZONE2_GATE_Z + 1.2;
       this.position.x = THREE.MathUtils.clamp(this.position.x, this.minX, this.maxX);
       this.position.z = THREE.MathUtils.clamp(this.position.z, effectiveMinZ, this.maxZ);
+
+      // Physical opaque Resonance Veil barrier at Abyssal Cathedral until traversed or boss defeated
+      const vexStop = LEVEL1_LANDMARKS.vexKharVeilStopZ;
+      if (this.vexKharVeilSolid && !this.zone2Unlocked && this.position.z < vexStop && this.position.z > vexStop - 4.6) {
+        this.position.z = vexStop;
+        if (this.velocity.z < 0) this.velocity.z = 0;
+      }
+      // Physical opaque Resonance Veil barrier at Arbitral Sanctum until traversed or boss defeated
+      const khorStop = LEVEL2_TOPOLOGY.khorVexisVeilStopZ;
+      if (this.khorVexisVeilSolid && this.position.z < khorStop && this.position.z > khorStop - 4.8) {
+        this.position.z = khorStop;
+        if (this.velocity.z < 0) this.velocity.z = 0;
+      }
     }
 
     // Resolve cylinder/platform colliders (basalt columns & elevated sanctuary ledge)

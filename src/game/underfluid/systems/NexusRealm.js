@@ -244,6 +244,48 @@ export class NexusRealm {
       this._lanterns.push({ mesh: lantern, baseY: lantern.position.y, phase: i * 0.9 });
     }
 
+    // Distant Floating Crystal Islands & Ethereal Halo Arches framing the Nexus Aurora Skybox (1 draw call!)
+    const islandGeo = new THREE.OctahedronGeometry(2.4, 0);
+    islandGeo.scale(0.85, 2.35, 0.85);
+    const islandMat = new THREE.MeshStandardMaterial({
+      color: 0x0b2538,
+      emissive: 0x38bdf8,
+      emissiveIntensity: 0.36,
+      roughness: 0.25,
+      metalness: 0.55,
+      flatShading: true,
+    });
+    const islandInst = new THREE.InstancedMesh(islandGeo, islandMat, 14);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < 14; i += 1) {
+      const a = (i / 14) * Math.PI * 2 + 0.2;
+      const r = 36 + (i % 3) * 10;
+      const y = -2 + ((i * 5) % 14) - 4;
+      dummy.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+      const sc = 0.85 + (i % 4) * 0.45;
+      dummy.scale.set(sc, sc * (1.1 + (i % 2) * 0.4), sc);
+      dummy.rotation.set((i % 3) * 0.14, a, ((i % 2) - 0.5) * 0.18);
+      dummy.updateMatrix();
+      islandInst.setMatrixAt(i, dummy.matrix);
+    }
+    islandInst.instanceMatrix.needsUpdate = true;
+    this.group.add(islandInst);
+
+    // Overhead luminous sanctuary celestial crown ring
+    const skyCrown = new THREE.Mesh(
+      new THREE.TorusGeometry(28, 0.14, 8, 72),
+      new THREE.MeshBasicMaterial({
+        color: 0x5eead4,
+        transparent: true,
+        opacity: 0.28,
+        toneMapped: false,
+      })
+    );
+    skyCrown.rotation.x = Math.PI * 0.5;
+    skyCrown.position.y = 14.5;
+    this.group.add(skyCrown);
+    this._skyCrown = skyCrown;
+
     // Gentle thermal updraft next to the Sparring Dummy to reach the overhead Mini Droste Ring easily
     this.updrafts.push({
       x: -9.5,
@@ -459,7 +501,10 @@ export class NexusRealm {
     this._miniDrosteCooldown = Math.max(0, this._miniDrosteCooldown - dt);
 
     if (this.causticsMat?.uniforms?.uTime) {
-      this.causticsMat.uniforms.uTime.value = elapsedTime;
+      if (this._skyCrown) {
+      this._skyCrown.rotation.z = elapsedTime * 0.14;
+    }
+    this.causticsMat.uniforms.uTime.value = elapsedTime;
     }
 
     this.pedestalHalo.rotation.z = elapsedTime * 0.35;

@@ -164,15 +164,16 @@ export const CODEX_ENTRIES = Object.freeze([
     colorHex: 0xea580c,
     coreHex: 0x2b1412,
     shape: 'sentinel',
-    stats: { integrity: '165 HP', threat: 'Radial Shockwave', weakness: 'Heavy Armor Break / Plunge Slam' },
+    stats: { integrity: '200 HP', threat: 'Radial Shockwave', weakness: 'Heavy Armor Break / Plunge Slam' },
     lore: 'Four rotating basalt shield plates encase this ancient warden, reducing standard melee damage until its outer lattice is shattered.',
     tactics: 'Break its orbiting shields with a Perfect Parry [E] or a Droste Plunge Slam from above to expose its vulnerable inner core.',
-    drops: '150 Resonance Shards · High Poise Loot',
+    drops: '220 Resonance Shards · High Poise Loot',
   },
 
-  // --- TRI-BIOME STRONGHOLD GUARDIANS (5) ---
+  // --- TRI-BIOME STRONGHOLD GUARDIANS (5 · ACT III ROADMAPPED) ---
   {
     id: 'enemy-fluid-warden',
+    act: 3,
     category: 'enemies',
     faction: 'hostile',
     defaultStage: CODEX_STAGES.UNKNOWN,
@@ -190,6 +191,7 @@ export const CODEX_ENTRIES = Object.freeze([
   },
   {
     id: 'enemy-land-crusher',
+    act: 3,
     category: 'enemies',
     faction: 'hostile',
     defaultStage: CODEX_STAGES.UNKNOWN,
@@ -207,6 +209,7 @@ export const CODEX_ENTRIES = Object.freeze([
   },
   {
     id: 'enemy-land-skirmisher',
+    act: 3,
     category: 'enemies',
     faction: 'hostile',
     defaultStage: CODEX_STAGES.UNKNOWN,
@@ -224,6 +227,7 @@ export const CODEX_ENTRIES = Object.freeze([
   },
   {
     id: 'enemy-air-ray',
+    act: 3,
     category: 'enemies',
     faction: 'hostile',
     defaultStage: CODEX_STAGES.UNKNOWN,
@@ -241,6 +245,7 @@ export const CODEX_ENTRIES = Object.freeze([
   },
   {
     id: 'enemy-air-interceptor',
+    act: 3,
     category: 'enemies',
     faction: 'hostile',
     defaultStage: CODEX_STAGES.UNKNOWN,
@@ -269,7 +274,7 @@ export const CODEX_ENTRIES = Object.freeze([
     accent: '#e11d48',
     colorHex: 0xe11d48,
     coreHex: 0x240b14,
-    shape: 'stalker',
+    shape: 'reaper',
     stats: { integrity: '145 HP', threat: 'High-Velocity Scythe Lunge (34 DMG)', weakness: 'Strict Parry Timing [E]' },
     lore: 'Predatory obsidian hunter adapted to the crushing pressures of the Fracture Chasm. Strikes far faster and harder than Shallows Stalkers.',
     tactics: 'Never trade blows blindly—parry its brief golden flash to expose a lethal stagger window.',
@@ -286,7 +291,7 @@ export const CODEX_ENTRIES = Object.freeze([
     accent: '#f59e0b',
     colorHex: 0xf59e0b,
     coreHex: 0x240b14,
-    shape: 'weaver',
+    shape: 'lance',
     stats: { integrity: '120 HP', threat: 'Fast Plasma Bolts (28 DMG)', weakness: 'Deflect [E] Returns 55 DMG' },
     lore: 'Elongated canyon sentinel perched along deep S-curve ledges, firing rapid solar-amber lances down narrow trenches.',
     tactics: 'Use canyon pillars for cover or time a Perfect Parry [E] to ricochet its lance straight back.',
@@ -303,7 +308,7 @@ export const CODEX_ENTRIES = Object.freeze([
     accent: '#f97316',
     colorHex: 0xf97316,
     coreHex: 0x240b14,
-    shape: 'sentinel',
+    shape: 'juggernaut',
     stats: { integrity: '245 HP (Armored)', threat: '42 DMG Seismic Detonation', weakness: 'Heavy Shatter / Plunge Slam' },
     lore: 'Massive four-plated colossus guarding the narrow Arbitral Bridge before Khor-Vexis. Shrugs off light strikes until its poise is cracked.',
     tactics: 'Break its armor with Heavy Shatter-Pulses [RMB/RT], then unleash Striker focus fire while staggered.',
@@ -318,7 +323,7 @@ export const CODEX_ENTRIES = Object.freeze([
     defaultStage: CODEX_STAGES.UNKNOWN,
     name: 'VEX-KHAR, THE PIEZO-CONDUIT',
     subtitle: '2-Phase Abyssal Cathedral Sovereign',
-    biome: 'Abyssal Cathedral (z = -46)',
+    biome: 'Abyssal Cathedral (z = -290)',
     accent: '#fde047',
     colorHex: 0xf43f5e,
     coreHex: 0x1d0b1a,
@@ -330,6 +335,7 @@ export const CODEX_ENTRIES = Object.freeze([
   },
   {
     id: 'boss-aether-khar',
+    act: 3,
     category: 'bosses',
     faction: 'boss',
     defaultStage: CODEX_STAGES.UNKNOWN,
@@ -352,11 +358,11 @@ export const CODEX_ENTRIES = Object.freeze([
     defaultStage: CODEX_STAGES.UNKNOWN,
     name: 'KHOR-VEXIS, THE ABYSSAL ARBITER',
     subtitle: '3-Phase Zone 2 Final Sovereign',
-    biome: 'The Arbitral Sanctum (Zone 2 · z = -228)',
+    biome: 'The Arbitral Sanctum (Zone 2 · z = -720)',
     accent: '#fde047',
     colorHex: 0xe11d48,
     coreHex: 0x1c0612,
-    shape: 'vex-khar',
+    shape: 'khor-vexis',
     stats: { integrity: '760 HP (3 Phases)', threat: '3-Hit Cleave Chains, Spears & Detonations', weakness: 'Parry Combos + Spear Reflect' },
     lore: 'Ancient dual-bladed judge entombed at the bottom of the Fracture Chasm. Tests every core Souls discipline with relentless multi-hit combos and arena-wide shockwaves.',
     tactics: 'Parry [E/LB] the opening cleave or reflect its golden Arbiter Spears to stagger it out of Phase II/III Overdrive.',
@@ -401,10 +407,16 @@ export function createDefaultCodexState() {
   return map;
 }
 
-export function computeCodexStats(codexMap = {}) {
+export function getActiveCodexEntries({ includeAct3 = true } = {}) {
+  if (includeAct3) return CODEX_ENTRIES;
+  return CODEX_ENTRIES.filter((entry) => entry.act !== 3);
+}
+
+export function computeCodexStats(codexMap = {}, { includeAct3 = true } = {}) {
+  const entries = getActiveCodexEntries({ includeAct3 });
   let discovered = 0;
   let mastered = 0;
-  for (const entry of CODEX_ENTRIES) {
+  for (const entry of entries) {
     const rec = codexMap[entry.id];
     const stage = rec ? Number(rec.stage || 0) : entry.defaultStage;
     if (stage >= CODEX_STAGES.ENCOUNTERED) discovered += 1;
@@ -413,6 +425,6 @@ export function computeCodexStats(codexMap = {}) {
   return {
     discovered,
     mastered,
-    total: CODEX_ENTRIES.length,
+    total: entries.length,
   };
 }

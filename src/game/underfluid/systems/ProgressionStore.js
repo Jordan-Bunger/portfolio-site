@@ -38,13 +38,15 @@ export const DEFAULT_GAME_OPTIONS = Object.freeze({
   invertY: false,
   showControlsHint: true,
   showWorldMarkers: true,
+  showObjectivePin: false, // Opt-in single-line Active Objective Pin (clean Souls HUD by default)
+  showAiTelemetry: false, // Opt-in AI & Gameplay Telemetry Showcase (pure immersion by default)
   bloomStrength: 0.72,
-  fogDensity: 0.017,
+  fogDensity: 0.014,
   fov: 64,
   reducedMotion: false,
 });
 
-export const PROTO_LOCALES = Object.freeze(['en', 'de', 'es', 'ja', 'zh', 'ko']);
+export const PROTO_LOCALES = Object.freeze(['en', 'de', 'es', 'fr', 'pt-BR', 'ja', 'zh', 'ko']);
 export const VOICE_MODES = Object.freeze(['relay', 'alien', 'off']);
 
 export const SKILL_BRANCHES = Object.freeze([
@@ -764,12 +766,26 @@ export class ProgressionStore {
       savedAt: null,
       lastZone: 'sanctuary',
       lastBiome: 'fluid',
-      checkpointZone: 'sanctuary', // 'sanctuary' | 'chasm_rest'
+      lastPos: null, // { x, y, z, realm, yaw } for exact Continue spawn restoration
+      checkpointZone: 'sanctuary', // 'sanctuary' | 'mid_trench' | 'chasm_entry' | 'chasm_rest'
       playtimeSec: 0,
       unlockedDrones: [], // Earned progressively: bulwark (Shallows/Monolith), striker (Vex-Khar), siphon (Zone 2 Checkpoint)
       zone2Unlocked: false,
+      vexKharDefeated: false,
       khorVexisDefeated: false,
+      midTrenchShortcutUnlocked: false,
       chasmShortcutUnlocked: false,
+      claimedCaches: [],
+      claimedRelics: [],
+      claimedMilestones: [],
+      claimedObjectiveRewards: [],
+      collectedKeys: [],
+      activatedPylons: [],
+      unlockedGates: [],
+      brokenSecrets: [],
+      lootPityCount: 0,
+      lootStats: { totalRolls: 0, rareDrops: 0, pityTriggers: 0, worldPickups: 0 },
+      fractureDrop: null, // { x, y, z, shards, zone }
       codex: createDefaultCodexState(),
       rpg: createDefaultRpgState(),
     };
@@ -859,14 +875,83 @@ export class ProgressionStore {
         savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : null,
         lastZone: typeof parsed.lastZone === 'string' ? parsed.lastZone : 'sanctuary',
         lastBiome: typeof parsed.lastBiome === 'string' ? parsed.lastBiome : 'fluid',
-        checkpointZone: parsed.checkpointZone === 'chasm_rest' ? 'chasm_rest' : 'sanctuary',
+        lastPos:
+          parsed.lastPos &&
+          typeof parsed.lastPos === 'object' &&
+          Number.isFinite(Number(parsed.lastPos.x)) &&
+          Number.isFinite(Number(parsed.lastPos.y)) &&
+          Number.isFinite(Number(parsed.lastPos.z))
+            ? {
+                x: Number(parsed.lastPos.x),
+                y: Number(parsed.lastPos.y),
+                z: Number(parsed.lastPos.z),
+                realm:
+                  parsed.lastPos.realm === 'nexus'
+                    ? 'nexus'
+                    : 'world',
+                yaw: Number.isFinite(Number(parsed.lastPos.yaw)) ? Number(parsed.lastPos.yaw) : 0,
+              }
+            : null,
+        checkpointZone: ['sanctuary', 'mid_trench', 'chasm_entry', 'chasm_rest'].includes(parsed.checkpointZone)
+          ? parsed.checkpointZone
+          : 'sanctuary',
         playtimeSec: Math.max(0, Math.floor(Number(parsed.playtimeSec) || 0)),
         unlockedDrones: Array.isArray(parsed.unlockedDrones)
           ? [...new Set(parsed.unlockedDrones.filter((id) => ['bulwark', 'striker', 'siphon'].includes(id)))]
           : [],
         zone2Unlocked: Boolean(parsed.zone2Unlocked || (parsed.bossDefeats || 0) > 0),
+        vexKharDefeated: Boolean(
+          parsed.vexKharDefeated || parsed.zone2Unlocked || (parsed.bossDefeats || 0) > 0
+        ),
         khorVexisDefeated: Boolean(parsed.khorVexisDefeated),
+        midTrenchShortcutUnlocked: Boolean(parsed.midTrenchShortcutUnlocked),
         chasmShortcutUnlocked: Boolean(parsed.chasmShortcutUnlocked),
+        claimedCaches: Array.isArray(parsed.claimedCaches)
+          ? [...new Set(parsed.claimedCaches.filter((id) => typeof id === 'string'))]
+          : [],
+        claimedRelics: Array.isArray(parsed.claimedRelics)
+          ? [...new Set(parsed.claimedRelics.filter((id) => typeof id === 'string'))]
+          : [],
+        claimedMilestones: Array.isArray(parsed.claimedMilestones)
+          ? [...new Set(parsed.claimedMilestones.filter((id) => typeof id === 'string'))]
+          : [],
+        claimedObjectiveRewards: Array.isArray(parsed.claimedObjectiveRewards)
+          ? [...new Set(parsed.claimedObjectiveRewards.filter((id) => typeof id === 'string'))]
+          : [],
+        collectedKeys: Array.isArray(parsed.collectedKeys)
+          ? [...new Set(parsed.collectedKeys.filter((id) => typeof id === 'string'))]
+          : [],
+        activatedPylons: Array.isArray(parsed.activatedPylons)
+          ? [...new Set(parsed.activatedPylons.filter((id) => typeof id === 'string'))]
+          : [],
+        unlockedGates: Array.isArray(parsed.unlockedGates)
+          ? [...new Set(parsed.unlockedGates.filter((id) => typeof id === 'string'))]
+          : [],
+        brokenSecrets: Array.isArray(parsed.brokenSecrets)
+          ? [...new Set(parsed.brokenSecrets.filter((id) => typeof id === 'string'))]
+          : [],
+        lootPityCount: Math.max(0, Number(parsed.lootPityCount || 0)),
+        lootStats: {
+          totalRolls: Math.max(0, Number(parsed.lootStats?.totalRolls || 0)),
+          rareDrops: Math.max(0, Number(parsed.lootStats?.rareDrops || 0)),
+          pityTriggers: Math.max(0, Number(parsed.lootStats?.pityTriggers || 0)),
+          worldPickups: Math.max(0, Number(parsed.lootStats?.worldPickups || 0)),
+        },
+        fractureDrop:
+          parsed.fractureDrop &&
+          typeof parsed.fractureDrop === 'object' &&
+          Number(parsed.fractureDrop.shards) > 0 &&
+          Number.isFinite(Number(parsed.fractureDrop.x)) &&
+          Number.isFinite(Number(parsed.fractureDrop.y)) &&
+          Number.isFinite(Number(parsed.fractureDrop.z))
+            ? {
+                x: Number(parsed.fractureDrop.x),
+                y: Number(parsed.fractureDrop.y),
+                z: Number(parsed.fractureDrop.z),
+                shards: Math.floor(Number(parsed.fractureDrop.shards)),
+                zone: typeof parsed.fractureDrop.zone === 'string' ? parsed.fractureDrop.zone : 'shallows',
+              }
+            : null,
         codex: mergedCodex,
         rpg: mergedRpg,
       };
@@ -1023,8 +1108,122 @@ export class ProgressionStore {
   }
 
   setCheckpointZone(zoneId) {
-    this.state.checkpointZone = zoneId === 'chasm_rest' ? 'chasm_rest' : 'sanctuary';
+    this.state.checkpointZone = ['sanctuary', 'mid_trench', 'chasm_entry', 'chasm_rest'].includes(zoneId)
+      ? zoneId
+      : 'sanctuary';
     this._save();
+  }
+
+  setLastPos(pos, { realm = 'world', yaw = 0 } = {}) {
+    if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y) || !Number.isFinite(pos.z)) return;
+    this.state.lastPos = {
+      x: Number(pos.x.toFixed(2)),
+      y: Number(pos.y.toFixed(2)),
+      z: Number(pos.z.toFixed(2)),
+      realm: realm === 'nexus' ? 'nexus' : 'world',
+      yaw: Number.isFinite(yaw) ? Number(yaw.toFixed(3)) : 0,
+    };
+    this._save();
+  }
+
+  markMidTrenchShortcutUnlocked() {
+    if (this.state.midTrenchShortcutUnlocked) return false;
+    this.state.midTrenchShortcutUnlocked = true;
+    this._save();
+    return true;
+  }
+
+  claimCache(cacheId) {
+    if (!cacheId) return false;
+    if (!Array.isArray(this.state.claimedCaches)) this.state.claimedCaches = [];
+    if (this.state.claimedCaches.includes(cacheId)) return false;
+    this.state.claimedCaches = [...this.state.claimedCaches, cacheId];
+    this._save();
+    return true;
+  }
+
+  claimWorldRelic(relicId) {
+    if (!relicId) return false;
+    if (!Array.isArray(this.state.claimedRelics)) this.state.claimedRelics = [];
+    if (this.state.claimedRelics.includes(relicId)) return false;
+    this.state.claimedRelics = [...this.state.claimedRelics, relicId];
+    if (!this.state.lootStats) {
+      this.state.lootStats = { totalRolls: 0, rareDrops: 0, pityTriggers: 0, worldPickups: 0 };
+    }
+    this.state.lootStats.worldPickups += 1;
+    this._save();
+    return true;
+  }
+
+  collectDungeonKey(keyId) {
+    if (!keyId) return false;
+    if (!Array.isArray(this.state.collectedKeys)) this.state.collectedKeys = [];
+    if (this.state.collectedKeys.includes(keyId)) return false;
+    this.state.collectedKeys = [...this.state.collectedKeys, keyId];
+    this._save();
+    return true;
+  }
+
+  activateDungeonPylon(pylonId) {
+    if (!pylonId) return false;
+    if (!Array.isArray(this.state.activatedPylons)) this.state.activatedPylons = [];
+    if (this.state.activatedPylons.includes(pylonId)) return false;
+    this.state.activatedPylons = [...this.state.activatedPylons, pylonId];
+    this._save();
+    return true;
+  }
+
+  unlockDungeonGate(gateId) {
+    if (!gateId) return false;
+    if (!Array.isArray(this.state.unlockedGates)) this.state.unlockedGates = [];
+    if (this.state.unlockedGates.includes(gateId)) return false;
+    this.state.unlockedGates = [...this.state.unlockedGates, gateId];
+    this._save();
+    return true;
+  }
+
+  breakSecretWall(wallId) {
+    if (!wallId) return false;
+    if (!Array.isArray(this.state.brokenSecrets)) this.state.brokenSecrets = [];
+    if (this.state.brokenSecrets.includes(wallId)) return false;
+    this.state.brokenSecrets = [...this.state.brokenSecrets, wallId];
+    this._save();
+    return true;
+  }
+
+  claimDropMilestone(milestoneKey) {
+    if (!milestoneKey) return false;
+    if (!Array.isArray(this.state.claimedMilestones)) this.state.claimedMilestones = [];
+    if (this.state.claimedMilestones.includes(milestoneKey)) return false;
+    this.state.claimedMilestones = [...this.state.claimedMilestones, milestoneKey];
+    this._save();
+    return true;
+  }
+
+  recordLootRoll({ nextPityCount = 0, isRareOrBetter = false, wasPityTriggered = false } = {}) {
+    this.state.lootPityCount = Math.max(0, Number(nextPityCount || 0));
+    if (!this.state.lootStats) {
+      this.state.lootStats = { totalRolls: 0, rareDrops: 0, pityTriggers: 0, worldPickups: 0 };
+    }
+    this.state.lootStats.totalRolls += 1;
+    if (isRareOrBetter) this.state.lootStats.rareDrops += 1;
+    if (wasPityTriggered) this.state.lootStats.pityTriggers += 1;
+    this._save();
+  }
+
+  claimObjectiveReward(objectiveId, { shards = 0, socketCoreId = null } = {}) {
+    if (!objectiveId) return false;
+    if (!Array.isArray(this.state.claimedObjectiveRewards)) {
+      this.state.claimedObjectiveRewards = [];
+    }
+    if (this.state.claimedObjectiveRewards.includes(objectiveId)) return false;
+    this.state.claimedObjectiveRewards = [...this.state.claimedObjectiveRewards, objectiveId];
+    if (shards > 0) this.state.shards += Math.round(shards);
+    if (socketCoreId && SOCKET_CORE_MAP[socketCoreId]) {
+      this.state.rpg.socketCores = [...(this.state.rpg.socketCores || []), socketCoreId];
+    }
+    this._save();
+    return true;
   }
 
   markZone2Unlocked() {
@@ -1054,13 +1253,23 @@ export class ProgressionStore {
 
   // --- RPG Equipment, Sockets, Crafting, Hybrid Evolution & Drone Upgrades ---
 
-  addBiomeLoot({ essenceKey = null, essenceAmt = 0, catalystKey = null, catalystAmt = 0, item = null } = {}) {
+  addBiomeLoot({
+    essenceKey = null,
+    essenceAmt = 0,
+    catalystKey = null,
+    catalystAmt = 0,
+    socketCoreId = null,
+    item = null,
+  } = {}) {
     const rpg = this.state.rpg;
     if (essenceKey && essenceAmt > 0 && essenceKey in rpg.essence) {
       rpg.essence[essenceKey] += Math.round(essenceAmt);
     }
     if (catalystKey && catalystAmt > 0 && catalystKey in rpg.catalysts) {
       rpg.catalysts[catalystKey] += Math.round(catalystAmt);
+    }
+    if (socketCoreId && SOCKET_CORE_MAP[socketCoreId]) {
+      rpg.socketCores = [...(rpg.socketCores || []), socketCoreId];
     }
     if (item && item.uid) {
       rpg.inventory = [...rpg.inventory, item];
@@ -1205,9 +1414,44 @@ export class ProgressionStore {
   setCurrentDepth(depth) {
     const maxD = this.getMaxSelectableDepth();
     const clamped = Math.max(1, Math.min(maxD, Math.floor(Number(depth) || 1)));
-    this.state.currentDepth = clamped;
-    this._save();
+    if (clamped !== this.state.currentDepth) {
+      this.state.currentDepth = clamped;
+      // Starting a new Endless Depth resets boss encounters for that Depth
+      this.state.vexKharDefeated = false;
+      this.state.khorVexisDefeated = false;
+      this._save();
+    }
     return clamped;
+  }
+
+  markVexKharDefeated() {
+    this.state.vexKharDefeated = true;
+    this.state.zone2Unlocked = true;
+    this.state.nexusUnlocked = true;
+    this.discoverZone('cathedral');
+    this._save();
+  }
+
+  setFractureDrop(pos, shards, zone = 'shallows') {
+    const amt = Math.max(0, Math.floor(Number(shards) || 0));
+    if (!pos || amt <= 0) {
+      this.clearFractureDrop();
+      return;
+    }
+    this.state.fractureDrop = {
+      x: Number(pos.x) || 0,
+      y: Number(pos.y) || 0,
+      z: Number(pos.z) || 0,
+      shards: amt,
+      zone: String(zone || 'shallows'),
+    };
+    this._save();
+  }
+
+  clearFractureDrop() {
+    if (!this.state.fractureDrop) return;
+    this.state.fractureDrop = null;
+    this._save();
   }
 
   recordBossDefeat(depthCleared = this.state.currentDepth) {
@@ -1216,6 +1460,7 @@ export class ProgressionStore {
     this.state.bossCores += 1;
     this.state.nexusUnlocked = true;
     this.state.zone2Unlocked = true;
+    this.state.vexKharDefeated = true;
     if (d > this.state.deepestDepthCleared) {
       this.state.deepestDepthCleared = d;
     }

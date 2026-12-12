@@ -85,7 +85,9 @@ function createFluidSurfaceMaterial() {
         float crest = smoothstep(0.18, 0.55, vWave + shimmer * 0.25);
         vec3 col = mix(uDeepColor, uShallowColor, 0.45 + shimmer * 0.35);
         col = mix(col, uFoamColor, crest * 0.65);
-        float radialFade = 1.0 - smoothstep(50.0, 74.0, length(vWorldPos.xz));
+        float edgeX = 1.0 - smoothstep(46.0, 68.0, abs(vWorldPos.x));
+        float edgeZ = smoothstep(-338.0, -312.0, vWorldPos.z) * (1.0 - smoothstep(42.0, 62.0, vWorldPos.z));
+        float radialFade = edgeX * edgeZ;
         gl_FragColor = vec4(col, (0.28 + crest * 0.26) * radialFade);
       }
     `,
@@ -95,11 +97,14 @@ function createFluidSurfaceMaterial() {
 export class TriBiomeAtollEnvironment {
   constructor() {
     this.group = new THREE.Group();
+    this.act3Group = new THREE.Group();
+    this.group.add(this.act3Group);
     this.updrafts = TRI_BIOME_UPDRAFTS.map((u) => ({ ...u }));
     this.animatedRings = [];
     this.strongholdBeacons = {};
     this._windRings = [];
     this._skyMotes = null;
+    this._act3Visible = true;
 
     this._buildFluidSurface();
     this._buildAtollLandTerrain();
@@ -111,12 +116,22 @@ export class TriBiomeAtollEnvironment {
     this._buildStratosphereMotes();
   }
 
+  setAct3Visible(visible) {
+    this._act3Visible = Boolean(visible);
+    // Keep the rippling water surface membrane visible overhead for sunlit underwater atmosphere,
+    // while gating Act III Land/Air sky platforms, stronghold beacons, and surface geysers cleanly.
+    for (const child of this.group.children) {
+      if (child === this.surfaceMesh) continue;
+      child.visible = this._act3Visible;
+    }
+  }
+
   _buildFluidSurface() {
     this.surfaceMat = createFluidSurfaceMaterial();
-    const geo = new THREE.PlaneGeometry(148, 148, 56, 56);
+    const geo = new THREE.PlaneGeometry(142, 396, 40, 92);
     geo.rotateX(-Math.PI * 0.5);
     this.surfaceMesh = new THREE.Mesh(geo, this.surfaceMat);
-    this.surfaceMesh.position.set(0, WATER_SURFACE_Y, -10);
+    this.surfaceMesh.position.set(0, WATER_SURFACE_Y, -138);
     this.surfaceMesh.renderOrder = 3;
     this.group.add(this.surfaceMesh);
   }
